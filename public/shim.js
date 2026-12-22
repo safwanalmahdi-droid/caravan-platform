@@ -18,7 +18,8 @@
   const MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   const gProvider = scopes => { const p = new firebase.auth.GoogleAuthProvider(); (scopes || []).forEach(s => p.addScope(s)); p.setCustomParameters({ prompt: 'select_account' }); return p; };
   let GTOKEN = null, GTOKEN_EXP = 0;               // رمز Gmail المؤقت (ساعة)
-  const keepTok = r => { if (r && r.credential && r.credential.accessToken) { GTOKEN = r.credential.accessToken; GTOKEN_EXP = Date.now() + 50 * 60e3; try { sessionStorage.setItem('gtok', JSON.stringify([GTOKEN, GTOKEN_EXP])); } catch (e) {} } };
+  // يُحفظ رمز Google فقط إن طُلب معه إذن Gmail (رمز الدخول العادي لا يكفي للإرسال)
+  const keepTok = r => { let want = false; try { want = sessionStorage.getItem('gwant') === '1'; sessionStorage.removeItem('gwant'); } catch (e) {} if (want && r && r.credential && r.credential.accessToken) { GTOKEN = r.credential.accessToken; GTOKEN_EXP = Date.now() + 50 * 60e3; try { sessionStorage.setItem('gtok', JSON.stringify([GTOKEN, GTOKEN_EXP])); } catch (e) {} } };
   try { const t = JSON.parse(sessionStorage.getItem('gtok') || 'null'); if (t && t[1] > Date.now()) { GTOKEN = t[0]; GTOKEN_EXP = t[1]; } } catch (e) {}
   const ALREADY = e => e && (e.code === 'auth/credential-already-in-use' || e.code === 'auth/email-already-in-use') && e.credential;
   const FALLBACK = e => e && /popup-blocked|internal-error|web-storage-unsupported|operation-not-supported|network-request-failed/.test(e.code || '');
@@ -37,6 +38,7 @@
     });
   }));
   async function viaRedirect(scopes) {
+    try { if (scopes && scopes.length) sessionStorage.setItem('gwant', '1'); } catch (e) {}
     const u = auth.currentUser, p = gProvider(scopes);
     if (u && u.isAnonymous) await u.linkWithRedirect(p);
     else if (u) await u.reauthenticateWithRedirect(p);
@@ -45,6 +47,7 @@
   }
   async function googleSignIn(scopes) {
     if (MOBILE) return viaRedirect(scopes);
+    try { if (scopes && scopes.length) sessionStorage.setItem('gwant', '1'); } catch (e) {}
     const u = auth.currentUser, p = gProvider(scopes);
     let r;
     try {
@@ -207,7 +210,9 @@
     const lines = ['To: ' + list(to)]; if (cc && list(cc)) lines.push('Cc: ' + list(cc)); if (bcc && list(bcc)) lines.push('Bcc: ' + list(bcc));
     lines.push('Subject: ' + hdr(subject || ''), 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(body || '').replace(/.{76}/g, '$&\r\n'));
     const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: b64u(lines.join('\r\n')) }) });
-    if (r.status === 401) { GTOKEN = null; throw { code: 'needs_reauth', message: 'انتهت صلاحية إذن Gmail' }; }
+    if (r.status === 401 || r.status === 403) { const t = await r.text(); GTOKEN = null; try { sessionStorage.removeItem('gtok'); } catch (e) {}
+      if (/accessNotConfigured|has not been used|is disabled/i.test(t)) throw { code: 'tool_error', message: 'Gmail API غير مفعّلة في مشروع Google Cloud' };
+      throw { code: 'needs_reauth', message: 'يلزم إذن الإرسال من Gmail: اضغط «أرسل» مجدداً' }; }
     if (!r.ok) throw { code: 'tool_error', message: 'Gmail ' + r.status + ' ' + (await r.text()).slice(0, 200) };
     return { payload: await r.json() };
   }
