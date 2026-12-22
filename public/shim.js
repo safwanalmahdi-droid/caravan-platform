@@ -14,17 +14,37 @@
 
   /* ---------- الدخول ---------- */
   // المشارك: دخول مجهول تلقائي (يُحفظ في المتصفح). الفريق: دخول بحساب Google.
-  const authReady = new Promise(res => {
+  // على الجوال: الدخول بإعادة التوجيه (النوافذ المنبثقة غير موثوقة هناك)
+  const MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  const gProvider = scopes => { const p = new firebase.auth.GoogleAuthProvider(); (scopes || []).forEach(s => p.addScope(s)); p.setCustomParameters({ prompt: 'select_account' }); return p; };
+  let GTOKEN = null, GTOKEN_EXP = 0;               // رمز Gmail المؤقت (ساعة)
+  const keepTok = r => { if (r && r.credential && r.credential.accessToken) { GTOKEN = r.credential.accessToken; GTOKEN_EXP = Date.now() + 50 * 60e3; try { sessionStorage.setItem('gtok', JSON.stringify([GTOKEN, GTOKEN_EXP])); } catch (e) {} } };
+  try { const t = JSON.parse(sessionStorage.getItem('gtok') || 'null'); if (t && t[1] > Date.now()) { GTOKEN = t[0]; GTOKEN_EXP = t[1]; } } catch (e) {}
+  const ALREADY = e => e && (e.code === 'auth/credential-already-in-use' || e.code === 'auth/email-already-in-use') && e.credential;
+  const FALLBACK = e => e && /popup-blocked|internal-error|web-storage-unsupported|operation-not-supported|network-request-failed/.test(e.code || '');
+  let LOGIN_ERR = null;
+  // نتيجة العودة من صفحة Google (إن وُجدت) قبل أي دخول مجهول
+  const redirectDone = auth.getRedirectResult().then(keepTok).catch(async e => {
+    if (ALREADY(e)) { try { keepTok(await auth.signInWithCredential(e.credential)); } catch (x) { LOGIN_ERR = x; } }
+    else LOGIN_ERR = e;
+  });
+  const authReady = redirectDone.then(() => new Promise(res => {
     let done = false;
     auth.onAuthStateChanged(async u => {
       if (done) return;
       if (u) { done = true; return res(u); }
       try { await auth.signInAnonymously(); } catch (e) { done = true; res(null); }
     });
-  });
-  const gProvider = scopes => { const p = new firebase.auth.GoogleAuthProvider(); (scopes || []).forEach(s => p.addScope(s)); p.setCustomParameters({ prompt: 'select_account' }); return p; };
-  let GTOKEN = null, GTOKEN_EXP = 0;               // رمز Gmail المؤقت (ساعة)
+  }));
+  async function viaRedirect(scopes) {
+    const u = auth.currentUser, p = gProvider(scopes);
+    if (u && u.isAnonymous) await u.linkWithRedirect(p);
+    else if (u) await u.reauthenticateWithRedirect(p);
+    else await auth.signInWithRedirect(p);
+    return new Promise(() => {});                    // الصفحة تنتقل إلى Google
+  }
   async function googleSignIn(scopes) {
+    if (MOBILE) return viaRedirect(scopes);
     const u = auth.currentUser, p = gProvider(scopes);
     let r;
     try {
@@ -32,16 +52,18 @@
       else if (u && scopes && scopes.length) r = await u.reauthenticateWithPopup(p);
       else r = await auth.signInWithPopup(p);
     } catch (e) {
-      // الحساب مرتبط سابقاً بمستخدم آخر: ادخل به مباشرة
-      if (e && (e.code === 'auth/credential-already-in-use' || e.code === 'auth/email-already-in-use') && e.credential) r = await auth.signInWithCredential(e.credential);
+      if (ALREADY(e)) r = await auth.signInWithCredential(e.credential);   // الحساب مرتبط سابقاً: ادخل به مباشرة
+      else if (FALLBACK(e)) return viaRedirect(scopes);
       else throw e;
     }
-    if (r && r.credential && r.credential.accessToken) { GTOKEN = r.credential.accessToken; GTOKEN_EXP = Date.now() + 50 * 60e3; }
+    keepTok(r);
     return r;
   }
+  const errMsg = e => 'تعذّر الدخول بحساب Google. أعد المحاولة، وإن تكرر فأرسل هذه الرسالة لفريق الدعم: ' + ((e && (e.code || e.message)) || '');
+  redirectDone.then(() => { if (LOGIN_ERR && !/redirect-cancelled|popup-closed/.test(LOGIN_ERR.code || '')) setTimeout(() => alert(errMsg(LOGIN_ERR)), 300); });
   window.caravanAuth = {
-    async login() { try { await googleSignIn(); location.reload(); } catch (e) { if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('تعذّر الدخول: ' + (e.message || e.code)); } },
-    async logout() { await auth.signOut(); if (location.hash !== '#team') location.hash = ''; location.reload(); },
+    async login() { try { await googleSignIn(); location.reload(); } catch (e) { if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert(errMsg(e)); } },
+    async logout() { await auth.signOut(); try { sessionStorage.removeItem('gtok'); } catch (e) {} if (location.hash !== '#team') location.hash = ''; location.reload(); },
     user: () => auth.currentUser,
   };
   document.addEventListener('click', ev => {
