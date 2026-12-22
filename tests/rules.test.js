@@ -123,3 +123,33 @@ test('مدير مضاف في obs/_mgr يعامل كمالك', async () => {
   const db = env.authenticatedContext('m1', { email: 'm@x.com', email_verified: true }).firestore();
   await assertSucceeds(getDoc(doc(db, 'intk/1')));
 });
+
+test('مدير البرنامج (مضاف من المشرف العام): البرنامج كاملاً دون إدارة المدراء والإعدادات', async () => {
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'mgrs/mgr2@x.com'), { name: 'مدير', by: OWNER, t: 1 }); });
+  const db = env.authenticatedContext('m2', { email: 'mgr2@x.com', email_verified: true }).firestore();
+  await assertSucceeds(getDoc(doc(db, 'intk/1')));
+  await assertSucceeds(getDoc(doc(db, `obs/${C2}/cfg/team`)));
+  await assertSucceeds(setDoc(doc(db, 'cfg/NEW02'), { name: 'دفعة' }));
+  await assertSucceeds(getDoc(doc(db, 'sys/secrets')));                     // يقرأ مفتاح Jotform لتعمل الطلبات
+  await assertFails(setDoc(doc(db, 'sys/secrets'), { jotformKey: 'z' }));    // ولا يغيّره
+  await assertFails(setDoc(doc(db, 'mgrs/new@x.com'), { name: 'x' }));       // ولا يضيف مدراء
+  await assertFails(setDoc(doc(db, 'obs/_mgr'), { emails: ['new@x.com'] }));
+  await assertSucceeds(setDoc(doc(db, 'audit/a1'), { by: 'mgr2@x.com', what: 'حذف دفعة', t: 1 }));
+  await assertFails(setDoc(doc(db, 'audit/a2'), { by: 'other@x.com', what: 'x', t: 1 }));
+  await assertFails(getDoc(doc(db, 'audit/a1')));
+});
+
+test('المشرف العام: إدارة المدراء والإعدادات والسجل', async () => {
+  const db = as.owner();
+  await assertSucceeds(setDoc(doc(db, 'mgrs/new@x.com'), { name: 'جديد', by: OWNER, t: 1 }));
+  await assertSucceeds(getDocs(collection(db, 'mgrs')));
+  await assertSucceeds(setDoc(doc(db, 'audit/s1'), { by: OWNER, what: 'أضاف مديراً', t: 1 }));
+  await assertSucceeds(getDocs(collection(db, 'audit')));
+});
+
+test('غير المدراء لا يرون قائمة المدراء ولا السجل', async () => {
+  await assertFails(getDocs(collection(as.fac(), 'mgrs')));
+  await assertFails(getDocs(collection(as.p1(), 'mgrs')));
+  await assertFails(getDocs(collection(as.fac(), 'audit')));
+  await assertFails(setDoc(doc(as.p1(), 'audit/x'), { by: '', what: 'x', t: 1 }));
+});

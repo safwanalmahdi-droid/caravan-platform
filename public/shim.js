@@ -80,13 +80,15 @@
   async function role() {
     if (ROLE) return ROLE;
     const u = await authReady; const em = mail(u);
-    let owner = false, team = false;
+    let owner = false, team = false, sup = false;
     if (em) {
-      owner = (APP.owners || []).map(s => s.toLowerCase()).includes(em);
+      // المشرف العام: ثابت في الإعدادات. مدير البرنامج: يضيفه المشرف العام في mgrs/{email}
+      sup = owner = (APP.owners || []).map(s => s.toLowerCase()).includes(em);
+      if (!owner) { try { owner = (await fs.doc('mgrs/' + em).get()).exists; } catch (e) {} }
       if (!owner) { try { const g = await fs.doc('obs/_mgr').get(); owner = g.exists && ((g.data() || {}).emails || []).map(x => String(x).toLowerCase().trim()).includes(em); } catch (e) {} }
       if (!owner) { try { team = (await fs.doc('staff/' + em).get()).exists; } catch (e) {} }
     }
-    ROLE = { owner, team: owner || team, email: em };
+    ROLE = { owner, sup, team: owner || team, email: em };
     return ROLE;
   }
 
@@ -95,7 +97,7 @@
     canEdit: async () => (await role()).team,
     isOwner: async () => (await role()).owner,
     can: async n => (n === 'data.write' ? true : null),
-    me: async () => { const u = await authReady; const r = await role(); return { id: u ? u.uid : '', name: (u && u.displayName) || '', email: r.email, isOwner: r.owner, anonymous: !!(u && u.isAnonymous) }; },
+    me: async () => { const u = await authReady; const r = await role(); return { id: u ? u.uid : '', name: (u && u.displayName) || '', email: r.email, isOwner: r.owner, isSuper: r.sup, anonymous: !!(u && u.isAnonymous) }; },
     profiles: async ids => Object.fromEntries((ids || []).map(i => [i, { id: i, name: '' }])),
     search: async () => [],
   };
@@ -316,7 +318,7 @@
       if (!r.ok || j.responseCode !== 200) { alert('رفض Jotform هذا المفتاح (' + (j.message || r.status) + '). تأكد أنك نسخته كاملاً وأنه مفعّل.'); b.disabled = false; b.textContent = t0; return; } }
     catch (e) { alert('تعذّر الاتصال بـ Jotform من المتصفح. أعد المحاولة بعد قليل.'); b.disabled = false; b.textContent = t0; return; }
     b.disabled = false; b.textContent = t0;
-    try { await fs.doc('sys/secrets').set({ jotformKey: k, t: Date.now() }, { merge: true }); JF = k; i.value = ''; const r = document.querySelector('[data-a="intLoad"]'); r && r.click(); }
+    try { await fs.doc('sys/secrets').set({ jotformKey: k, t: Date.now(), by: mail(auth.currentUser) }, { merge: true }); try { await fs.collection('audit').add({ t: Date.now(), by: mail(auth.currentUser), what: 'غيّر مفتاح Jotform' }); } catch (x) {} JF = k; i.value = ''; const r = document.querySelector('[data-a="intLoad"]'); r && r.click(); window.caravanAfterKey && window.caravanAfterKey(); }
     catch (e) { alert('تعذّر الحفظ: ' + (e.code || e.message)); }
   }, true);
   // قائمة فريق العمل staff/{email}: تُبنى من فرق كل الدفعات، وتمنح صلاحية لوحات الفريق

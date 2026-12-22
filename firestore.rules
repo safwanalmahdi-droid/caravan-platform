@@ -1,6 +1,7 @@
 rules_version = '2';
 // قواعد الوصول لمنصة قافلة الربع الخالي
-// المالك (مدير البرنامج): بريد Google مثبت هنا، أو مضاف في obs/_mgr.emails
+// المشرف العام: بريد Google مثبت هنا في OWNERS() (ومثله CARAVAN.owners)، وله كل الصلاحيات وإدارة المدراء والإعدادات
+// مدير البرنامج: يضيفه المشرف العام في mgrs/{email} (أو قديماً obs/_mgr.emails)
 // فريق العمل: بريد Google في staff/{email} مع قائمة دفعاته (يبنيها المالك تلقائياً عند حفظ فريق الدفعة)
 // المشارك: دخول مجهول من متصفحه، ويصل لبيانات الدفعة بعد تسجيله فيها people/{uid}/c/{C}
 service cloud.firestore {
@@ -16,8 +17,9 @@ service cloud.firestore {
     }
     function mgrDoc() { return /databases/$(database)/documents/obs/_mgr; }
     function staffDoc() { return /databases/$(database)/documents/staff/$(em()); }
+    function isSuper() { return em() != '' && em() in OWNERS(); }
     function isOwner() {
-      return em() != '' && (em() in OWNERS() || (exists(mgrDoc()) && em() in get(mgrDoc()).data.get('emails', [])));
+      return isSuper() || (em() != '' && (exists(/databases/$(database)/documents/mgrs/$(em())) || (exists(mgrDoc()) && em() in get(mgrDoc()).data.get('emails', []))));
     }
     function isStaff() { return em() != '' && exists(staffDoc()); }
     function isTeam() { return isOwner() || isStaff(); }
@@ -90,7 +92,7 @@ service cloud.firestore {
     // ---------- الملاحظة والتقارير (الفريق فقط) ----------
     match /obs/_mgr {
       allow read: if isTeam();
-      allow write: if isOwner();
+      allow write: if isSuper();
     }
     match /obs/{C}/{rest=**} {
       allow read, write: if C != '_mgr' && teamFor(C);
@@ -104,8 +106,21 @@ service cloud.firestore {
       allow get: if isOwner() || (em() != '' && em() == e);
       allow list, write: if isOwner();
     }
+    // إعدادات المنصة (مفتاح Jotform): يقرؤها المدراء لتعمل طلبات الاهتمام، ويغيّرها المشرف العام فقط
     match /sys/{d} {
-      allow read, write: if isOwner();
+      allow read: if isOwner();
+      allow write: if isSuper();
+    }
+    // مدراء البرنامج: يضيفهم المشرف العام ويزيلهم
+    match /mgrs/{e} {
+      allow get: if isOwner() || (em() != '' && em() == e);
+      allow list: if isOwner();
+      allow write: if isSuper();
+    }
+    // سجل التغييرات المهمة: يضيف إليه المدراء، ويقرؤه المشرف العام، ولا يُعدَّل
+    match /audit/{id} {
+      allow create: if isOwner() && request.resource.data.by == em();
+      allow read: if isSuper();
     }
   }
 }

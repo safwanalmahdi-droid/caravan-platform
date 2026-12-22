@@ -762,7 +762,7 @@ async function intAuto(){if(!OWNER||!db||!route.C||!PEOPLE.length||!CFG)return;c
       await db.doc('intk/'+id).set({...IST[id],st:'reg',u:p.id,t:Date.now()});}catch(e){}}}
 function intView(){const top=head('طلبات الاهتمام','من سجّل اهتمامه عبر نموذج الصفحة العامة. اقبلهم مبدئياً، وأسندهم إلى دفعة، وأرسل لهم الدعوة. من قُبل مبدئياً يُقبل تلقائياً حين يسجّل في الدفعة بالبريد نفسه.',`<a class="btn" href="${JF_URL}" target="_blank" rel="noopener">فتح النموذج</a>`);
   if(!INT)return top+'<div class="card"><p class="mute">جارٍ التحميل…</p></div>';
-  if(INT.err==='nomcp'||INT.err==='conn')return top+`<div class="card"><h2>اربط حسابك في Jotform</h2><p>تُقرأ الطلبات من Jotform بمفتاح الواجهة (API Key) الخاص بحسابك. أنشئه من Jotform: Settings ← API ← Create New Key (صلاحية Read Access)، ثم الصقه هنا. يُحفظ المفتاح في المنصة ولا يراه غير مدير البرنامج.</p><div class="row"><input id="jfKeyIn" dir="ltr" autocomplete="off" placeholder="Jotform API Key" style="flex:1;min-width:200px"><button class="btn pri" data-a="jfKeySave">احفظ المفتاح</button><button class="btn teal" data-a="intLoad">إعادة المحاولة</button></div></div>`;
+  if(INT.err==='nomcp'||INT.err==='conn')return top+`<div class="card"><h2>اربط حسابك في Jotform</h2>${SUPER?`<p>تُقرأ الطلبات من Jotform بمفتاح الواجهة (API Key) الخاص بحسابك. أنشئه من Jotform: Settings ← API ← Create New Key (صلاحية Read Access)، ثم الصقه هنا. يُحفظ المفتاح في المنصة، ويغيّره المشرف العام فقط.</p><div class="row"><input id="jfKeyIn" dir="ltr" autocomplete="off" placeholder="Jotform API Key" style="flex:1;min-width:200px"><button class="btn pri" data-a="jfKeySave">احفظ المفتاح</button><button class="btn teal" data-a="intLoad">إعادة المحاولة</button></div>`:`<p>ربط Jotform غير مكتمل أو المفتاح غير صالح. يربطه المشرف العام من «لوحة المشرف العام ← إعدادات المنصة».</p><button class="btn teal" data-a="intLoad">إعادة المحاولة</button>`}</div>`;
   const L=INT.list||[];const q=IQ.trim();
   const F={all:['الكل',()=>true],...Object.fromEntries(Object.entries(IST_L).map(([k,[l]])=>[k,[l,x=>istOf(x.id)===k]]))};
   const shown=L.filter(x=>(!q||[x.a.name,x.a.org,x.a.title,x.a.email,x.a.region,x.a.city].some(v=>(v||'').includes(q)))&&F[IFL][1](x));
@@ -829,7 +829,7 @@ function parse(){
   const h=location.hash;let m;
   if(h==='#local')return {k:'local'};
   if(h==='#p')return {k:'prog'};if(h==='#n')return {k:'pntf'};if(h==='#i')return {k:'intr'};
-  if(h==='#home'||h==='#join')return {k:'home'};if(h==='#team')return {k:'home',team:1};
+  if(h==='#home'||h==='#join')return {k:'home'};if(h==='#s')return {k:'sup'};if(h==='#team')return {k:'home',team:1};
   if(m=h.match(/^#c-([A-Z0-9]{5})-([0-9a-f]{32})$/)){try{sessionStorage.setItem('ptk_'+m[1],m[2])}catch(e){}try{history.replaceState(null,'','#c-'+m[1])}catch(e){}return {k:'part',C:m[1]}}
   if(m=h.match(/^#c-([A-Z0-9]{5})$/))return {k:'part',C:m[1]};
   if(m=h.match(/^#t-([A-Z0-9]{5})-(\d{1,2})$/))return {k:'table',C:m[1],T:+m[2]};
@@ -852,6 +852,7 @@ function load(){
   if(route.k==='home'&&db&&admin){loadCoh().then(()=>{if(!OWNER)loadMyCoh()});loadOnAll()}
   if(route.k==='prog'&&db&&admin){loadProg();render();return}
   if(route.k==='pntf'&&db&&admin){loadPN();render();return}
+  if(route.k==='sup'&&db&&admin){loadSup();render();return}
   if(route.k==='intr'&&db&&admin){if(!COH)loadCoh();intSub();if(!INT||!INT.list||!INT.list.length)loadINT();render();return}
   if(route.k==='home'||!db){render();return}
   const C=route.C;
@@ -892,7 +893,7 @@ async function boot(){
     const [u,d,s,dl]=await Promise.all(['user','db','sample','downloads'].map(n=>c?.use?.(n).catch(()=>null)??null));
     U=u;db=d;SM=s;DL=dl;
     c?.use?.('mcp').then(m=>{MCP=m;render()}).catch(()=>{});
-    if(U){uid=await U.id();admin=!!(await U.canEdit());OWNER=!!(await U.isOwner().catch(()=>false));try{const m=await U.me();MYNAME=(m&&m.name)||'';MYEMAIL=((m&&m.email)||'').toLowerCase();if(m&&m.isOwner)OWNER=true}catch(e){}
+    if(U){uid=await U.id();admin=!!(await U.canEdit());OWNER=!!(await U.isOwner().catch(()=>false));try{const m=await U.me();MYNAME=(m&&m.name)||'';MYEMAIL=((m&&m.email)||'').toLowerCase();if(m&&m.isOwner)OWNER=true;if(m&&m.isSuper)SUPER=true}catch(e){}
       if(!OWNER&&admin&&db&&MYEMAIL){try{const g=await db.doc('obs/_mgr').get();if(g.exists&&((g.data()||{}).emails||[]).map(x=>String(x).toLowerCase().trim()).includes(MYEMAIL))OWNER=true}catch(e){}}}
   }catch(e){}
   connected=true;
@@ -914,6 +915,7 @@ function render(chatOnly){
   else if(route.k==='local')h=gameView();
   else if(route.k==='prog')h=admin?progView():noAdmin();
   else if(route.k==='pntf')h=OWNER?pnView():noOwner();   else if(route.k==='intr')h=OWNER?intView():noOwner();
+  else if(route.k==='sup')h=SUPER?supView():noOwner();
   else if(!db)h=noDb();
   else if(route.k==='part')h=partView();
   else if(route.k==='table')h=tableView();
@@ -957,18 +959,18 @@ const HOMEI='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
 const LOCKI='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z" fill="currentColor"/></svg>';
 const roleChip=()=>(route.k==='table'||route.k==='local')&&me&&G?`<span class="rchip" style="--rc:${RM[me].c}">${roleArt(me,30)}<span>دورك: <b>${RM[me].n}</b></span></span>`:'';
 function idBox(){if(!admin||route.k==='part'||route.k==='table'||route.k==='local')return '';
-  let role=OWNER?'مدير البرنامج':'فريق البرنامج',nm=myName();
+  let role=SUPER?'المشرف العام':OWNER?'مدير البرنامج':'فريق البرنامج',nm=myName();
   if(!OWNER&&route.k==='fac')role='الميسّر';
   if(!OWNER&&route.k==='home'&&MYCOH&&MYCOH.length){const ks=new Set(MYCOH.flatMap(x=>x.roles.map(r=>r.k)));role=[ks.has('fac')?'ميسّر':'',ks.has('coord')?'منسّق':'',ks.has('obs')?'ملاحظ':''].filter(Boolean).join(' و')}
   if(!OWNER&&route.k==='coord')role='المنسّق';
   if(route.k==='obs'&&TEAM){if(obsWho==='fac'){role='الميسّر الرئيسي';nm=(TEAM.fac&&TEAM.fac.name)||nm}else if(obsWho!=null&&TEAM.list&&TEAM.list[obsWho]){role='ملاحظ';nm=TEAM.list[obsWho].name||nm}else if(!OWNER)role='ملاحظ'}
-  const coh=OWNER?'<p class="small" style="margin:6px 0 0">الصلاحية: كل الدفعات ولوحة المدير وطلبات الاهتمام والتقارير.</p>':(MYCOH&&MYCOH.length?`<p class="small" style="margin:6px 0 2px">دفعاتك:</p><ul class="small" style="margin:0;padding-inline-start:18px">${MYCOH.map(x=>`<li>${esc(x.name||x.id)} · ${esc(x.roles.map(r=>r.k==='fac'?'ميسّر':r.k==='coord'?'منسّق':'ملاحظ').join(' و'))}</li>`).join('')}</ul>`:'');
+  const coh=SUPER?'<p class="small" style="margin:6px 0 0">الصلاحية: كل صلاحيات المنصة، ومنها إضافة المدراء وإعدادات المنصة وسجل التغييرات.</p>':OWNER?'<p class="small" style="margin:6px 0 0">الصلاحية: كل الدفعات ولوحة المدير وطلبات الاهتمام والتقارير.</p>':(MYCOH&&MYCOH.length?`<p class="small" style="margin:6px 0 2px">دفعاتك:</p><ul class="small" style="margin:0;padding-inline-start:18px">${MYCOH.map(x=>`<li>${esc(x.name||x.id)} · ${esc(x.roles.map(r=>r.k==='fac'?'ميسّر':r.k==='coord'?'منسّق':'ملاحظ').join(' و'))}</li>`).join('')}</ul>`:'');
   return `<div style="position:relative;display:inline-block"><button type="button" class="idb" data-a="idOpen" aria-expanded="${IDOPEN?'true':'false'}" aria-label="صفتك وحسابك" title="${esc(MYEMAIL||'')}" style="cursor:pointer;color:inherit;font-family:inherit;min-height:32px">${'<b>'+esc(role)+'</b>'}${nm?`<span>${esc(nm)}</span>`:''}<span aria-hidden="true" style="font-size:10px;opacity:.6">▾</span></button>${IDOPEN?`<div class="card" role="dialog" aria-label="حسابك" style="position:absolute;top:calc(100% + 6px);inset-inline-start:0;z-index:50;width:min(320px,86vw);padding:14px;box-shadow:0 8px 28px rgba(0,0,0,.18)">
     <p style="margin:0"><b>${esc(role)}</b>${nm?' · '+esc(nm):''}</p>
     <p class="small" style="margin:6px 0 0">الحساب الذي دخلت به:</p><p style="margin:2px 0 0;font-weight:700;overflow-wrap:anywhere" dir="ltr">${esc(MYEMAIL||'غير معروف')}</p>
     <p class="small mute" style="margin:4px 0 0">الدخول بحساب Google · الرسائل التي ترسلها من المنصة تخرج من هذا البريد.</p>${coh}
     <div class="row" style="margin-top:12px;gap:8px"><button class="btn sm" data-a="gLogout">تسجيل الخروج</button><button class="btn sm" data-a="idOpen">إغلاق</button></div></div>`:''}</div>`}
-let IDOPEN=false;
+let IDOPEN=false,SUPER=false,SUPV=null,SUPDEL=null;
 const fzBtn=()=>`<button class="btn sm fzb" data-a="fz" aria-label="تكبير الخط" title="تكبير الخط">أ+</button>`;
 const whoLine=()=>(route.k==='part'||route.k==='table')&&ME&&ME.name?`<span class="who">مسجّل باسم: <b>${esc(ME.name)}</b></span>`:'';
 const netChip=()=>(route.k==='part'||route.k==='table')&&db?`<span class="net ${NET.ok&&!pendN()?'':'off'}" role="status"><i></i>${NET.ok&&!pendN()?'متصل':(pendN()?'جارٍ إعادة الاتصال · سيُرسل قرارك تلقائياً':'جارٍ إعادة الاتصال')}</span>`:'';
@@ -995,7 +997,7 @@ let CQ='',CF='all',CMORE=10,CDEL=null;
 async function delInfo(C){const I={ppl:0,obs:0,rep:0};try{I.ppl=(await db.collection('people').where('cohorts','array-contains',C).get()).docs.length}catch(e){}
   try{I.obs=(await db.collection(`obs/${C}/r`).get()).docs.length}catch(e){}try{I.rep=(await db.collection(`obs/${C}/rep`).get()).docs.length}catch(e){}if(CDEL&&CDEL.id===C){CDEL.info=I;render()}}
 async function wipe(path){try{const q=await db.collection(path).get();for(const d of q.docs)await db.doc(path+'/'+d.id).delete().catch(()=>{})}catch(e){}}
-async function delCohort(C){const c=(COH||[]).find(x=>x.id===C)||{};CDEL.busy=true;render();
+async function delCohort(C){const c=(COH||[]).find(x=>x.id===C)||{};CDEL.busy=true;render();audit(`حذف الدفعة «${c.name||C}» (${C})`);
   try{for(let T=1;T<=Math.max(9,c.tables||0);T++){const tp=`cohorts/${C}/tables/${T}`;for(const sub of ['seats','moves','props','chat','events'])await wipe(tp+'/'+sub);await db.doc(tp).delete().catch(()=>{})}
    for(const col of [`cohorts/${C}/on`,`cfg/${C}/adm`,`cfg/${C}/asg`,`cfg/${C}/news`,`obs/${C}/r`,`obs/${C}/rep`,`obs/${C}/log`])await wipe(col);
    for(const dp of [`obs/${C}/cfg/team`,`obs/${C}/cfg/inv`])await db.doc(dp).delete().catch(()=>{});
@@ -1045,6 +1047,7 @@ function teamHome(){
    ${L.length>CMORE?`<button class="btn" data-a="cmore" style="margin-top:10px;width:100%">عرض المزيد (${L.length-CMORE})</button>`:''}`;
   return `<div class="tmh">${topBar()}<div class="thd pgh">${PDUNES}${pgBadge()}<div style="flex:1;min-width:0"><h1 style="margin:2px 0;font-size:clamp(28px,4vw,38px)">صفحة التحكم الرئيسية</h1><p class="mute" style="margin:0">الدفعات والتقارير والمؤشرات وإنشاء الدفعات. هذه الصفحة لمدير البرنامج.</p></div></div>
   <section class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">لوحة الدفعات</h2><span class="small mute">مرقّمة بتاريخ الإنشاء · الأحدث أولاً</span></div>${listHTML}</section>
+  ${SUPER?`<section class="card trp" style="margin-top:14px;border:2px solid var(--teal)"><div><h2 style="margin:0 0 4px">لوحة المشرف العام</h2><p class="small mute" style="margin:0">إضافة مدراء البرنامج وإزالتهم، وإعدادات المنصة، وسجل التغييرات المهمة. للمشرف العام فقط.</p></div><button class="btn teal" data-a="nav" data-h="#s">افتح اللوحة</button></section>`:''}
   ${OWNER?`<section class="card trp" style="margin-top:14px"><div><h2 style="margin:0 0 4px">طلبات الاهتمام</h2><p class="small mute" style="margin:0">من سجّل اهتمامه عبر نموذج الصفحة العامة: القبول المبدئي، والإسناد إلى دفعة، وإرسال الدعوة. لمدير البرنامج فقط.</p></div><button class="btn teal" data-a="nav" data-h="#i">افتح الطلبات</button></section>`:''}
   <section class="card trp" style="margin-top:14px"><div><h2 style="margin:0 0 4px">إرسال إشعار</h2><p class="small mute" style="margin:0">إشعار داخل المنصة لفريق الدفعات أو للمشاركين النشطين، حسب الدفعة والمجموعة.</p></div><button class="btn teal" data-a="nav" data-h="#n">افتح الإشعارات</button></section>
   <section class="card trp" style="margin-top:14px"><div><h2 style="margin:0 0 4px">التقارير والمؤشرات</h2><p class="small mute" style="margin:0">نتائج كل الدفعات معاً: الحضور، والتقييم القبلي والبعدي، ومستويات الملاحظين، وقياس الأثر.</p></div><button class="btn teal" data-a="nav" data-h="#p">افتح لوحة التقارير</button></section>
@@ -1079,6 +1082,33 @@ function teamLogin(){
   </div>
   <p style="text-align:center;margin-top:14px"><button class="btn sm" data-a="nav" data-h="#home">دخول المشارك</button></p>`;
 }
+
+/* ================= لوحة المشرف العام ================= */
+async function audit(what){if(!db||!MYEMAIL)return;try{await db.collection('audit').add({t:Date.now(),by:MYEMAIL,what:String(what).slice(0,200)})}catch(e){}}
+async function loadSup(){if(!db||!SUPER)return;const v={mgrs:[],log:[],jf:null};
+  try{v.mgrs=(await db.collection('mgrs').get()).docs.map(d=>({em:d.id,...d.data()})).sort((a,b)=>(b.t||0)-(a.t||0))}catch(e){v.err=1}
+  try{v.log=(await db.collection('audit').orderBy('t','desc').limit(100).get()).docs.map(d=>d.data())}catch(e){}
+  try{const s=await db.doc('sys/secrets').get();v.jf=s.exists?s.data():null}catch(e){}
+  SUPV=v;render()}
+window.caravanAfterKey=()=>{if(route.k==='sup')loadSup()};
+function supView(){const top=head('لوحة المشرف العام','إدارة مدراء البرنامج وإعدادات المنصة. المشرف العام يملك كل الصلاحيات، والمدير يدير الدفعات وطلبات الاهتمام والتقارير.');
+  if(!SUPV)return top+'<div class="card"><p class="mute">جارٍ التحميل…</p></div>';
+  const fixed=((window.CARAVAN&&window.CARAVAN.owners)||[]).map(e=>String(e).toLowerCase());
+  const dt=t=>t?new Date(t).toLocaleDateString('ar-SA-u-ca-gregory',{year:'numeric',month:'short',day:'numeric'}):'';
+  const rows=fixed.map(e=>`<tr><td dir="ltr" data-l="البريد">${esc(e)}</td><td data-l="الاسم">${e===MYEMAIL&&MYNAME?esc(MYNAME):''}</td><td data-l="الصفة"><span class="tag ok">المشرف العام · ثابت</span></td><td data-l=""></td></tr>`).join('')
+   +SUPV.mgrs.map(m=>`<tr><td dir="ltr" data-l="البريد">${esc(m.em)}</td><td data-l="الاسم">${esc(m.name||'')}</td><td data-l="الصفة">مدير البرنامج<br><span class="small mute">أضافه ${esc(m.by||'')}${m.t?' · '+dt(m.t):''}</span></td><td data-l="">${SUPDEL===m.em?`<button class="btn sm" style="color:var(--bad)" data-a="supDel2" data-e="${esc(m.em)}">تأكيد الإزالة</button> <button class="btn sm" data-a="supDelX">تراجع</button>`:`<button class="btn sm" data-a="supDel1" data-e="${esc(m.em)}">إزالة</button>`}</td></tr>`).join('');
+  const jf=SUPV.jf&&SUPV.jf.jotformKey;
+  return top+`<section class="card" style="margin-top:14px"><h2>1. مدراء البرنامج</h2>
+   <p class="small mute">يدخل المدير بحساب Google بالبريد نفسه من «دخول فريق البرنامج»، ويرى الدفعات وطلبات الاهتمام والتقارير، ويرسل الدعوات من بريده. لا يضيف مدراء ولا يغيّر إعدادات المنصة، ويحذف الدفعات بتأكيد على خطوتين.</p>
+   <div style="overflow-x:auto"><table class="stack" style="width:100%"><thead><tr><th>البريد</th><th>الاسم</th><th>الصفة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+   ${SUPV.mgrs.length?'':'<p class="small mute">لا يوجد مدراء مضافون بعد.</p>'}
+   <h3 style="margin-top:16px">إضافة مدير</h3><div class="row"><div style="flex:1;min-width:200px"><label for="supEm">بريد Google</label><input id="supEm" data-keep="1" dir="ltr" type="email" placeholder="name@example.org" value="${esc(KEEP.supEm||'')}"></div><div style="flex:1;min-width:160px"><label for="supNm">الاسم</label><input id="supNm" data-keep="1" value="${esc(KEEP.supNm||'')}"></div><button class="btn pri" style="align-self:end" data-a="supAdd">أضف المدير</button></div></section>
+  <section class="card" style="margin-top:14px"><h2>2. إعدادات المنصة</h2>
+   <h3>ربط Jotform (طلبات الاهتمام)</h3><p class="small">${jf?`<span class="tag ok">مربوط</span> المفتاح ينتهي بـ <b dir="ltr">…${esc(String(jf).slice(-4))}</b>${SUPV.jf.by?' · حفظه '+esc(SUPV.jf.by):''}${SUPV.jf.t?' · '+dt(SUPV.jf.t):''}`:'<span class="tag warn">غير مربوط</span>'}</p>
+   <p class="small mute">لتغيير المفتاح: أنشئه من Jotform ← Settings ← API (صلاحية Read Access) والصقه هنا. يستخدمه المدراء لتظهر لهم الطلبات، ولا يغيّره غير المشرف العام.</p>
+   <div class="row"><input id="jfKeyIn" dir="ltr" autocomplete="off" placeholder="Jotform API Key" style="flex:1;min-width:200px"><button class="btn" data-a="jfKeySave">${jf?'استبدل المفتاح':'احفظ المفتاح'}</button></div></section>
+  <section class="card" style="margin-top:14px"><h2>3. سجل التغييرات المهمة</h2><p class="small mute">إضافة المدراء وإزالتهم، وحذف الدفعات، وتغيير الإعدادات. آخر 100 تغيير.</p>
+   ${SUPV.log.length?`<div style="overflow-x:auto"><table class="stack" style="width:100%"><thead><tr><th>التاريخ</th><th>من</th><th>التغيير</th></tr></thead><tbody>${SUPV.log.map(x=>`<tr><td data-l="التاريخ">${esc(tAt(x.t))}</td><td dir="ltr" data-l="من">${esc(x.by||'')}</td><td data-l="التغيير">${esc(x.what||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small mute">لا تغييرات مسجّلة بعد.</p>'}</section>`}
 
 /* ================= المشارك ================= */
 function partView(){
@@ -2641,7 +2671,13 @@ async function onClick(e,b,a,d){
   if(a==='delArm'){delArm=d.u;return render()}
   if(a==='delP')return delPerson(d.u);
   if(a==='teamPer'){try{await db.doc(`obs/${route.C}/cfg/team`).set({...(TEAM||{}),per:+d.v,list:(TEAM&&TEAM.list)||[]})}catch(x){toast('تعذّر الحفظ')}return}
-  if(a==='obsTab'){obsTab=+d.t;return render()}if(a==='msgT'){MSGT=d.k;return render()}if(a==='idOpen'){IDOPEN=!IDOPEN;return render()}if(a==='msgInv'){ADT='msg';MSGT='inv';INVS={};return render()}if(a==='invPpl'){ADT='msg';MSGT='invp';INVS={};INV.type='card';render();setTimeout(()=>{const t=document.getElementById('invP');t&&(t.scrollIntoView({block:'center'}),t.focus())},60);return}if(a==='autoT'){const o={...(CFG.autoOff||{})};o[d.k]=!o[d.k];try{await db.doc('cfg/'+route.C).update({autoOff:o})}catch(x){toast('تعذّر الحفظ')}return}if(a==='autoRev'){try{await db.doc('cfg/'+route.C).update({autoRev:true,autoOff:CFG.autoOff||{}});CFG.autoRev=true;toast('اعتُمدت الإشعارات الآلية');setTimeout(()=>autoRun(true),800)}catch(x){toast('تعذّر الحفظ')}return}if(a==='autoNow'){await autoRun(true);toast('تم الفحص');return}if(a==='cfgDef'){try{await db.doc('cfg/'+route.C).update({admit:CFG.admit||'open',assign:CFG.assign||'self',roleMode:CFG.roleMode||'agree'});toast('اعتُمدت الإعدادات')}catch(x){toast('تعذّر الحفظ')}return}if(a==='msgNtf'){ADT='msg';MSGT='ntf';return render()}if(a==='rjOpen'){const i=+d.k;RJO=RJO===i?-1:i;return render()}if(a==='ntfO')return ntfOpen();if(a==='pnTg'){const o=d.t==='pp'?PNS.pp:PNS.tm;o[d.k]=!o[d.k];return render()}if(a==='pnSet')return pnSet(d.k);if(a==='pnOn'){PNON=!PNON;return render()}if(a==='pnOpen'){PNOPEN[d.k]=PNOPEN[d.k]===false;return render()}if(a==='pnLoad')return loadPN();if(a==='pnSend')return pnSend();if(a==='ntfEm'){NTEM=!NTEM;return render()}if(a==='ntfCat'){NTCAT=d.k;return render()}if(a==='ntfTg'){const o=d.t==='pp'?NTSEL.pp:NTSEL.tm;o[d.k]=!o[d.k];return render()}if(a==='ntfGrp'){const g=ntfTargets().groups.find(x=>String(x.T)===d.t);if(g){const all=g.list.every(x=>NTSEL.pp[x.u]);g.list.forEach(x=>NTSEL.pp[x.u]=!all)}return render()}if(a==='ntfAll'){const T=ntfTargets().team.filter(([k])=>d.k==='obs'?k.startsWith('obs:'):k===d.k);const all=T.every(([k])=>NTSEL.tm[k]);T.forEach(([k])=>NTSEL.tm[k]=!all);return render()}if(a==='ntfSend')return ntfSend();
+  if(a==='obsTab'){obsTab=+d.t;return render()}if(a==='msgT'){MSGT=d.k;return render()}if(a==='idOpen'){IDOPEN=!IDOPEN;return render()}
+  if(a==='supAdd'){if(!SUPER)return;const em=(($('supEm')||{}).value||'').trim().toLowerCase(),nm=(($('supNm')||{}).value||'').trim();
+    if(!emOk(em)){toast('أدخل بريداً صحيحاً');return}if(((window.CARAVAN&&window.CARAVAN.owners)||[]).map(x=>String(x).toLowerCase()).includes(em)){toast('هذا البريد مشرف عام أصلاً');return}
+    try{await db.doc('mgrs/'+em).set({name:nm,by:MYEMAIL,t:Date.now()});await audit(`أضاف مدير البرنامج ${em}${nm?' ('+nm+')':''}`);KEEP.supEm='';KEEP.supNm='';toast('أُضيف المدير');loadSup()}catch(x){toast('تعذّر الحفظ')}return}
+  if(a==='supDel1'){SUPDEL=d.e;return render()}
+  if(a==='supDelX'){SUPDEL=null;return render()}
+  if(a==='supDel2'){if(!SUPER||SUPDEL!==d.e)return;try{await db.doc('mgrs/'+d.e).delete();await audit('أزال مدير البرنامج '+d.e);SUPDEL=null;toast('أُزيل المدير');loadSup()}catch(x){toast('تعذّر الحذف')}return}if(a==='msgInv'){ADT='msg';MSGT='inv';INVS={};return render()}if(a==='invPpl'){ADT='msg';MSGT='invp';INVS={};INV.type='card';render();setTimeout(()=>{const t=document.getElementById('invP');t&&(t.scrollIntoView({block:'center'}),t.focus())},60);return}if(a==='autoT'){const o={...(CFG.autoOff||{})};o[d.k]=!o[d.k];try{await db.doc('cfg/'+route.C).update({autoOff:o})}catch(x){toast('تعذّر الحفظ')}return}if(a==='autoRev'){try{await db.doc('cfg/'+route.C).update({autoRev:true,autoOff:CFG.autoOff||{}});CFG.autoRev=true;toast('اعتُمدت الإشعارات الآلية');setTimeout(()=>autoRun(true),800)}catch(x){toast('تعذّر الحفظ')}return}if(a==='autoNow'){await autoRun(true);toast('تم الفحص');return}if(a==='cfgDef'){try{await db.doc('cfg/'+route.C).update({admit:CFG.admit||'open',assign:CFG.assign||'self',roleMode:CFG.roleMode||'agree'});toast('اعتُمدت الإعدادات')}catch(x){toast('تعذّر الحفظ')}return}if(a==='msgNtf'){ADT='msg';MSGT='ntf';return render()}if(a==='rjOpen'){const i=+d.k;RJO=RJO===i?-1:i;return render()}if(a==='ntfO')return ntfOpen();if(a==='pnTg'){const o=d.t==='pp'?PNS.pp:PNS.tm;o[d.k]=!o[d.k];return render()}if(a==='pnSet')return pnSet(d.k);if(a==='pnOn'){PNON=!PNON;return render()}if(a==='pnOpen'){PNOPEN[d.k]=PNOPEN[d.k]===false;return render()}if(a==='pnLoad')return loadPN();if(a==='pnSend')return pnSend();if(a==='ntfEm'){NTEM=!NTEM;return render()}if(a==='ntfCat'){NTCAT=d.k;return render()}if(a==='ntfTg'){const o=d.t==='pp'?NTSEL.pp:NTSEL.tm;o[d.k]=!o[d.k];return render()}if(a==='ntfGrp'){const g=ntfTargets().groups.find(x=>String(x.T)===d.t);if(g){const all=g.list.every(x=>NTSEL.pp[x.u]);g.list.forEach(x=>NTSEL.pp[x.u]=!all)}return render()}if(a==='ntfAll'){const T=ntfTargets().team.filter(([k])=>d.k==='obs'?k.startsWith('obs:'):k===d.k);const all=T.every(([k])=>NTSEL.tm[k]);T.forEach(([k])=>NTSEL.tm[k]=!all);return render()}if(a==='ntfSend')return ntfSend();
   if(a==='obsSel'){obsSel[+d.t]=d.r;return render()}
   if(a==='obsMode'){obsMode[+d.t]=d.v;return render()}
   if(a==='obsMore'){obsMore=!obsMore;return render()}

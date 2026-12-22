@@ -11,7 +11,8 @@
 - `public/app/index.html`: المنصة كاملة (https://caravan-rub.web.app/app/) (HTML + CSS + JS في ملف واحد). كُتبت أصلاً لواجهة `window.claude.use(name)`.
 - `public/shim.js`: يوفّر `window.claude.use` فوق Firebase، فتبقى شيفرة المنصة كما هي:
   - `user`: المشارك يدخل دخولاً مجهولاً تلقائياً (هويته مرتبطة بمتصفحه). الفريق يدخل بحساب Google (زر «دخول فريق العمل»).
-    المالك = بريد في `CARAVAN.owners` (firebase-config.js) **و** في `OWNERS()` داخل firestore.rules، أو في `obs/_mgr.emails`.
+    **المشرف العام** = بريد في `CARAVAN.owners` (firebase-config.js) **و** في `OWNERS()` داخل firestore.rules (ثابت، لا يُحذف من الواجهة): كل الصلاحيات + إدارة المدراء (`mgrs/{email}`) + إعدادات المنصة (`sys/secrets`) + سجل التغييرات (`audit/`). لوحته على `#s`.
+    **مدير البرنامج** = `mgrs/{email}` (يضيفه المشرف العام) أو قديماً `obs/_mgr.emails`: الدفعات وطلبات الاهتمام والتقارير؛ يقرأ مفتاح Jotform ولا يغيّره.
     الفريق = `staff/{email}` (يبنيه `caravanSyncStaff()` عند حفظ فريق أي دفعة).
   - `db`: غلاف Firestore بدلالات claude.ai: `update` يدمج الكائنات المتداخلة حقلاً حقلاً (FieldPath) والمصفوفات تُستبدل؛ المصفوفات المتداخلة تُغلَّف `{__arr:[…]}` وتُفك تلقائياً؛ `acquire` معاملة على `locks/`.
     لحذف مفتاح من كائن استخدم `set` للوثيقة كاملة، لا `update`.
