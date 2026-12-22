@@ -829,7 +829,7 @@ function parse(){
   const h=location.hash;let m;
   if(h==='#local')return {k:'local'};
   if(h==='#p')return {k:'prog'};if(h==='#n')return {k:'pntf'};if(h==='#i')return {k:'intr'};
-  if(h==='#home')return {k:'home'};
+  if(h==='#home'||h==='#join')return {k:'home'};if(h==='#team')return {k:'home',team:1};
   if(m=h.match(/^#c-([A-Z0-9]{5})-([0-9a-f]{32})$/)){try{sessionStorage.setItem('ptk_'+m[1],m[2])}catch(e){}try{history.replaceState(null,'','#c-'+m[1])}catch(e){}return {k:'part',C:m[1]}}
   if(m=h.match(/^#c-([A-Z0-9]{5})$/))return {k:'part',C:m[1]};
   if(m=h.match(/^#t-([A-Z0-9]{5})-(\d{1,2})$/))return {k:'table',C:m[1],T:+m[2]};
@@ -1045,16 +1045,33 @@ function teamHome(){
   ${OWNER?`<section class="card" style="margin-top:14px"><h2 style="margin:0 0 4px">إنشاء دفعة جديدة</h2><p class="small mute" style="margin:0 0 8px">لمدير البرنامج فقط. تُنشأ الدفعة برمز جديد، ثم تكمل إعدادها من لوحة المدير.</p>
    <form id="newC" class="g2"><div><label for="cName">اسم الدفعة</label><input id="cName" placeholder="مثال: الدفعة الأولى"></div><div><label for="cTables">عدد المجموعات (1 إلى 9)</label><input id="cTables" type="number" min="1" max="9" value="3"></div><div style="align-self:end"><button class="btn pri" style="width:100%">إنشاء الدفعة</button></div></form></section>`:''}
   <p class="small mute" style="margin-top:14px">للتجربة دون إنترنت: <button class="btn sm" data-a="nav" data-h="#local">جهاز واحد</button></p></div>`}
+let HOMEME,HOMEC={};
+function homeLoad(){if(HOMEME!==undefined||!db||!uid)return;HOMEME=null;
+  db.doc('people/'+uid).get().then(async s=>{HOMEME=s.exists?s.data():{};const cs=(HOMEME.cohorts||[]).slice(-6);
+    await Promise.all(cs.map(async C=>{try{const c=await db.doc('cfg/'+C).get();if(c.exists)HOMEC[C]=c.data()}catch(e){}}));render()}).catch(()=>{HOMEME={};render()})}
 function home(){
   if(admin&&connected)return teamHome();
-  return `${topBar()}<div class="hero"><div>
-   <span class="pgk">نشاط محاكاة افتراضي موجّه لتعزيز قدرات القيادات في القطاع غير الربحي والتنمية المجتمعية</span>
-   <p style="font-size:18px">منصة المحاكاة: الآن احجز مقعدك، وابدأ باكتشاف ملامح قيادتك، ثم اعبر الربع الخالي مع فريقك في سبع جولات بمعلومات ومواقف خاصة وبموارد محدودة، وبعد الورشة تابع استكمال تقييمك ليصلك تقريرك الخاص وتبدأ خطة التحسين والتطوير.</p>
-   <form class="row" id="joinF" style="margin-top:12px"><div style="flex:1;min-width:180px"><label for="codeIn">رمز الدفعة أو رمز الدعوة</label><input id="codeIn" maxlength="200" placeholder="مثال: K7QPX، أو رمز الدعوة من البريد" dir="ltr"></div><button class="btn pri" style="align-self:end">دخول المشارك</button></form>
-   <p class="small" style="margin-top:10px">${MYEMAIL?`داخل بحساب <span dir="ltr">${esc(MYEMAIL)}</span> (ليس ضمن فريق العمل) · <button class="btn sm" data-a="gLogout">تسجيل الخروج</button>`:`<button class="btn sm" data-a="gLogin">دخول فريق العمل بحساب Google</button>`}</p>
+  if(route.team)return teamLogin();
+  homeLoad();const mine=((HOMEME&&HOMEME.cohorts)||[]).filter(C=>HOMEC[C]).reverse();
+  return `${topBar()}<div class="card" style="max-width:600px;margin:20px auto 0">
+   <h1 style="margin:0 0 10px;font-size:clamp(26px,5vw,34px);line-height:1.2">دخول المشارك</h1>
+   <p class="small mute" style="margin:0">افتح رابط دعوتك الشخصي من البريد، أو اكتب رمز الدفعة أو رمز الدعوة هنا.</p>
+   <form class="row" id="joinF" style="margin-top:10px"><div style="flex:1;min-width:180px"><label for="codeIn">رمز الدفعة أو رمز الدعوة</label><input id="codeIn" maxlength="200" placeholder="مثال: K7QPX" dir="ltr"></div><button class="btn pri" style="align-self:end">دخول</button></form>
+   ${mine.length?`<h3 style="margin-top:18px">رحلاتك</h3><div class="row">${mine.map(C=>`<button class="btn" data-a="nav" data-h="#c-${C}">${esc(HOMEC[C].name||C)}</button>`).join('')}</div>`:''}
+   <p class="small mute" style="margin-top:16px">استخدم الجهاز والمتصفح نفسيهما في كل مراحل رحلتك، فالمنصة تتعرّف عليك من خلالهما دون حساب أو كلمة مرور.</p>
    <p class="small mute">${connected?(db?'':'تعذّر الاتصال بالمنصة، أعد تحميل الصفحة.'):'جارٍ الاتصال…'}</p>
-  </div><div class="card scene">${jmap(null)}</div></div>
-  <div class="card" style="margin-top:14px"><h2>جهاز واحد</h2><p class="small mute">للتجربة أو عند انقطاع الاتصال: يتناوب الفريق على جهاز واحد، ولا تُسجَّل البيانات.</p><button class="btn teal" data-a="nav" data-h="#local">ابدأ على هذا الجهاز</button></div>`;
+  </div>
+  <p style="text-align:center;margin-top:14px"><button class="btn sm" data-a="nav" data-h="#team">دخول فريق البرنامج</button></p>`;
+}
+function teamLogin(){
+  return `${topBar()}<div class="card" style="max-width:600px;margin:20px auto 0">
+   <h1 style="margin:0 0 10px;font-size:clamp(26px,5vw,34px);line-height:1.2">دخول فريق البرنامج</h1>
+   <p>لمدير البرنامج والمنسّق والميسّر والملاحظ. ادخل بحساب Google المسجّل لك في فريق الدفعة.</p>
+   ${MYEMAIL?`<p>أنت داخل بحساب <b dir="ltr">${esc(MYEMAIL)}</b>، وهذا الحساب ليس ضمن فريق العمل. إن كنت من الفريق فاطلب من مدير البرنامج إضافة هذا البريد، أو ادخل بحساب آخر.</p><button class="btn" data-a="gLogout">الخروج والدخول بحساب آخر</button>`
+    :`<button class="btn pri" data-a="gLogin">الدخول بحساب Google</button>`}
+   <p class="small mute" style="margin-top:16px">${connected?(db?'':'تعذّر الاتصال بالمنصة، أعد تحميل الصفحة.'):'جارٍ الاتصال…'}</p>
+  </div>
+  <p style="text-align:center;margin-top:14px"><button class="btn sm" data-a="nav" data-h="#home">دخول المشارك</button></p>`;
 }
 
 /* ================= المشارك ================= */

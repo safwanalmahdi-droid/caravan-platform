@@ -41,7 +41,7 @@
   }
   window.caravanAuth = {
     async login() { try { await googleSignIn(); location.reload(); } catch (e) { if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('تعذّر الدخول: ' + (e.message || e.code)); } },
-    async logout() { await auth.signOut(); location.hash = ''; location.reload(); },
+    async logout() { await auth.signOut(); if (location.hash !== '#team') location.hash = ''; location.reload(); },
     user: () => auth.currentUser,
   };
   document.addEventListener('click', ev => {
