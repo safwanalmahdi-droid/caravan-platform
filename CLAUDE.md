@@ -7,7 +7,7 @@
 نُقلت من صفحة claude.ai إلى مشروع Firebase `caravan-rub` (خطة Spark المجانية، Firestore في me-central1 الدوحة).
 
 ## البنية
-- `public/index.html` + الصور و`intro.mp4`: الصفحة العامة (https://caravan-rub.web.app/).
+- `public/index.html`: يحوّل الجذر إلى الصفحة العامة على claude.ai (https://claude.ai/artifact/SFN9CHRKBp6PmM9MnUMGfM)، وروابط المنصة القديمة (#c-…) إلى /app/.
 - `public/app/index.html`: المنصة كاملة (https://caravan-rub.web.app/app/) (HTML + CSS + JS في ملف واحد). كُتبت أصلاً لواجهة `window.claude.use(name)`.
 - `public/shim.js`: يوفّر `window.claude.use` فوق Firebase، فتبقى شيفرة المنصة كما هي:
   - `user`: المشارك يدخل دخولاً مجهولاً تلقائياً (هويته مرتبطة بمتصفحه). الفريق يدخل بحساب Google (زر «دخول فريق العمل»).
@@ -35,5 +35,5 @@
 - لا تضع مفاتيح أو أسرار في المستودع. إعدادات firebaseConfig عامة بطبيعتها.
 
 ## حدود الخطة المجانية
-- الاستضافة: نقل 360MB يومياً. الفيديو مضغوط (≈10MB)؛ لا تُضف ملفات وسائط كبيرة، ويُفضَّل نقل الفيديو إلى YouTube إن زادت المشاهدات.
+- الاستضافة: نقل 360MB يومياً. لا تُضف ملفات وسائط كبيرة هنا (الصفحة العامة والفيديو على claude.ai).
 - Firestore: 50 ألف قراءة و20 ألف كتابة يومياً.
