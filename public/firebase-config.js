@@ -11,7 +11,7 @@ window.FIREBASE_CONFIG = {
 // إعدادات المنصة
 window.CARAVAN = Object.assign({
   // بريد مدير البرنامج (المالك) بحساب Google — يجب أن يطابق OWNERS() في firestore.rules
-  owners: ['safwan.almahdi@gmail.com'],
+  owners: ['safwan@alfozanacademy.com', 'safwan.almahdi@gmail.com'],
   // رابط الخادم الوسيط (Apps Script) لميزات Claude — يُترك فارغاً حتى يُعدّ
   backend: '',
   url: 'https://caravan-rub.web.app/app/'

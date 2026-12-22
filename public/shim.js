@@ -204,7 +204,31 @@
     if (!GTOKEN) throw { code: 'needs_reauth', message: 'لم يصل إذن Gmail' };
     return GTOKEN;
   }
-  async function gmailSend({ to, cc, bcc, subject, body }) {
+  // على الجوال: إذن Gmail يتطلب الانتقال إلى Google، فتُحفظ الرسائل وتُرسل تلقائياً بعد العودة
+  const QK = 'gqueue';
+  let qTimer = null;
+  function queueMail(m) {
+    let q = []; try { q = JSON.parse(sessionStorage.getItem(QK) || '[]'); } catch (e) {}
+    q.push(m); sessionStorage.setItem(QK, JSON.stringify(q)); sessionStorage.setItem('ghash', location.hash);
+    clearTimeout(qTimer); qTimer = setTimeout(() => { gmailToken().catch(e => { sessionStorage.removeItem(QK); alert('لم يُمنح إذن الإرسال من Gmail: ' + ((e && e.message) || '')); }); }, 600);
+  }
+  async function flushQueue() {
+    let q = []; try { q = JSON.parse(sessionStorage.getItem(QK) || '[]'); } catch (e) {}
+    if (!q.length) return;
+    const h = sessionStorage.getItem('ghash'); sessionStorage.removeItem(QK); sessionStorage.removeItem('ghash');
+    if (h && location.hash !== h) location.hash = h;
+    if (!(GTOKEN && Date.now() < GTOKEN_EXP)) { alert('لم تُرسل الرسائل لأن إذن الإرسال من Gmail لم يُمنح. أعد المحاولة ووافق على الإذن.'); return; }
+    let ok = 0; const bad = [];
+    for (const m of q) { try { await gmailSendNow(m); ok++; } catch (e) { bad.push(m.to + ' (' + ((e && e.message) || '') + ')'); } }
+    try { window.caravanOnSent && window.caravanOnSent({ ok, bad: bad.length }); } catch (e) {}
+    setTimeout(() => alert(ok ? `أُرسلت ${ok} رسالة من بريدك${bad.length ? `\nتعذّر إرسال: ${bad.join('، ')}` : ''}` : `تعذّر الإرسال: ${bad.join('، ')}`), 300);
+  }
+  authReady.then(() => setTimeout(flushQueue, 800));
+  async function gmailSend(m) {
+    if (MOBILE && !(GTOKEN && Date.now() < GTOKEN_EXP)) { queueMail(m); return { payload: { queued: true } }; }
+    return gmailSendNow(m);
+  }
+  async function gmailSendNow({ to, cc, bcc, subject, body }) {
     const tok = await gmailToken();
     const list = v => (Array.isArray(v) ? v : v ? [v] : []).join(', ');
     const lines = ['To: ' + list(to)]; if (cc && list(cc)) lines.push('Cc: ' + list(cc)); if (bcc && list(bcc)) lines.push('Bcc: ' + list(bcc));

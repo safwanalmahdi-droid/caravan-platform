@@ -1874,7 +1874,7 @@ async function loadPC(){
 
 function teamSlots(){const per=(TEAM&&TEAM.per)||0,n=CFG.tables||0;if(!per)return [];const k=Math.ceil(n/per);return Array.from({length:k},(_,i)=>{const t=[];for(let T=i*per+1;T<=Math.min(n,(i+1)*per);T++)t.push(T);return t})}
 /* ================= التزامن والتعارض ================= */
-let CONF=null,INV={rc:{ppl:true},type:'card',f:{when:1,how:1,link:1,code:1,room:1,access:1,admit:1},ex:{}},INVS={},INVE={},INVBUSY=false;
+let CONF=null,INV={rc:{ppl:true},type:'card',f:{when:1,how:1,link:1,code:1,room:1,access:1,admit:1},ex:{}},INVS={},INVE={},INVBUSY=false,INVQ=0;
 const mins=t=>{const [h,m]=(t||'0:0').split(':').map(Number);return h*60+(m||0)};
 function overlap(a,b){return a&&b&&a.d&&b.d&&a.d===b.d&&mins(a.f)<mins(b.t)&&mins(b.f)<mins(a.t)}
 async function findConflicts(team,sched){if(!sched||!sched.d)return [];const out=[];const em=e=>(e||'').trim().toLowerCase();
@@ -1942,9 +1942,9 @@ function invBox(){const L=invMsgs();const ready=!!MCP,rc=INV.rc||{};const f=TEAM
 async function invSend(){if(!MCP||INVBUSY)return;const L=invMsgs().filter(m=>INVS[m.to]!=='ok');INVBUSY=true;let ok=0;
   const need=invRecips().filter(r=>r.xtra&&!INVTK[r.to]);let lastErr='';for(const r of need){try{INVTK[r.to]=await preMake(route.C,{name:'',email:r.to})}catch(e){lastErr='تعذّر إنشاء الرابط الشخصي: '+((e&&(e.message||e.code))||'')}}
   const L2=need.length?invMsgs().filter(m=>INVS[m.to]!=='ok'):L;
-  for(const m of L2){if(m.xtra&&!INVTK[m.to]){INVS[m.to]='x';INVE[m.to]=lastErr;continue}INVS[m.to]='..';render();try{await MCP.callTool('Gmail','send_message',{to:[m.to],subject:m.subject,body:m.body});INVS[m.to]='ok';ok++}catch(e){INVS[m.to]='x';INVE[m.to]=lastErr=String((e&&(e.message||e.code))||e||'');
+  for(const m of L2){if(m.xtra&&!INVTK[m.to]){INVS[m.to]='x';INVE[m.to]=lastErr;continue}INVS[m.to]='..';render();try{const rr=await MCP.callTool('Gmail','send_message',{to:[m.to],subject:m.subject,body:m.body});if(rr&&rr.payload&&rr.payload.queued){INVS[m.to]='..';INVQ=1}else{INVS[m.to]='ok';ok++}}catch(e){INVS[m.to]='x';INVE[m.to]=lastErr=String((e&&(e.message||e.code))||e||'');
     if(e&&(e.code==='server_not_connected'||e.code==='needs_reauth'||e.code==='not_granted'||e.code==='not_in_manifest'||e.code==='blocked_by_policy')){toast(e.code==='needs_reauth'?'انتهى إذن Gmail، اضغط «أرسل» مجدداً للسماح':'لم يُمنح إذن الإرسال من Gmail');break}}}
-  INVBUSY=false;if(ok)logA(`أرسل ${ok} دعوات بالبريد`);toast(ok?`أُرسلت ${ok} دعوات`:'لم تُرسل أي دعوة'+(lastErr?': '+lastErr.slice(0,140):''));render()}
+  INVBUSY=false;if(INVQ){const nq=L2.filter(m=>INVS[m.to]==='..').length;INVQ=0;logA(`أرسل ${nq} دعوات بالبريد`);toast('ننقلك إلى Google للسماح بالإرسال من Gmail، ثم تُرسل الرسائل تلقائياً عند عودتك');render();return}if(ok)logA(`أرسل ${ok} دعوات بالبريد`);toast(ok?`أُرسلت ${ok} دعوات`:'لم تُرسل أي دعوة'+(lastErr?': '+lastErr.slice(0,140):''));render()}
 function teamBox(){const per=(TEAM&&TEAM.per)||0;const L=(TEAM&&TEAM.list)||[];const sl=teamSlots();
   return `<div class="card" style="margin-top:14px"><h2>5. فريق الدفعة: المنسّق والميسّر والملاحظون</h2><p class="small mute">أدخل بيانات المنسّق والميسّر الرئيسي، واختر عدد المجموعات لكل ملاحظ، ثم أدخل بياناته. يرى الملاحظ مجموعاته مباشرة حين يختار اسمه في لوحة الملاحظ. هذه البيانات لا يراها إلا فريق البرنامج.</p>
    <div class="seg">${[[0,'دون تخصيص'],[1,'ملاحظ لكل مجموعة'],[2,'لكل مجموعتين'],[3,'لكل 3 مجموعات']].map(([k,l])=>`<button class="${per===k?'on':''}" data-a="teamPer" data-v="${k}">${l}</button>`).join('')}</div>
