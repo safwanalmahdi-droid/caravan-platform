@@ -6,7 +6,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function OWNERS() { return ['safwan@alfozanacademy.com']; }
+    function OWNERS() { return ['safwan.almahdi@gmail.com']; }
 
     function signed() { return request.auth != null; }
     function uid() { return request.auth.uid; }
