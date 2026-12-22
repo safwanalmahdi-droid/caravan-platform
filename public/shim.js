@@ -219,13 +219,19 @@
     if (!JF) throw { code: 'server_not_connected', message: 'أضف مفتاح Jotform في إعدادات المنصة' };
     return JF;
   }
+  // طلب بسيط دون ترويسات خاصة (يتجنب قيود المتصفح عبر النطاقات)
+  async function jfGet(url) {
+    let r; try { r = await fetch(url); } catch (e) { throw { code: 'tool_error', message: 'تعذّر الاتصال بـ Jotform' }; }
+    if (r.status === 401 || r.status === 403) { JF = null; throw { code: 'server_not_connected', message: 'مفتاح Jotform غير صالح أو بلا صلاحية' }; }
+    if (!r.ok) throw { code: 'tool_error', message: 'Jotform ' + r.status };
+    return r;
+  }
   async function jotform(tool, input) {
     const k = await jfKey(); const base = 'https://api.jotform.com';
     if (tool === 'list_submissions') {
       const ids = [];
       for (const f of input.form_ids || []) {
-        const r = await fetch(`${base}/form/${encodeURIComponent(f)}/submissions?limit=${input.limit || 1000}&orderby=created_at`, { headers: { APIKEY: k } });
-        if (!r.ok) throw { code: 'tool_error', message: 'Jotform ' + r.status };
+        const r = await jfGet(`${base}/form/${encodeURIComponent(f)}/submissions?limit=${input.limit || 1000}&orderby=created_at&apiKey=${encodeURIComponent(k)}`);
         const j = await r.json(); (j.content || []).forEach(s => { if (s.status !== 'DELETED') { JFS.set(String(s.id), s); ids.push(String(s.id)); } });
       }
       return { payload: { data: { submission_ids: ids } } };
@@ -233,7 +239,7 @@
     if (tool === 'fetch') {
       const id = String(input.id || '').replace(/\D/g, '');
       let s = JFS.get(id);
-      if (!s) { const r = await fetch(`${base}/submission/${id}`, { headers: { APIKEY: k } }); if (!r.ok) throw { code: 'tool_error', message: 'Jotform ' + r.status }; s = (await r.json()).content; }
+      if (!s) { const r = await jfGet(`${base}/submission/${id}?apiKey=${encodeURIComponent(k)}`); s = (await r.json()).content; }
       return { payload: { data: { id, metadata: { answers: s.answers, created_at: s.created_at } } } };
     }
     throw { code: 'tool_error', message: 'أداة غير مدعومة: ' + tool };
@@ -273,7 +279,12 @@
     const b = ev.target.closest && ev.target.closest('[data-a="jfKeySave"]'); if (!b) return;
     ev.preventDefault(); ev.stopPropagation();
     const i = document.getElementById('jfKeyIn'); const k = ((i && i.value) || '').trim();
-    if (!/^[A-Za-z0-9]{20,64}$/.test(k)) { alert('المفتاح غير صحيح'); return; }
+    if (!/^[A-Za-z0-9]{20,64}$/.test(k)) { alert('المفتاح غير صحيح: انسخه كاملاً من صفحة API في Jotform.'); return; }
+    b.disabled = true; const t0 = b.textContent; b.textContent = 'جارٍ التحقق…';
+    try { const r = await fetch('https://api.jotform.com/user?apiKey=' + encodeURIComponent(k)); const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.responseCode !== 200) { alert('رفض Jotform هذا المفتاح (' + (j.message || r.status) + '). تأكد أنك نسخته كاملاً وأنه مفعّل.'); b.disabled = false; b.textContent = t0; return; } }
+    catch (e) { alert('تعذّر الاتصال بـ Jotform من المتصفح. أعد المحاولة بعد قليل.'); b.disabled = false; b.textContent = t0; return; }
+    b.disabled = false; b.textContent = t0;
     try { await fs.doc('sys/secrets').set({ jotformKey: k, t: Date.now() }, { merge: true }); JF = k; i.value = ''; const r = document.querySelector('[data-a="intLoad"]'); r && r.click(); }
     catch (e) { alert('تعذّر الحفظ: ' + (e.code || e.message)); }
   }, true);
