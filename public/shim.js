@@ -21,12 +21,13 @@
   // يُحفظ رمز Google فقط إن طُلب معه إذن Gmail (رمز الدخول العادي لا يكفي للإرسال)
   const keepTok = r => { let want = false; try { want = sessionStorage.getItem('gwant') === '1'; sessionStorage.removeItem('gwant'); } catch (e) {} if (want && r && r.credential && r.credential.accessToken) { GTOKEN = r.credential.accessToken; GTOKEN_EXP = Date.now() + 50 * 60e3; try { sessionStorage.setItem('gtok', JSON.stringify([GTOKEN, GTOKEN_EXP])); } catch (e) {} } };
   try { const t = JSON.parse(sessionStorage.getItem('gtok') || 'null'); if (t && t[1] > Date.now()) { GTOKEN = t[0]; GTOKEN_EXP = t[1]; } } catch (e) {}
-  const ALREADY = e => e && (e.code === 'auth/credential-already-in-use' || e.code === 'auth/email-already-in-use') && e.credential;
+  const credOf = e => e && (e.credential || (firebase.auth.GoogleAuthProvider.credentialFromError && firebase.auth.GoogleAuthProvider.credentialFromError(e)));
+  const ALREADY = e => e && (e.code === 'auth/credential-already-in-use' || e.code === 'auth/email-already-in-use') && credOf(e);
   const FALLBACK = e => e && /popup-blocked|internal-error|web-storage-unsupported|operation-not-supported|network-request-failed/.test(e.code || '');
   let LOGIN_ERR = null;
   // نتيجة العودة من صفحة Google (إن وُجدت) قبل أي دخول مجهول
   const redirectDone = auth.getRedirectResult().then(keepTok).catch(async e => {
-    if (ALREADY(e)) { try { keepTok(await auth.signInWithCredential(e.credential)); } catch (x) { LOGIN_ERR = x; } }
+    if (ALREADY(e)) { try { keepTok(await auth.signInWithCredential(credOf(e))); } catch (x) { LOGIN_ERR = x; } }
     else LOGIN_ERR = e;
   });
   const authReady = redirectDone.then(() => new Promise(res => {
@@ -40,8 +41,8 @@
   async function viaRedirect(scopes) {
     try { if (scopes && scopes.length) sessionStorage.setItem('gwant', '1'); } catch (e) {}
     const u = auth.currentUser, p = gProvider(scopes);
-    if (u && u.isAnonymous) await u.linkWithRedirect(p);
-    else if (u) await u.reauthenticateWithRedirect(p);
+    // دخول الفريق يستبدل الهوية المجهولة مباشرة (لا ربط)، وإذن Gmail يُطلب للحساب نفسه
+    if (u && !u.isAnonymous && scopes && scopes.length) await u.reauthenticateWithRedirect(p);
     else await auth.signInWithRedirect(p);
     return new Promise(() => {});                    // الصفحة تنتقل إلى Google
   }
@@ -51,11 +52,10 @@
     const u = auth.currentUser, p = gProvider(scopes);
     let r;
     try {
-      if (u && u.isAnonymous) r = await u.linkWithPopup(p);
-      else if (u && scopes && scopes.length) r = await u.reauthenticateWithPopup(p);
+      if (u && !u.isAnonymous && scopes && scopes.length) r = await u.reauthenticateWithPopup(p);
       else r = await auth.signInWithPopup(p);
     } catch (e) {
-      if (ALREADY(e)) r = await auth.signInWithCredential(e.credential);   // الحساب مرتبط سابقاً: ادخل به مباشرة
+      if (ALREADY(e)) r = await auth.signInWithCredential(credOf(e));   // الحساب مرتبط سابقاً: ادخل به مباشرة
       else if (FALLBACK(e)) return viaRedirect(scopes);
       else throw e;
     }
