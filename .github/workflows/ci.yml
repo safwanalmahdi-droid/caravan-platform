@@ -1,0 +1,61 @@
+name: اختبار ونشر
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: اختبار قواعد الوصول
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: npm ci || npm install
+      - run: npm run test:rules
+
+  deploy:
+    name: النشر على Firebase
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: التحقق من مفتاح النشر
+        env: { SA: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' }
+        run: |
+          if [ -z "$SA" ]; then echo "::warning::لم يُضف السر FIREBASE_SERVICE_ACCOUNT بعد، فتخطّينا النشر"; echo "skip=1" >> $GITHUB_ENV; fi
+      - name: نشر الموقع والقواعد
+        if: env.skip != '1'
+        env: { SA: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' }
+        run: |
+          echo "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx -y firebase-tools@13.35.1 deploy --only hosting,firestore:rules,firestore:indexes --project caravan-rub --non-interactive --message "${GITHUB_SHA::7}"
+          rm -f "$RUNNER_TEMP/sa.json"
+
+  preview:
+    name: معاينة طلب الدمج
+    needs: test
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: write, checks: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: caravan-rub
+          expires: 7d

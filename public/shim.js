@@ -1,0 +1,279 @@
+/* shim.js — يوفّر window.claude.use(name) فوق Firebase
+   حتى تعمل شيفرة المنصة كما هي بعد نقلها من claude.ai.
+   القدرات: user · db · downloads · mcp (Gmail من بريد المرسل نفسه، Jotform) · sample (عبر خادم Apps Script)
+*/
+(function () {
+  'use strict';
+  const CFG = window.FIREBASE_CONFIG;
+  const APP = window.CARAVAN || {};               // إعدادات المنصة: owners, backend, jotformForm
+  firebase.initializeApp(CFG);
+  const auth = firebase.auth();
+  const fs = firebase.firestore();
+  try { fs.settings({ ignoreUndefinedProperties: true, experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {}
+  const FV = firebase.firestore.FieldValue, FP = firebase.firestore.FieldPath;
+
+  /* ---------- الدخول ---------- */
+  // المشارك: دخول مجهول تلقائي (يُحفظ في المتصفح). الفريق: دخول بحساب Google.
+  const authReady = new Promise(res => {
+    let done = false;
+    auth.onAuthStateChanged(async u => {
+      if (done) return;
+      if (u) { done = true; return res(u); }
+      try { await auth.signInAnonymously(); } catch (e) { done = true; res(null); }
+    });
+  });
+  const gProvider = scopes => { const p = new firebase.auth.GoogleAuthProvider(); (scopes || []).forEach(s => p.addScope(s)); p.setCustomParameters({ prompt: 'select_account' }); return p; };
+  let GTOKEN = null, GTOKEN_EXP = 0;               // رمز Gmail المؤقت (ساعة)
+  async function googleSignIn(scopes) {
+    const u = auth.currentUser, p = gProvider(scopes);
+    let r;
+    try {
+      if (u && u.isAnonymous) r = await u.linkWithPopup(p);
+      else if (u && scopes && scopes.length) r = await u.reauthenticateWithPopup(p);
+      else r = await auth.signInWithPopup(p);
+    } catch (e) {
+      // الحساب مرتبط سابقاً بمستخدم آخر: ادخل به مباشرة
+      if (e && (e.code === 'auth/credential-already-in-use' || e.code === 'auth/email-already-in-use') && e.credential) r = await auth.signInWithCredential(e.credential);
+      else throw e;
+    }
+    if (r && r.credential && r.credential.accessToken) { GTOKEN = r.credential.accessToken; GTOKEN_EXP = Date.now() + 50 * 60e3; }
+    return r;
+  }
+  window.caravanAuth = {
+    async login() { try { await googleSignIn(); location.reload(); } catch (e) { if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('تعذّر الدخول: ' + (e.message || e.code)); } },
+    async logout() { await auth.signOut(); location.hash = ''; location.reload(); },
+    user: () => auth.currentUser,
+  };
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-a="gLogin"],[data-a="gLogout"]');
+    if (!b) return; ev.preventDefault(); ev.stopPropagation();
+    b.dataset.a === 'gLogin' ? window.caravanAuth.login() : window.caravanAuth.logout();
+  }, true);
+
+  const mail = u => (u && u.email && u.emailVerified ? u.email.toLowerCase() : '');
+  let ROLE = null;
+  async function role() {
+    if (ROLE) return ROLE;
+    const u = await authReady; const em = mail(u);
+    let owner = false, team = false;
+    if (em) {
+      owner = (APP.owners || []).map(s => s.toLowerCase()).includes(em);
+      if (!owner) { try { const g = await fs.doc('obs/_mgr').get(); owner = g.exists && ((g.data() || {}).emails || []).map(x => String(x).toLowerCase().trim()).includes(em); } catch (e) {} }
+      if (!owner) { try { team = (await fs.doc('staff/' + em).get()).exists; } catch (e) {} }
+    }
+    ROLE = { owner, team: owner || team, email: em };
+    return ROLE;
+  }
+
+  const user = {
+    id: async () => { const u = await authReady; return u ? u.uid : ''; },
+    canEdit: async () => (await role()).team,
+    isOwner: async () => (await role()).owner,
+    can: async n => (n === 'data.write' ? true : null),
+    me: async () => { const u = await authReady; const r = await role(); return { id: u ? u.uid : '', name: (u && u.displayName) || '', email: r.email, isOwner: r.owner, anonymous: !!(u && u.isAnonymous) }; },
+    profiles: async ids => Object.fromEntries((ids || []).map(i => [i, { id: i, name: '' }])),
+    search: async () => [],
+  };
+
+  /* ---------- قاعدة البيانات ---------- */
+  // Firestore لا يقبل مصفوفة داخل مصفوفة: تُغلَّف وتُفكّ تلقائياً
+  const isObj = v => v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date);
+  function enc(v, inArr) {
+    if (Array.isArray(v)) { const a = v.map(x => enc(x, true)); return inArr ? { __arr: a } : a; }
+    if (isObj(v)) { const o = {}; for (const k in v) if (v[k] !== undefined) o[k] = enc(v[k], false); return o; }
+    return v;
+  }
+  function dec(v) {
+    if (Array.isArray(v)) return v.map(dec);
+    if (v && typeof v === 'object') {
+      if (typeof v.toMillis === 'function') return v.toMillis();
+      const ks = Object.keys(v); if (ks.length === 1 && ks[0] === '__arr' && Array.isArray(v.__arr)) return v.__arr.map(dec);
+      const o = {}; for (const k of ks) o[k] = dec(v[k]); return o;
+    }
+    return v;
+  }
+  const ERR = e => {
+    const c = e && e.code;
+    const m = { 'permission-denied': 'not_granted', 'unauthenticated': 'not_granted', 'not-found': 'invalid_argument', 'invalid-argument': 'invalid_argument', 'resource-exhausted': 'quota_exceeded', 'unavailable': 'unavailable', 'failed-precondition': 'invalid_argument' };
+    return { code: m[c] || 'unavailable', message: (e && e.message) || String(e), fb: c };
+  };
+  const wrapP = p => p.catch(e => { throw ERR(e); });
+  const meta = s => ({ fromCache: !!(s.metadata && s.metadata.fromCache), hasPendingWrites: !!(s.metadata && s.metadata.hasPendingWrites) });
+  const dsnap = s => { const d = s.exists ? dec(s.data()) : undefined; return { id: s.id, exists: !!s.exists, data: () => (d === undefined ? undefined : JSON.parse(JSON.stringify(d))), metadata: meta(s) }; };
+  const qsnap = s => { const docs = s.docs.map(dsnap); return { docs, size: docs.length, empty: !docs.length, metadata: meta(s), docChanges: () => s.docChanges().map(c => ({ type: c.type, doc: dsnap(c.doc), oldIndex: c.oldIndex, newIndex: c.newIndex })) }; };
+  // تحديث بدمج متداخل (كما في claude.ai): الكائنات تُدمج حقلاً حقلاً، والمصفوفات تُستبدل
+  function flat(o, pre, out) {
+    for (const k in o) {
+      const v = o[k]; if (v === undefined) continue;
+      const p = pre.concat(String(k));
+      if (isObj(v)) { if (Object.keys(v).length) flat(v, p, out); }
+      else out.push([p, enc(v, false)]);
+    }
+    return out;
+  }
+  const lockId = p => p.replace(/\//g, '|');
+  function docRef(path) {
+    const r = fs.doc(path);
+    return {
+      id: r.id, path,
+      get: () => wrapP(r.get().then(dsnap)),
+      set: d => wrapP(r.set(enc(d || {}, false))),
+      update: d => {
+        const pairs = flat(d || {}, [], []);
+        if (!pairs.length) return wrapP(r.get().then(s => { if (!s.exists) throw { code: 'not-found' }; }));
+        const args = []; pairs.forEach(([p, v]) => { args.push(new FP(...p), v); });
+        return wrapP(r.update(...args));
+      },
+      delete: () => wrapP(r.delete()),
+      acquire: ({ holder, ttlMs, data } = {}) => wrapP(fs.runTransaction(async tx => {
+        const L = fs.collection('locks').doc(lockId(path)); const s = await tx.get(L); const now = Date.now();
+        const x = s.exists ? s.data() : null;
+        if (x && x.holder !== holder && (x.exp || 0) > now) return { acquired: false, holder: x.holder, version: x.v || 0, expiresAt: new Date(x.exp).toISOString() };
+        const v = ((x && x.v) || 0) + 1, exp = now + (ttlMs || 30000);
+        tx.set(L, { holder, exp, v, path, data: enc(data || null, false) });
+        return { acquired: true, version: v, holder, expiresAt: new Date(exp).toISOString() };
+      })),
+      onSnapshot: (next, err) => r.onSnapshot(s => next(dsnap(s)), e => err && err(ERR(e))),
+      collection: p => colRef(path + '/' + p),
+    };
+  }
+  function query(q, path) {
+    return {
+      where: (f, op, v) => query(q.where(f, op, v), path),
+      orderBy: (f, dir) => query(q.orderBy(f, dir || 'asc'), path),
+      limit: n => query(q.limit(n), path),
+      get: () => wrapP(q.get().then(qsnap)),
+      onSnapshot: (next, err) => q.onSnapshot(s => next(qsnap(s)), e => err && err(ERR(e))),
+    };
+  }
+  function colRef(path) {
+    const c = fs.collection(path);
+    return Object.assign(query(c, path), {
+      path,
+      doc: id => docRef(path + '/' + (id || c.doc().id)),
+      add: async d => { const ref = docRef(path + '/' + c.doc().id); await ref.set(d); return ref; },
+    });
+  }
+  const db = { doc: docRef, collection: colRef };
+
+  /* ---------- التنزيل ---------- */
+  const downloads = {
+    save: async ({ filename, data }) => {
+      const b = data instanceof Blob ? data : new Blob([data], { type: /\.csv$/i.test(filename) ? 'text/csv;charset=utf-8' : /\.html?$/i.test(filename) ? 'text/html;charset=utf-8' : /\.json$/i.test(filename) ? 'application/json' : 'application/octet-stream' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = filename; document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      return { status: 'saved' };
+    },
+  };
+
+  /* ---------- الموصلات ---------- */
+  const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const b64 = s => btoa(unescape(encodeURIComponent(s)));
+  const hdr = s => (/^[\x20-\x7e]*$/.test(s) ? s : '=?UTF-8?B?' + b64(s) + '?=');
+  async function gmailToken() {
+    if (GTOKEN && Date.now() < GTOKEN_EXP) return GTOKEN;
+    const u = auth.currentUser;
+    if (!u || u.isAnonymous) throw { code: 'not_granted', message: 'سجّل الدخول بحساب Google أولاً' };
+    try { await googleSignIn(['https://www.googleapis.com/auth/gmail.send']); }
+    catch (e) { throw { code: 'not_granted', message: (e && e.message) || 'لم يُمنح إذن الإرسال' }; }
+    if (!GTOKEN) throw { code: 'needs_reauth', message: 'لم يصل إذن Gmail' };
+    return GTOKEN;
+  }
+  async function gmailSend({ to, cc, bcc, subject, body }) {
+    const tok = await gmailToken();
+    const list = v => (Array.isArray(v) ? v : v ? [v] : []).join(', ');
+    const lines = ['To: ' + list(to)]; if (cc && list(cc)) lines.push('Cc: ' + list(cc)); if (bcc && list(bcc)) lines.push('Bcc: ' + list(bcc));
+    lines.push('Subject: ' + hdr(subject || ''), 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(body || '').replace(/.{76}/g, '$&\r\n'));
+    const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: b64u(lines.join('\r\n')) }) });
+    if (r.status === 401) { GTOKEN = null; throw { code: 'needs_reauth', message: 'انتهت صلاحية إذن Gmail' }; }
+    if (!r.ok) throw { code: 'tool_error', message: 'Gmail ' + r.status + ' ' + (await r.text()).slice(0, 200) };
+    return { payload: await r.json() };
+  }
+  // Jotform: مفتاح الواجهة محفوظ في sys/secrets (يقرؤه المالك فقط)
+  let JF = null; const JFS = new Map();
+  async function jfKey() {
+    if (JF) return JF;
+    try { const s = await fs.doc('sys/secrets').get(); JF = s.exists && (s.data() || {}).jotformKey; } catch (e) {}
+    if (!JF) throw { code: 'server_not_connected', message: 'أضف مفتاح Jotform في إعدادات المنصة' };
+    return JF;
+  }
+  async function jotform(tool, input) {
+    const k = await jfKey(); const base = 'https://api.jotform.com';
+    if (tool === 'list_submissions') {
+      const ids = [];
+      for (const f of input.form_ids || []) {
+        const r = await fetch(`${base}/form/${encodeURIComponent(f)}/submissions?limit=${input.limit || 1000}&orderby=created_at`, { headers: { APIKEY: k } });
+        if (!r.ok) throw { code: 'tool_error', message: 'Jotform ' + r.status };
+        const j = await r.json(); (j.content || []).forEach(s => { if (s.status !== 'DELETED') { JFS.set(String(s.id), s); ids.push(String(s.id)); } });
+      }
+      return { payload: { data: { submission_ids: ids } } };
+    }
+    if (tool === 'fetch') {
+      const id = String(input.id || '').replace(/\D/g, '');
+      let s = JFS.get(id);
+      if (!s) { const r = await fetch(`${base}/submission/${id}`, { headers: { APIKEY: k } }); if (!r.ok) throw { code: 'tool_error', message: 'Jotform ' + r.status }; s = (await r.json()).content; }
+      return { payload: { data: { id, metadata: { answers: s.answers, created_at: s.created_at } } } };
+    }
+    throw { code: 'tool_error', message: 'أداة غير مدعومة: ' + tool };
+  }
+  const mcp = {
+    callTool: async (server, tool, input) => {
+      if (server === 'Gmail' && tool === 'send_message') return gmailSend(input || {});
+      if (server === 'Jotform') return jotform(tool, input || {});
+      throw { code: 'server_not_connected', message: server };
+    },
+    listTools: async () => [],
+  };
+
+  /* ---------- Claude عبر الخادم الوسيط ---------- */
+  async function backend(body) {
+    const u = await authReady; if (!u) throw { code: 'not_granted' };
+    const t = await u.getIdToken();
+    const r = await fetch(APP.backend, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, idToken: t }) });
+    const j = await r.json().catch(() => ({ error: { code: 'unavailable' } }));
+    if (j.error) throw j.error;
+    return j;
+  }
+  let sample = null;
+  if (APP.backend) {
+    sample = async (input, opts) => { const j = await backend({ kind: 'sample', input, opts: { modelTier: opts && opts.modelTier } }); return { text: j.text || '', truncated: !!j.truncated }; };
+    sample.json = async (input, opts) => {
+      const r = await sample(typeof input === 'string' ? input + '\n\nأعد JSON صالحاً فقط دون أي نص آخر.' : input, opts);
+      const t = r.text.replace(/^[\s\S]*?(\{|\[)/, '$1').replace(/(\}|\])[^}\]]*$/, '$1');
+      try { return JSON.parse(t); } catch (e) { throw { code: 'transform_error', message: 'رد غير صالح', text: r.text }; }
+    };
+    sample.limits = async () => ({ images: false, webSearch: false });
+  }
+
+  /* ---------- أدوات المالك ---------- */
+  // حفظ مفتاح Jotform (يقرؤه المالك فقط)
+  document.addEventListener('click', async ev => {
+    const b = ev.target.closest && ev.target.closest('[data-a="jfKeySave"]'); if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const i = document.getElementById('jfKeyIn'); const k = ((i && i.value) || '').trim();
+    if (!/^[A-Za-z0-9]{20,64}$/.test(k)) { alert('المفتاح غير صحيح'); return; }
+    try { await fs.doc('sys/secrets').set({ jotformKey: k, t: Date.now() }, { merge: true }); JF = k; i.value = ''; const r = document.querySelector('[data-a="intLoad"]'); r && r.click(); }
+    catch (e) { alert('تعذّر الحفظ: ' + (e.code || e.message)); }
+  }, true);
+  // قائمة فريق العمل staff/{email}: تُبنى من فرق كل الدفعات، وتمنح صلاحية لوحات الفريق
+  window.caravanSyncStaff = async function () {
+    const r = await role(); if (!r.owner) return;
+    const want = new Map();
+    const add = (e, C) => { e = String(e || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return; if (!want.has(e)) want.set(e, new Set()); want.get(e).add(C); };
+    const cs = await fs.collection('cfg').get();
+    await Promise.all(cs.docs.map(async d => {
+      const t = await fs.doc(`obs/${d.id}/cfg/team`).get(); if (!t.exists) return; const T = t.data();
+      T.coord && add(T.coord.email, d.id); T.fac && add(T.fac.email, d.id); (T.list || []).forEach(o => o && add(o.email, d.id));
+    }));
+    const have = await fs.collection('staff').get(); const b = fs.batch();
+    have.docs.forEach(d => { if (!want.has(d.id)) b.delete(d.ref); });
+    want.forEach((C, e) => b.set(fs.doc('staff/' + e), { cohorts: [...C], t: Date.now() }));
+    await b.commit();
+  };
+
+  const CAPS = { user, db, downloads, mcp, sample };
+  window.claude = {
+    use: async n => { await authReady; if (!auth.currentUser) return null; return CAPS[n] || null; },
+  };
+  window.__fb = { auth, fs };
+})();

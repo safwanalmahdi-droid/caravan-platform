@@ -7,3 +7,12 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "191428514951",
   appId: "1:191428514951:web:5bd404176bb4ba43115422"
 };
+
+// إعدادات المنصة
+window.CARAVAN = Object.assign({
+  // بريد مدير البرنامج (المالك) بحساب Google — يجب أن يطابق OWNERS() في firestore.rules
+  owners: ['owner@example.com'],
+  // رابط الخادم الوسيط (Apps Script) لميزات Claude — يُترك فارغاً حتى يُعدّ
+  backend: '',
+  url: 'https://caravan-rub.web.app/'
+}, window.CARAVAN || {});

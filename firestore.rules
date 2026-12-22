@@ -1,0 +1,111 @@
+rules_version = '2';
+// قواعد الوصول لمنصة قافلة الربع الخالي
+// المالك (مدير البرنامج): بريد Google مثبت هنا، أو مضاف في obs/_mgr.emails
+// فريق العمل: بريد Google في staff/{email} مع قائمة دفعاته (يبنيها المالك تلقائياً عند حفظ فريق الدفعة)
+// المشارك: دخول مجهول من متصفحه، ويصل لبيانات الدفعة بعد تسجيله فيها people/{uid}/c/{C}
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function OWNERS() { return ['owner@example.com']; }
+
+    function signed() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function em() {
+      return signed() && request.auth.token.get('email_verified', false) == true
+        ? string(request.auth.token.get('email', '')).lower() : '';
+    }
+    function mgrDoc() { return /databases/$(database)/documents/obs/_mgr; }
+    function staffDoc() { return /databases/$(database)/documents/staff/$(em()); }
+    function isOwner() {
+      return em() != '' && (em() in OWNERS() || (exists(mgrDoc()) && em() in get(mgrDoc()).data.get('emails', [])));
+    }
+    function isStaff() { return em() != '' && exists(staffDoc()); }
+    function isTeam() { return isOwner() || isStaff(); }
+    function teamFor(C) { return isOwner() || (isStaff() && C in get(staffDoc()).data.get('cohorts', [])); }
+    function self(u) { return signed() && uid() == u; }
+    function inCohort(C) { return signed() && exists(/databases/$(database)/documents/people/$(uid())/c/$(C)); }
+
+    // ---------- الأشخاص ----------
+    match /people/{u} {
+      allow read: if self(u) || isTeam();
+      allow create, update: if self(u) || isOwner();
+      allow delete: if isOwner();
+      match /c/{C} {
+        allow read: if self(u) || isTeam();
+        allow write: if self(u) || teamFor(C);
+      }
+      match /ntf/{n} {
+        allow read: if self(u) || isTeam();
+        allow create, delete: if isTeam();
+        allow update: if isTeam() || (self(u) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']));
+      }
+      match /rep/{C} {
+        allow read: if self(u) || isTeam();
+        allow write: if teamFor(C);
+      }
+    }
+
+    // ---------- إعدادات الدفعات ----------
+    match /cfg/{C} {
+      allow get: if signed();
+      allow list: if isTeam();
+      allow write: if teamFor(C);
+      match /adm/{u} {
+        allow get: if self(u) || teamFor(C);
+        allow list: if teamFor(C);
+        allow write: if teamFor(C);
+      }
+      match /asg/{u} {
+        allow get: if self(u) || teamFor(C);
+        allow list: if teamFor(C);
+        allow write: if teamFor(C);
+      }
+      match /news/{n} {
+        allow read: if signed();
+        allow write: if teamFor(C);
+      }
+      // دعوات مشفّرة: يقرؤها من يملك رمز الدعوة فقط (المعرّف مشتق من الرمز)
+      match /pre/{id} {
+        allow get: if signed();
+        allow list, write: if teamFor(C);
+      }
+      match /{rest=**} {
+        allow read, write: if teamFor(C);
+      }
+    }
+
+    // ---------- بيانات المحاكاة ----------
+    match /cohorts/{C}/{rest=**} {
+      allow read, write: if teamFor(C) || inCohort(C);
+    }
+    // حضور المشارك: يكتب سجل حضوره فقط
+    match /cohorts/{C}/on/{u} {
+      allow get, write: if self(u);
+    }
+    // أقفال المقاعد (acquire)
+    match /locks/{id} {
+      allow read, write: if signed();
+    }
+
+    // ---------- الملاحظة والتقارير (الفريق فقط) ----------
+    match /obs/_mgr {
+      allow read: if isTeam();
+      allow write: if isOwner();
+    }
+    match /obs/{C}/{rest=**} {
+      allow read, write: if C != '_mgr' && teamFor(C);
+    }
+
+    // ---------- خاص بالمالك ----------
+    match /intk/{id} {
+      allow read, write: if isOwner();
+    }
+    match /staff/{e} {
+      allow get: if isOwner() || (em() != '' && em() == e);
+      allow list, write: if isOwner();
+    }
+    match /sys/{d} {
+      allow read, write: if isOwner();
+    }
+  }
+}

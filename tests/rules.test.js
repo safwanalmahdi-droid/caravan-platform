@@ -1,0 +1,125 @@
+// اختبارات قواعد الوصول (تعمل على محاكي Firestore في GitHub Actions)
+import { test, before, after, beforeEach } from 'node:test';
+import fs from 'node:fs';
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where } from 'firebase/firestore';
+
+const OWNER = fs.readFileSync('firestore.rules', 'utf8').match(/OWNERS\(\) \{ return \['([^']+)'/)[1];
+let env;
+const C = 'AB12C', C2 = 'ZZ99Z';
+const as = {
+  owner: () => env.authenticatedContext('o1', { email: OWNER, email_verified: true }).firestore(),
+  fac: () => env.authenticatedContext('f1', { email: 'fac@x.com', email_verified: true }).firestore(),
+  facUnverified: () => env.authenticatedContext('f2', { email: 'fac@x.com', email_verified: false }).firestore(),
+  stranger: () => env.authenticatedContext('g1', { email: 'who@x.com', email_verified: true }).firestore(),
+  p1: () => env.authenticatedContext('p1', { firebase: { sign_in_provider: 'anonymous' } }).firestore(),
+  p2: () => env.authenticatedContext('p2', { firebase: { sign_in_provider: 'anonymous' } }).firestore(),
+  anon: () => env.unauthenticatedContext().firestore(),
+};
+
+before(async () => {
+  env = await initializeTestEnvironment({ projectId: 'demo-caravan', firestore: { rules: fs.readFileSync('firestore.rules', 'utf8') } });
+});
+after(async () => { await env.cleanup(); });
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'cfg/' + C), { name: 'دفعة', tables: 2 });
+    await setDoc(doc(db, 'cfg/' + C2), { name: 'أخرى', tables: 2 });
+    await setDoc(doc(db, 'staff/fac@x.com'), { cohorts: [C] });
+    await setDoc(doc(db, 'people/p1'), { name: 'م1', email: 'p1@x.com', cohorts: [C] });
+    await setDoc(doc(db, `people/p1/c/${C}`), { r: 1 });
+    await setDoc(doc(db, `people/p1/rep/${C}`), { ok: 1 });
+    await setDoc(doc(db, `people/p1/ntf/n1`), { text: 'x', read: false });
+    await setDoc(doc(db, `cohorts/${C}/tables/1`), { r: 1 });
+    await setDoc(doc(db, `obs/${C}/cfg/team`), { fac: { email: 'fac@x.com' } });
+    await setDoc(doc(db, `obs/${C2}/cfg/team`), { fac: { email: 'other@x.com' } });
+    await setDoc(doc(db, 'intk/1'), { st: 'new' });
+    await setDoc(doc(db, 'sys/secrets'), { jotformKey: 'k' });
+    await setDoc(doc(db, `cfg/${C}/pre/abc`), { ct: 'x' });
+  });
+});
+
+test('بلا دخول: لا شيء', async () => {
+  await assertFails(getDoc(doc(as.anon(), 'cfg/' + C)));
+  await assertFails(getDoc(doc(as.anon(), `cohorts/${C}/tables/1`)));
+});
+
+test('المشارك: بياناته فقط', async () => {
+  const db = as.p1();
+  await assertSucceeds(getDoc(doc(db, 'people/p1')));
+  await assertSucceeds(setDoc(doc(db, `people/p1/c/${C}`), { r: 2 }));
+  await assertFails(getDoc(doc(db, 'people/p2')));
+  await assertFails(getDocs(collection(db, 'people')));
+  await assertFails(setDoc(doc(db, `people/p1/rep/${C}`), { ok: 2 }));     // التقرير يعتمده الفريق
+  await assertSucceeds(getDoc(doc(db, `people/p1/rep/${C}`)));
+  await assertSucceeds(updateDoc(doc(db, 'people/p1/ntf/n1'), { read: true }));
+  await assertFails(updateDoc(doc(db, 'people/p1/ntf/n1'), { text: 'غيّرته' }));
+});
+
+test('المشارك: إعدادات الدفعة قراءة فقط، والقبول لا يكتبه بنفسه', async () => {
+  const db = as.p1();
+  await assertSucceeds(getDoc(doc(db, 'cfg/' + C)));
+  await assertFails(getDocs(collection(db, 'cfg')));
+  await assertFails(updateDoc(doc(db, 'cfg/' + C), { tables: 9 }));
+  await assertFails(setDoc(doc(db, `cfg/${C}/adm/p1`), { s: 'ok' }));
+  await assertSucceeds(getDoc(doc(db, `cfg/${C}/adm/p1`)));
+  await assertFails(getDoc(doc(db, `cfg/${C}/adm/p2`)));
+  await assertSucceeds(getDoc(doc(db, `cfg/${C}/pre/abc`)));             // برمز الدعوة
+  await assertFails(getDocs(collection(db, `cfg/${C}/pre`)));
+});
+
+test('المشارك: بيانات المحاكاة لدفعته فقط', async () => {
+  await assertSucceeds(getDoc(doc(as.p1(), `cohorts/${C}/tables/1`)));
+  await assertSucceeds(setDoc(doc(as.p1(), `cohorts/${C}/tables/1/moves/m1`), { t: 1 }));
+  await assertFails(getDoc(doc(as.p2(), `cohorts/${C}/tables/1`)));      // غير مسجّل في الدفعة
+  await assertSucceeds(setDoc(doc(as.p2(), `cohorts/${C}/on/p2`), { t: 1 }));  // حضوره فقط
+  await assertFails(setDoc(doc(as.p2(), `cohorts/${C}/on/p1`), { t: 1 }));
+});
+
+test('المشارك: لا يصل للملاحظة ولا لطلبات الاهتمام ولا للأسرار', async () => {
+  const db = as.p1();
+  await assertFails(getDoc(doc(db, `obs/${C}/cfg/team`)));
+  await assertFails(getDoc(doc(db, 'obs/_mgr')));
+  await assertFails(getDoc(doc(db, 'intk/1')));
+  await assertFails(getDoc(doc(db, 'sys/secrets')));
+  await assertFails(setDoc(doc(db, 'staff/p1@x.com'), { cohorts: [C] }));
+});
+
+test('الميسّر: دفعته فقط', async () => {
+  const db = as.fac();
+  await assertSucceeds(getDoc(doc(db, `obs/${C}/cfg/team`)));
+  await assertSucceeds(setDoc(doc(db, `obs/${C}/r/x`), { v: 1 }));
+  await assertSucceeds(setDoc(doc(db, `cfg/${C}/adm/p1`), { s: 'ok' }));
+  await assertSucceeds(getDocs(query(collection(db, 'people'), where('cohorts', 'array-contains', C))));
+  await assertSucceeds(getDoc(doc(db, `cohorts/${C}/tables/1`)));
+  await assertFails(getDoc(doc(db, `obs/${C2}/cfg/team`)));
+  await assertFails(setDoc(doc(db, `cfg/${C2}/adm/p1`), { s: 'ok' }));
+  await assertFails(getDoc(doc(db, 'intk/1')));
+  await assertFails(getDoc(doc(db, 'sys/secrets')));
+  await assertFails(setDoc(doc(db, 'staff/fac@x.com'), { cohorts: [C, C2] }));   // لا يوسّع صلاحيته
+  await assertSucceeds(getDoc(doc(db, 'staff/fac@x.com')));
+});
+
+test('بريد غير موثّق أو غير مسجّل: لا صلاحية فريق', async () => {
+  await assertFails(getDoc(doc(as.facUnverified(), `obs/${C}/cfg/team`)));
+  await assertFails(getDoc(doc(as.stranger(), `obs/${C}/cfg/team`)));
+  await assertFails(getDocs(collection(as.stranger(), 'people')));
+});
+
+test('المالك: كل شيء', async () => {
+  const db = as.owner();
+  await assertSucceeds(getDoc(doc(db, 'intk/1')));
+  await assertSucceeds(setDoc(doc(db, 'sys/secrets'), { jotformKey: 'z' }));
+  await assertSucceeds(setDoc(doc(db, 'staff/new@x.com'), { cohorts: [C2] }));
+  await assertSucceeds(getDoc(doc(db, `obs/${C2}/cfg/team`)));
+  await assertSucceeds(setDoc(doc(db, 'obs/_mgr'), { emails: ['m@x.com'] }));
+  await assertSucceeds(setDoc(doc(db, 'cfg/NEW01'), { name: 'جديدة' }));
+});
+
+test('مدير مضاف في obs/_mgr يعامل كمالك', async () => {
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'obs/_mgr'), { emails: ['m@x.com'] }); });
+  const db = env.authenticatedContext('m1', { email: 'm@x.com', email_verified: true }).firestore();
+  await assertSucceeds(getDoc(doc(db, 'intk/1')));
+});
