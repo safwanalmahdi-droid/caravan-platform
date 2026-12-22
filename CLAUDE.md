@@ -7,7 +7,8 @@
 نُقلت من صفحة claude.ai إلى مشروع Firebase `caravan-rub` (خطة Spark المجانية، Firestore في me-central1 الدوحة).
 
 ## البنية
-- `public/index.html`: المنصة كاملة (HTML + CSS + JS في ملف واحد). كُتبت أصلاً لواجهة `window.claude.use(name)`.
+- `public/index.html` + الصور و`intro.mp4`: الصفحة العامة (https://caravan-rub.web.app/).
+- `public/app/index.html`: المنصة كاملة (https://caravan-rub.web.app/app/) (HTML + CSS + JS في ملف واحد). كُتبت أصلاً لواجهة `window.claude.use(name)`.
 - `public/shim.js`: يوفّر `window.claude.use` فوق Firebase، فتبقى شيفرة المنصة كما هي:
   - `user`: المشارك يدخل دخولاً مجهولاً تلقائياً (هويته مرتبطة بمتصفحه). الفريق يدخل بحساب Google (زر «دخول فريق العمل»).
     المالك = بريد في `CARAVAN.owners` (firebase-config.js) **و** في `OWNERS()` داخل firestore.rules، أو في `obs/_mgr.emails`.
@@ -19,7 +20,7 @@
   - `downloads`: تنزيل Blob مباشر.
 - `public/vendor/`: Firebase compat 13.5.1 مستضاف ذاتياً.
 - `firestore.rules` + `tests/rules.test.js`: قواعد الوصول واختباراتها (تعمل في GitHub Actions على المحاكي).
-- `tools/port.py`: سكربت النقل الأول من نسخة claude.ai (للتاريخ فقط؛ التطوير الآن مباشرة على public/index.html).
+- `tools/port.py`: سكربت النقل الأول من نسخة claude.ai (للتاريخ فقط؛ التطوير الآن مباشرة على public/app/index.html).
 
 ## النشر
 كل دفع إلى `main` يشغّل الاختبارات ثم ينشر الموقع والقواعد (يتطلب السر `FIREBASE_SERVICE_ACCOUNT` في إعدادات المستودع).
@@ -32,3 +33,7 @@
 - عضو الفريق يرى دفعاته المكلّف بها فقط. لا تُرسل نسخ لبريد المشاركين من الميسّر أو الملاحظ.
 - المصطلحات: «مجموعة» لا «طاولة» (إلا طاولة القاعة)، «المحاكاة» لا «اللعبة»، «الملاحظ»، «حضوري / عن بُعد» (الطريقة للدفعة كاملة)، «مهتم بالآثار وتوثيقها».
 - لا تضع مفاتيح أو أسرار في المستودع. إعدادات firebaseConfig عامة بطبيعتها.
+
+## حدود الخطة المجانية
+- الاستضافة: نقل 360MB يومياً. الفيديو مضغوط (≈10MB)؛ لا تُضف ملفات وسائط كبيرة، ويُفضَّل نقل الفيديو إلى YouTube إن زادت المشاهدات.
+- Firestore: 50 ألف قراءة و20 ألف كتابة يومياً.

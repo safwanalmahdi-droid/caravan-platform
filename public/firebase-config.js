@@ -14,5 +14,5 @@ window.CARAVAN = Object.assign({
   owners: ['safwan.almahdi@gmail.com'],
   // رابط الخادم الوسيط (Apps Script) لميزات Claude — يُترك فارغاً حتى يُعدّ
   backend: '',
-  url: 'https://caravan-rub.web.app/'
+  url: 'https://caravan-rub.web.app/app/'
 }, window.CARAVAN || {});
