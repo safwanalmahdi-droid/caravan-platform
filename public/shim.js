@@ -224,7 +224,9 @@
     let r; try { r = await fetch(url); } catch (e) { throw { code: 'tool_error', message: 'تعذّر الاتصال بـ Jotform' }; }
     if (r.status === 401 || r.status === 403) { JF = null; throw { code: 'server_not_connected', message: 'مفتاح Jotform غير صالح أو بلا صلاحية' }; }
     if (!r.ok) throw { code: 'tool_error', message: 'Jotform ' + r.status };
-    return r;
+    let j; try { j = await r.json(); } catch (e) { throw { code: 'tool_error', message: 'رد غير مفهوم من Jotform' }; }
+    if (j && j.responseCode && j.responseCode !== 200) throw { code: 'tool_error', message: 'Jotform: ' + (j.message || j.responseCode) };
+    return { json: async () => j };
   }
   async function jotform(tool, input) {
     const k = await jfKey(); const base = 'https://api.jotform.com';
