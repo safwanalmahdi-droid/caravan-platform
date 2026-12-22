@@ -153,3 +153,22 @@ test('غير المدراء لا يرون قائمة المدراء ولا ال�
   await assertFails(getDocs(collection(as.fac(), 'audit')));
   await assertFails(setDoc(doc(as.p1(), 'audit/x'), { by: '', what: 'x', t: 1 }));
 });
+
+test('إعدادات المنصة: يقرؤها من يحتاجها ويغيّرها المشرف العام وحده', async () => {
+  await env.withSecurityRulesDisabled(async ctx => { const d = ctx.firestore(); await setDoc(doc(d, 'conf/pub'), { contact: 'a@x.com' }); await setDoc(doc(d, 'conf/team'), { tpl: { sig: 'x' } }); });
+  await assertSucceeds(getDoc(doc(as.p1(), 'conf/pub')));
+  await assertFails(getDoc(doc(as.p1(), 'conf/team')));
+  await assertFails(getDoc(doc(as.anon(), 'conf/pub')));
+  await assertSucceeds(getDoc(doc(as.fac(), 'conf/team')));
+  await assertFails(setDoc(doc(as.fac(), 'conf/team'), { tpl: {} }));
+  await assertFails(setDoc(doc(as.p1(), 'conf/pub'), { maint: { on: true } }));
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'mgrs/mgr3@x.com'), { name: 'م' }); });
+  const mgr = env.authenticatedContext('m3', { email: 'mgr3@x.com', email_verified: true }).firestore();
+  await assertSucceeds(getDoc(doc(mgr, 'conf/team')));
+  await assertFails(setDoc(doc(mgr, 'conf/pub'), { contact: 'b@x.com' }));
+  await assertFails(getDocs(collection(mgr, 'confh')));
+  const su = as.owner();
+  await assertSucceeds(setDoc(doc(su, 'conf/pub'), { contact: 'b@x.com', maint: { on: false, msg: '' } }));
+  await assertSucceeds(setDoc(doc(su, 'confh/h1'), { doc: 'pub', before: {}, after: {}, by: OWNER, t: 1 }));
+  await assertSucceeds(getDocs(collection(su, 'confh')));
+});

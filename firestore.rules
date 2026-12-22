@@ -111,6 +111,15 @@ service cloud.firestore {
       allow read: if isOwner();
       allow write: if isSuper();
     }
+    // إعدادات المنصة: conf/pub يقرؤها كل من دخل، conf/team يقرؤها الفريق، ويغيّرها المشرف العام وحده
+    match /conf/{d} {
+      allow read: if (d == 'pub' && signed()) || (d == 'team' && isTeam()) || isSuper();
+      allow write: if isSuper();
+    }
+    // سجل نسخ الإعدادات (للتراجع)
+    match /confh/{id} {
+      allow read, create: if isSuper();
+    }
     // مدراء البرنامج: يضيفهم المشرف العام ويزيلهم
     match /mgrs/{e} {
       allow get: if isOwner() || (em() != '' && em() == e);
