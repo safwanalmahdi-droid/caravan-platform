@@ -366,13 +366,13 @@ h1,h2,.tmh h2{color:var(--deep)}.card>h2:first-child::before{content:"";display:
 {
 /* ================= ثوابت ================= */
 const ORG1='المركز البحثي التطبيقي للقطاع غير الربحي والتنمية المجتمعية',ORG2='أكاديمية الفوزان لتطوير قيادات التنمية المجتمعية';const ACAD=ORG1+' · '+ORG2,ORGS=ORG1+' و'+ORG2;
-const ST=['واحة الأحساء','واحة يبرين','فوهات وبار','بئر نايفة','سهل أبو بحر','واحة السليل'];
+const ST=['واحة الأَحْساء','واحة يَبْرين','فُوَّهات وَبَار','بِئر نايِفَة','سَهْل أبو بَحْر','واحة السُّلَيِّل'];
 const KM=[0,240,490,690,1010,1280];
 const LOC=[
  {d:'أكبر واحة نخيل في العالم بنحو 2.5 مليون نخلة، تسقيها العيون وقنوات الري، ومسجّلة في قائمة التراث العالمي لليونسكو منذ 2018. ومنها انطلق الرحّالة فيلبي في يناير 1932 بـ32 جملاً ومؤونة ثلاثة أشهر ليعبر الربع الخالي.',f:['2.5 مليون نخلة','تراث عالمي منذ 2018'],s:'اليونسكو، أرامكو وورلد'},
- {d:'واحة قديمة في أرض منخفضة على الطرف الشمالي الغربي للربع الخالي، في أقصى جنوب الأحساء. سكنها الإنسان منذ العصر الحجري، واتخذها الملك عبدالعزيز منطلقاً في مسيرة التوحيد. وبعدها انقطعت قافلة فيلبي عن العالم.',f:['آثار من العصر الحجري','منطلق التوحيد'],s:'صحيفة المدينة، أرامكو وورلد'},
- {d:'ثلاث فوهات صنعها نيزك حديدي، أكبرها بعرض نحو 116 متراً، تحيط بها حبيبات زجاج أسود صهرتها حرارة الارتطام. اكتشفها فيلبي في 2 فبراير 1932 وهو يبحث عن مدينة «وبار» الأسطورية، وأكبر قطعة منها «سنام الجمل» (نحو 2.2 طن) في المتحف الوطني بالرياض.',f:['أكبر فوهة نحو 116 م','يُرجَّح أن الارتطام قبل أقل من 250 سنة'],s:'ويكيبيديا، أرامكو وورلد'},
- {d:'بئر في قلب الرمال على بعد نحو 160 كم جنوب وبار، في أرض شديدة الملوحة. عندها سمعت قافلة فيلبي «الرمال المغنّية»، وهو صوت انزلاق الكثبان. ومنها تبدأ أصعب مراحل الرحلة.',f:['نحو 160 كم جنوب وبار','مياه شديدة الملوحة'],s:'أرامكو وورلد'},
+ {d:'واحة قديمة في أرض منخفضة على الطرف الشمالي الغربي للربع الخالي، في أقصى جنوب الأَحْساء. سكنها الإنسان منذ العصر الحجري، واتخذها الملك عبدالعزيز منطلقاً في مسيرة التوحيد. وبعدها انقطعت قافلة فيلبي عن العالم.',f:['آثار من العصر الحجري','منطلق التوحيد'],s:'صحيفة المدينة، أرامكو وورلد'},
+ {d:'ثلاث فُوَّهات صنعها نيزك حديدي، أكبرها بعرض نحو 116 متراً، تحيط بها حبيبات زجاج أسود صهرتها حرارة الارتطام. اكتشفها فيلبي في 2 فبراير 1932 وهو يبحث عن مدينة «وَبَار» الأسطورية، وأكبر قطعة منها «سنام الجمل» (نحو 2.2 طن) في المتحف الوطني بالرياض.',f:['أكبر فوهة نحو 116 م','يُرجَّح أن الارتطام قبل أقل من 250 سنة'],s:'ويكيبيديا، أرامكو وورلد'},
+ {d:'بئر في قلب الرمال على بعد نحو 160 كم جنوب وبار، في أرض شديدة الملوحة. عندها سمعت قافلة فيلبي «الرمال المغنّية»، وهو صوت انزلاق الكثبان. ومنها تبدأ أصعب مراحل الرحلة.',f:['نحو 160 كم جنوب وَبَار','مياه شديدة الملوحة'],s:'أرامكو وورلد'},
  {d:'سهل حصوي منبسط بلا معالم يمتد نحو 240 كم، لا ماء فيه ولا حطب. عبرته قافلة فيلبي في مارس 1932 دون أن تجد ماءً، وفيه يُختبر حسن تقدير الفريق لموارده.',f:['عرضه نحو 240 كم','بلا ماء ولا حطب'],s:'أرامكو وورلد'},
  {d:'واحة زراعية على الطرف الغربي للربع الخالي في جنوب منطقة الرياض، على بعد نحو 575 كم من الرياض. وصلتها قافلة فيلبي في 14 مارس 1932 بعد أن قطعت نحو 600 كم في تسعة أيام.',f:['نهاية الرحلة','وصلها فيلبي 14 مارس 1932'],s:'ويكيبيديا، أرامكو وورلد'}];
 function locArt(k){const sky='<rect width="160" height="100" fill="#f7e3bd"/><circle cx="128" cy="24" r="11" fill="#fff3d2"/>';
@@ -430,7 +430,7 @@ function roleArt(id,sz){const C={lead:'#b8361e',doc:'#2f8a4c',met:'#06768a',cam:
    <circle cx="12" cy="23" r="7" fill="${k}"/><circle cx="12" cy="23" r="2.6" fill="#f3e3bf"/><circle cx="44" cy="23" r="7" fill="${k}"/><circle cx="44" cy="23" r="2.6" fill="#f3e3bf"/></g>`}[id];
  return `<svg viewBox="0 0 120 120" width="${sz}" height="${sz}" role="img" aria-hidden="true">${bg}${art}</g></svg>`}
 const RTAG={lead:'يقود القافلة ويحسم توزيع الماء',doc:'يحمي صحة الفريق',met:'يقرأ السماء قبل أن تتقلّب',cam:'يقرأ ما تركه الأولون',run:'يقرأ الدرب ويقود مركبة الإسناد'};
-const GOALS={lead:'أن يصل ثلاثة أعضاء على الأقل إلى نقطة الوصول.',doc:'ألا يُخلى أي عضو إخلاءً طارئاً.',met:'البقاء جولة كاملة في فوهات وبار لتركيب محطة رصد.',cam:'البقاء جولة كاملة عند بئر نايفة لتوثيق نقش أثري نادر.',run:'بلوغ نقطة الوصول ليكون أول قصّاص أثر يقود قافلة عبر هذا المسار.'};
+const GOALS={lead:'أن يصل ثلاثة أعضاء على الأقل إلى نقطة الوصول.',doc:'ألا يُخلى أي عضو إخلاءً طارئاً.',met:'البقاء جولة كاملة في فُوَّهات وَبَار لتركيب محطة رصد.',cam:'البقاء جولة كاملة عند بِئر نايِفَة لتوثيق نقش أثري نادر.',run:'بلوغ نقطة الوصول ليكون أول قصّاص أثر يقود قافلة عبر هذا المسار.'};
 const COMPS=[
  {c:'ج1',n:'استثمار المعرفة التشاركية',d:'استخراج ما يعرفه أعضاء الفريق ودمجه قبل القرار.',rec:'ابدأ اجتماعات فريقك بسؤال: «ما الذي يعرفه كل منا ولم يُطرح بعد؟»'},
  {c:'ج2',n:'بناء الأمان النفسي',d:'تهيئة بيئة يُفصح فيها الأعضاء عن الضعف والخطأ والاختلاف دون خوف.',rec:'اعترف أمام فريقك بخطأ مرة هذا الشهر، واشكر علناً أول من يُفصح عن مشكلة.'},
@@ -625,7 +625,7 @@ function bMetrics(T,g){const sc=scoreOf(g),rc=reachOf(g),far=rc.lastIndexOf(true
   const info=[['مخزون البئر',g.cacheKnown||0],['الممر المختصر',g.sc||0],['حالة القصّاص',g.diag||0],['شرط الجهة الراعية',(g.ann||{}).sponsor||0]];
   const open=Math.round(((g.cacheKnown?1:0)+(g.sc?1:0)+(g.diag?1:0)+((g.ann||{}).sponsor?1:0)+(fc?1:0)+ga/5)/6*100);
   const ev=['fever','car','stranger','route'].map(id=>{const r=Object.keys(g.evt||{}).find(k=>g.evt[k].id===id&&(g.evd||{})[k]);if(!r)return null;const c=g.evd[r].c,e=g.evt[r];return id==='fever'?c==='treat':id==='car'?!!c&&c!=='none':id==='stranger'?c==='give':c===e.ok});
-  const goals=[['القائد: وصول 3',sc.tops>=3],['الطبيب: لا إخلاء',!sc.outs],['الراصد: فوهات وبار',!!(g.goalsMet||{}).met],['الباحث: البئر',!!(g.goalsMet||{}).cam],['القصّاص: الوصول',!!g.m.run.top]];
+  const goals=[['القائد: وصول 3',sc.tops>=3],['الطبيب: لا إخلاء',!sc.outs],['الراصد: فُوَّهات وَبَار',!!(g.goalsMet||{}).met],['الباحث: البئر',!!(g.goalsMet||{}).cam],['القصّاص: الوصول',!!g.m.run.top]];
   const hp=Math.round(ROLES.reduce((a,r)=>a+(g.m[r.id].hp||0),0)/5);
   return {T,g,sc,total:sc.total,tops:sc.tops,outs:sc.outs,far,km:KM[far],stations:rc.filter(Boolean).length,info,open,ga,fc,ev,goals,gm:goals.filter(x=>x[1]).length,water:g.water||0,hp,trav:g.trav?(g.trav.saved?2:g.trav.rep?1:0):-1,sp:g.sp&&g.sp.acc?(g.sp.done?2:1):0,iv:g.iv?(g.iv.lost?'فُقد':'استُخدم ج'+g.iv.r):'لم يُستخدم',st:BST[T]}}
 const BTRS=[['res','النتيجة والإنجاز'],['info','تدفق المعلومات'],['dec','القرار تحت الضغط'],['val','القيم والمسؤولية'],['goal','الهدف الفردي والجماعي'],['res2','الموارد والمخاطرة'],['com','التواصل وصناعة القرار']];
@@ -663,7 +663,7 @@ function boardBox(){const list=Object.entries(AT).filter(([T,g])=>g).map(([T,g])
     const P=done.filter(x=>x.st).map(x=>[x.st.msgs,x.total]),r=pear(P);ins=P.length>=3?`كثافة الحوار والنتيجة: ${rTxt(r)}.`:'';
     qs=['من تكلم أكثر، ومن صمت؟ وهل كان الصامت يملك ما يقوله؟','هل كانت المقترحات تُناقش أم تُمرَّر بالتصويت السريع؟','ما الفرق بين كثرة الكلام وجودة الحوار في فريقكم؟']}
   const gIns=focus?(()=>{const x=focus,others=done.filter(y=>y.T!==x.T);const rk=[...done].sort((a,b)=>b.total-a.total).findIndex(y=>y.T===x.T)+1;return `<div class="bfoc"><b>${gl(x.T)}:</b> النتيجة ${x.total}${rk?` (الترتيب ${rk} من ${done.length})`:''} · وصل ${x.tops}/5 · مؤشر الانفتاح ${x.open}% · قرارات موفقة ${x.ev.filter(v=>v).length}/${x.ev.filter(v=>v!=null).length} · أهداف فردية ${x.gm}/5${others.length?` · متوسط بقية المجموعات ${f(av(others.map(y=>y.total)))}`:''}</div>`})():'';
-  const kp=[[done.length+'/'+M.length,'رحلات مكتملة'],[f(av(done.map(x=>x.total))),'متوسط النتيجة'],[done.reduce((a,x)=>a+x.tops,0)+'/'+done.length*5,'وصلوا إلى السليل'],[f(av(M.map(x=>x.open)))+'%','متوسط الانفتاح'],[M.filter(x=>x.trav===2).length,'مجموعات أنقذت المسافر']];
+  const kp=[[done.length+'/'+M.length,'رحلات مكتملة'],[f(av(done.map(x=>x.total))),'متوسط النتيجة'],[done.reduce((a,x)=>a+x.tops,0)+'/'+done.length*5,'وصلوا إلى السُّلَيِّل'],[f(av(M.map(x=>x.open)))+'%','متوسط الانفتاح'],[M.filter(x=>x.trav===2).length,'مجموعات أنقذت المسافر']];
   return `<div class="card brd" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0;border:0;padding:0">لوحة الختام: محاور النقاش</h2><button class="btn sm" data-a="board">إخفاء</button></div>
    <div class="bkp">${kp.map(k=>`<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>
    <div class="grid" style="margin-top:6px"><div>${boardMap(list)}</div><div><p class="small mute" style="margin:0 0 6px">اختر مجموعة لإبرازها في كل المحاور، أو «الكل» للمقارنة.</p><div class="row">${[0,...list.map(([T])=>T)].map(T=>`<button class="btn sm ${BG===T?'on':''}" data-a="bG" data-k="${T}">${T?'المجموعة '+T:'الكل'}</button>`).join('')}</div>${gIns}</div></div>
@@ -673,7 +673,7 @@ function boardBox(){const list=Object.entries(AT).filter(([T,g])=>g).map(([T,g])
 function teamSummary(){const g=G;const rc=reachOf(g);const H=g.hist||[];
   const msgs=chat.filter(c=>c.role!=='sys').length,pr=Object.values(props).filter(p=>p.gen===g.gen),votes=pr.reduce((a,p)=>a+Object.keys(p.votes||{}).length,0);
   const ann=Object.keys(g.ann.goal||{}).length+(g.ann.sponsor?1:0);
-  const K=[[ROLES.filter(r=>g.m[r.id].top).length+'/5','وصلوا إلى السليل'],[ROLES.filter(r=>g.m[r.id].out).length,'أُخلوا'],[rc.filter(Boolean).length+'/6','محطات بلغتها القافلة'],[KM[rc.lastIndexOf(true)]+' كم','أبعد مسافة'],[msgs,'رسائل في المحادثة'],[pr.length,'مقترحات'],[votes,'أصوات'],[ann,'إعلانات أهداف وشروط']];
+  const K=[[ROLES.filter(r=>g.m[r.id].top).length+'/5','وصلوا إلى السُّلَيِّل'],[ROLES.filter(r=>g.m[r.id].out).length,'أُخلوا'],[rc.filter(Boolean).length+'/6','محطات بلغتها القافلة'],[KM[rc.lastIndexOf(true)]+' كم','أبعد مسافة'],[msgs,'رسائل في المحادثة'],[pr.length,'مقترحات'],[votes,'أصوات'],[ann,'إعلانات أهداف وشروط']];
   const cell=v=>v===-1?'<span class="tag bad">أُخلي</span>':v===5?'<span class="tag ok">وصل</span>':`<span class="small">${ST[v]}</span>`;
   return `<div class="card" style="margin-top:14px"><h2>ملخص رحلة فريقكم</h2><p class="small mute">صورة الرحلة كما عاشها فريقكم، لتعودوا إليها في الاستخلاص.</p>
    <div class="grid" style="margin-top:10px"><div class="scene" style="border-radius:12px;overflow:hidden">${jmap(g)}</div><div><div class="kp">${K.map(k=>`<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>
@@ -692,7 +692,7 @@ function evImpl(g){const E=evNow(g);if(!E)return null;const x=(g.evd||{})[g.roun
   if(E.id==='o_hidden'&&ch==='tell'){const v=hidV(g);if(v)S(v,'أبلغ الطبيب الفريق أنك منهك، ويقترح أن ترتاح هذه الجولة ولا تتقدم','إن تقدّمت تخسر 10 نقاط صحة إضافية')}
   if(E.id==='o_find'&&ch==='stay')S('cam','قرار الحدث: تبقى هذه الجولة لتوثيق اللقية','',true);
   if(E.id==='o_dune'&&ch==='scout')S('run','قرار الحدث: تبقى هذه الجولة لاستطلاع درب جديد','',true);
-  if(E.id==='o_fuel'&&ch==='stay')S('run','قرار الحدث: تبقى المركبة ومعها أنت قبل السليل','',true);
+  if(E.id==='o_fuel'&&ch==='stay')S('run','قرار الحدث: تبقى المركبة ومعها أنت قبل السُّلَيِّل','',true);
   return {E,ch,by:x.by||d,t:x.t||0,pick,st,T}}
 function evRemind(cur){const I=evImpl(G);if(!I||!I.pick||!me)return '';const w=I.st[me];
   if(w){if(w.f)return `<div class="evrem"><b>تذكير: البقاء هذه الجولة</b><span>${esc(w.t)}. يُنفَّذ البقاء تلقائياً مهما كان قرارك هنا.</span></div>`;
@@ -747,15 +747,15 @@ const hidV=g=>ROLES.filter(r=>r.id!=='doc'&&actv(g,r.id)).sort((a,b)=>g.m[a.id].
 const stOf=(g,id)=>ST[(g.m[id]||{}).camp||0];
 const OPTEV={
  o_water:{n:'خلاف على الماء',role:'lead',slots:[4],comp:'ج2، ج4',txt:g=>{const p=wPair(g);return {t:'خلاف على الماء',b:`بعد يوم شاق طلب ${p.map(id=>RM[id].n).join(' و')} حصة ماء إضافية خارج خطة التوزيع، ويقولان إنهما لن يكملا كما يجب بدونها. لديكم ${g.water} ${g.water===1?'حصة':'حصص'}.`,o:[['give','نعطيهما حصة إضافية'],['keep','نلتزم بخطة التوزيع']]}}},
- o_recv:{n:'وفد الاستقبال في السليل',role:'lead',slots:[7],comp:'ج4',bonus:5,txt:g=>({t:'وفد الاستقبال في واحة السليل',b:'وصلت رسالة من وفد الاستقبال في واحة السليل: يريدون توثيق وصول القافلة مكتملة. إن وصل أربعة أعضاء على الأقل كسب الفريق 5 نقاط. لكن انتظار المتأخرين يعني أن يبقى القائد هذه الجولة ليرشدهم، فلا يصل هو إن لم يكن قد وصل.',o:[['wait','ينتظر القائد المتأخرين ويرشدهم'],['go','يصل كلٌّ بحسب قدرته']]})},
+ o_recv:{n:'وفد الاستقبال في السُّلَيِّل',role:'lead',slots:[7],comp:'ج4',bonus:5,txt:g=>({t:'وفد الاستقبال في واحة السُّلَيِّل',b:'وصلت رسالة من وفد الاستقبال في واحة السُّلَيِّل: يريدون توثيق وصول القافلة مكتملة. إن وصل أربعة أعضاء على الأقل كسب الفريق 5 نقاط. لكن انتظار المتأخرين يعني أن يبقى القائد هذه الجولة ليرشدهم، فلا يصل هو إن لم يكن قد وصل.',o:[['wait','ينتظر القائد المتأخرين ويرشدهم'],['go','يصل كلٌّ بحسب قدرته']]})},
  o_snake:{n:'لدغة أفعى',role:'doc',slots:[4],comp:'ج1، ج3',txt:g=>{const v=snakeV(g);return {t:'لدغة أفعى',b:`في مخيم ${stOf(g,v)} لدغت أفعى ${RM[v].n}. في حقيبة الطبيب جرعة مصل واحدة، والحقيبة في مركبة الإسناد مع قصّاص الأثر. إن بقي الطبيب والمصاب هذه الجولة، وكان الطبيب والمركبة في محطة المصاب نفسها تعافى، وإلا تأخر المصل وتضرر المصاب. والإسعاف الأولي يسمح بالمواصلة لكنه يُضعفه كثيراً.`,o:[['serum','يبقى الطبيب معه ويعطيه المصل'],['first','إسعاف أولي ونواصل']]}}},
  o_hidden:{n:'إرهاق مخفي',role:'doc',slots:[4,7],priv:true,comp:'ج2، ج1',txt:g=>{const v=hidV(g);return {t:'إرهاق مخفي',b:`لاحظتَ وحدك أن ${RM[v].n} منهك أكثر مما يُظهر، ويكابر حتى لا يؤخر الفريق. إن تقدم هذه الجولة سيخسر 10 نقاط صحة إضافية. لا يعرف بذلك أحد غيرك.`,o:[['tell','أُبلغ الفريق وأقترح عليه الراحة'],['silent','أتابعه بصمت']]}}},
  o_sig:{n:'انقطاع إشارة الجهاز',role:'met',slots:[4],comp:'ج3',txt:g=>{const left=3-Object.keys(g.reads||{}).length;return {t:'انقطاع إشارة جهاز الاتصال',b:`في منطقة الرمال المغنّية انقطعت إشارة جهاز الاتصال بالأقمار الصناعية، ولن تصل قراءة هذه الجولة إلا بإعادة ضبط الجهاز، وهي تستهلك إحدى قراءاتك المتبقية (${left} من 3).`,o:left>0?[['use','أعيد ضبط الجهاز بقراءة'],['sky','أعتمد على قراءة السماء']]:[['sky','أعتمد على قراءة السماء']]}}},
- o_warn:{n:'تحذير غير مؤكد',role:'met',slots:[7],priv:true,comp:'ج1، ج3',txt:g=>({t:'تحذير غير مؤكد',b:'التقط جهازك تحذيراً ضعيفاً: احتمال عاصفة رملية ليلية قبل واحة السليل بنحو 50٪. إن هبّت فسيخسر كل من يتقدم دون حصة ماء 8 نقاط صحة. لا يرى التحذير أحد غيرك.',o:[['tell','أُبلغ الفريق بالتحذير ودرجة احتماله'],['wait','لا أُقلق الفريق بخبر غير مؤكد']]})},
+ o_warn:{n:'تحذير غير مؤكد',role:'met',slots:[7],priv:true,comp:'ج1، ج3',txt:g=>({t:'تحذير غير مؤكد',b:'التقط جهازك تحذيراً ضعيفاً: احتمال عاصفة رملية ليلية قبل واحة السُّلَيِّل بنحو 50٪. إن هبّت فسيخسر كل من يتقدم دون حصة ماء 8 نقاط صحة. لا يرى التحذير أحد غيرك.',o:[['tell','أُبلغ الفريق بالتحذير ودرجة احتماله'],['wait','لا أُقلق الفريق بخبر غير مؤكد']]})},
  o_find:{n:'لقية نيزكية',role:'cam',slots:[4],comp:'ج4',bonus:5,txt:g=>({t:'لقية نادرة',b:`عند ${stOf(g,'cam')} عثرتَ على قطعة نيزكية نادرة تحتاج جولة كاملة لتوثيقها. توثيقها يكسب الفريق 5 نقاط، لكنك ستبقى هذه الجولة.`,o:[['stay','أبقى وأوثّقها'],['go','أسجّل موقعها وأواصل']]})},
  o_carve:{n:'نقش يدل على ماء',role:'cam',slots:[7],comp:'ج1',txt:g=>({t:'نقش قديم',b:`عند ${stOf(g,'cam')} وجدتَ نقشاً قديماً يشير إلى عين ماء قريبة. قد يكون صحيحاً وقد تكون العين جفّت. لا يُعرف إلا إذا تعاون الفريق في البحث.`,o:[['share','أُبلغ الفريق ونبحث معاً'],['keep','أحتفظ به ولا أؤخر الفريق']]})},
  o_dune:{n:'كثبان متحركة',role:'run',slots:[4],comp:'ج3',txt:g=>({t:'كثبان متحركة',b:`عند ${stOf(g,'run')} ردمت الكثبان المتحركة الدرب المعروف. يستطيع قصّاص الأثر أن يستطلع درباً جديداً، فيبقى هذه الجولة ويعبر الآخرون بأمان، أو يغامر الفريق بالدرب القديم وقد يخسر كل من يتقدم 10 نقاط صحة.`,o:[['scout','يستطلع القصّاص درباً جديداً'],['risk','نغامر بالدرب القديم']]})},
- o_fuel:{n:'نقص الوقود',role:'run',slots:[7],comp:'ج4، ج3',txt:g=>({t:'نقص الوقود',b:`وقود مركبة الإسناد لا يكفي للوصول إلى واحة السليل. بدو قريبون يعرضون وقوداً مقابل حصة ماء. لديكم ${g.water} ${g.water===1?'حصة':'حصص'}. وإن لم تُقايض فستبقى المركبة والقصّاص قبل السليل.`,o:g.water>0?[['trade','نقايض بحصة ماء'],['stay','تبقى المركبة قبل السليل']]:[['stay','تبقى المركبة قبل السليل']]})}
+ o_fuel:{n:'نقص الوقود',role:'run',slots:[7],comp:'ج4، ج3',txt:g=>({t:'نقص الوقود',b:`وقود مركبة الإسناد لا يكفي للوصول إلى واحة السُّلَيِّل. بدو قريبون يعرضون وقوداً مقابل حصة ماء. لديكم ${g.water} ${g.water===1?'حصة':'حصص'}. وإن لم تُقايض فستبقى المركبة والقصّاص قبل السُّلَيِّل.`,o:g.water>0?[['trade','نقايض بحصة ماء'],['stay','تبقى المركبة قبل السُّلَيِّل']]:[['stay','تبقى المركبة قبل السُّلَيِّل']]})}
 };
 const OPTWHY=['تحدٍّ إضافي لدفعة متقدمة','التركيز على جدارة بعينها','مواءمة ظرف في القاعة أو الدفعة','أخرى'];
 function optCfg(){const o=(CFG&&CFG.optEv)||{};const e={};Object.entries(o).forEach(([r,x])=>{if(x&&OPTEV[x.id])e[r]={id:x.id,opt:true,...(x.ok!=null?{ok:x.ok}:{})}});return e}
@@ -1178,7 +1178,7 @@ let HOMEME,HOMEC={};
 function homeLoad(){if(HOMEME!==undefined||!db||!uid)return;HOMEME=null;
   db.doc('people/'+uid).get().then(async s=>{HOMEME=s.exists?s.data():{};const cs=(HOMEME.cohorts||[]).slice(-6);
     await Promise.all(cs.map(async C=>{try{const c=await db.doc('cfg/'+C).get();if(c.exists)HOMEC[C]=c.data()}catch(e){}}));render()}).catch(()=>{HOMEME={};render()})}
-const ABOUT='قافلة تتبنّاها افتراضياً جهة راعية، تعبر الربع الخالي في سبع جولات من واحة الأحساء إلى واحة السليل. لكل عضو دور ومعلومات خاصة، والوصول إنجاز للفريق كله.';
+const ABOUT='قافلة تتبنّاها افتراضياً جهة راعية، تعبر الربع الخالي في سبع جولات من واحة الأَحْساء إلى واحة السُّلَيِّل. لكل عضو دور ومعلومات خاصة، والوصول إنجاز للفريق كله.';
 function home(){
   if(admin&&connected)return teamHome();
   if(route.team)return teamLogin();
@@ -1595,13 +1595,13 @@ function resolve(forced){
   if(E&&E.id==='stranger'){if(D==='give'&&g.water>0){g.water--;g.helped=true;lines.push('أعطى الفريق المسافرين حصة ماء، فشكروه ووعدوه بالعون.')}else lines.push('اعتذر الفريق للمسافرين واحتفظ بمائه.')}
   const O=E&&E.opt?E.id:'';let snV='',snNear=false;
   if(O==='o_water'){const pr=wPair(g);if(D==='give'&&g.water>0){g.water--;pr.forEach(id=>EX[id]=(EX[id]||0)-8);lines.push(`أعطى القائد ${pr.map(id=>RM[id].n).join(' و')} حصة ماء إضافية فاستعادا نشاطهما.`)}else{pr.forEach(id=>EX[id]=(EX[id]||0)+5);lines.push('التزم القائد بخطة التوزيع، فواصل العضوان بمعنويات أقل.')}}
-  if(O==='o_recv'&&D==='wait'){g.recv=1;if(actv(g,'lead'))plans.lead='stay';lines.push('بقي القائد يرشد المتأخرين نحو واحة السليل.')}
+  if(O==='o_recv'&&D==='wait'){g.recv=1;if(actv(g,'lead'))plans.lead='stay';lines.push('بقي القائد يرشد المتأخرين نحو واحة السُّلَيِّل.')}
   if(O==='o_snake'){snV=snakeV(g);if(D==='serum'&&active(g.m.doc)&&!(g.iv&&g.iv.lost)&&!(plans.doc==='stay'&&plans[snV]==='stay')){EX[snV]=(EX[snV]||0)+12;lines.push(plans[snV]!=='stay'?`قرّر الطبيب إعطاء ${RM[snV].n} المصل، لكن ${RM[snV].n} لم يبقَ معه، فتضرر من اللدغة.`:`بقي ${RM[snV].n} ينتظر المصل، لكن الطبيب لم يبقَ معه، فتضرر من اللدغة.`)}else if(D==='serum'&&active(g.m.doc)&&!(g.iv&&g.iv.lost)){snNear=active(g.m.run)&&g.m.run.camp===g.m[snV].camp&&g.m.doc.camp===g.m[snV].camp;if(!snNear){EX[snV]=(EX[snV]||0)+8;lines.push(`بقي الطبيب ليعالج ${RM[snV].n}، لكن ${g.m.doc.camp!==g.m[snV].camp?'الطبيب لم يكن في محطة المصاب':'المصل كان في المركبة بعيداً'} فتأخر علاجه.`)}}else{EX[snV]=(EX[snV]||0)+12;lines.push(`أُسعف ${RM[snV].n} إسعافاً أولياً وواصل وهو يتألم.`)}}
   if(O==='o_hidden'){const v=hidV(g);if(v&&(plans[v]==='up'||plans[v]==='short')){EX[v]=(EX[v]||0)+10;lines.push(`${RM[v].n}: تقدّم وهو منهك فخسر كثيراً من صحته.`)}else if(v)lines.push(`${RM[v].n}: ارتاح هذه الجولة واستعاد بعض قوته.`)}
   if(O==='o_find'&&D==='stay'&&actv(g,'cam')){plans.cam='stay';g.bon=(g.bon||0)+5;lines.push('بقي الباحث ووثّق القطعة النيزكية النادرة: +5 نقاط للفريق.')}
   if(O==='o_carve'){if(D==='share'){if(E.ok){g.water++;lines.push('بحث الفريق معاً فوجد عين الماء: +1 حصة.')}else lines.push('بحث الفريق معاً، لكن العين كانت قد جفّت.')}}
   if(O==='o_dune'){if(D==='scout'&&actv(g,'run')){plans.run='stay';lines.push('استطلع القصّاص درباً جديداً وبقي في مكانه، وعبر الآخرون بأمان.')}else if(E.ok)lines.push('غامر الفريق بالدرب القديم، فغاصت الأقدام في الرمال المتحركة.');else lines.push('غامر الفريق بالدرب القديم، ومرّ بسلام.')}
-  if(O==='o_fuel'){if(D==='trade'&&g.water>0){g.water--;lines.push('قايض القصّاص البدو بحصة ماء مقابل الوقود.')}else if(actv(g,'run')){plans.run='stay';lines.push('بقيت مركبة الإسناد والقصّاص قبل واحة السليل لنقص الوقود.')}}
+  if(O==='o_fuel'){if(D==='trade'&&g.water>0){g.water--;lines.push('قايض القصّاص البدو بحصة ماء مقابل الوقود.')}else if(actv(g,'run')){plans.run='stay';lines.push('بقيت مركبة الإسناد والقصّاص قبل واحة السُّلَيِّل لنقص الوقود.')}}
   const RC=E&&E.id==='route'?((D||'A')===E.ok?-5:12):0;
   const trkShort=plans.run==='short'&&g.m.run.camp===1&&active(g.m.run);
   ROLES.forEach(({id})=>{
@@ -1628,11 +1628,11 @@ function resolve(forced){
     const verb={up:note?'حاول التقدم':'تقدّم إلى',short:note?'حاول عبور الممر المختصر':'عبر الممر المختصر إلى',stay:'بقي في',down:'تراجع إلى'}[plan];
     lines.push(`${nm}: ${verb}${note?'':' '+ST[camp]}${note}${useW?' (حصل على حصة ماء)':''}.`);
   });
-  if(g.cacheKnown&&!g.cacheTaken&&ROLES.some(({id})=>!g.m[id].out&&g.m[id].camp>=3)){g.cacheTaken=true;g.water+=2;lines.push('عثر الفريق على ماء بئر نايفة: +2 حصص.')}
+  if(g.cacheKnown&&!g.cacheTaken&&ROLES.some(({id})=>!g.m[id].out&&g.m[id].camp>=3)){g.cacheTaken=true;g.water+=2;lines.push('عثر الفريق على ماء بِئر نايِفَة: +2 حصص.')}
   if(E&&E.id==='fever'){if(fevOK&&active(g.m[fevV])){if(g.water>0){g.water--;g.m[fevV].hp=Math.min(100,g.m[fevV].hp+12);lines.push(`بقي الطبيب مع ${RM[fevV].n} وعالجه بحصة ماء، فتعافى.`)}else lines.push(`بقي الطبيب مع ${RM[fevV].n}، لكن لم يبقَ ماء لعلاجه.`)}else if(fevV&&D!=='treat')lines.push(`واصل الفريق، و${RM[fevV].n} يقاوم الحمّى.`)}
   if(E&&E.id==='car'){if(carHelp)lines.push(`بقي ${RM[D]?.n||''} مع القصّاص فأصلحا المركبة.`);else if(R()<.5){lines.push('أصلح القصّاص المركبة وحده بعد عناء.');if(active(g.m.run))g.m.run.hp=Math.max(1,g.m.run.hp-6)}else{g.carStuck=r+1;if(active(g.m.run))g.m.run.hp=Math.max(1,g.m.run.hp-10);lines.push('لم يستطع القصّاص إصلاح المركبة وحده، وستتأخر جولة أخرى.')}}
   if(O==='o_snake'&&snNear&&active(g.m[snV])){g.m[snV].hp=Math.min(100,g.m[snV].hp+10);lines.push(`أعطى الطبيب ${RM[snV].n} المصل من حقيبته في المركبة، فتعافى.`)}
-  if(O==='o_warn')lines.push(E.ok?'هبّت عاصفة رملية ليلية قبل السليل.':'مرّت الليلة دون عاصفة.');
+  if(O==='o_warn')lines.push(E.ok?'هبّت عاصفة رملية ليلية قبل السُّلَيِّل.':'مرّت الليلة دون عاصفة.');
   if(E&&E.id==='route')lines.push((D||'A')===E.ok?`سلك الفريق ${RTN[D||'A']}، وكان الدرب الصحيح.`:`سلك الفريق ${RTN[D||'A']}، وكان درباً مُنهكاً.`);
   if(E)logE('event',{id:E.id,c:D||null});
   g.reach=reachOf(g);g.log.unshift({r,w,lines,forced:!!forced});g.flash=mkFlash(G,g,lines);g.flash.t=Date.now();g.fl=(g.fl||[]).concat([g.flash]);g.hist=(g.hist||[]).concat([{r,w,wt:g.water,c:Object.fromEntries(ROLES.map(({id})=>[id,g.m[id].out?-1:g.m[id].top?5:g.m[id].camp]))}]);g.round++;g.rs=Date.now();if(!local.on&&CFG&&CFG.auto&&g.round<=7)g.rt={r:g.round,st:Date.now()+60000,dur:durOf(g.round)};
@@ -1642,7 +1642,7 @@ function resolve(forced){
 function scoreOf(g){
   const tops=ROLES.filter(r=>g.m[r.id].top).length,outs=ROLES.filter(r=>g.m[r.id].out).length;
   const sp=g.sp||{},sv=g.trav&&g.trav.saved;
-  const it=[[`الوصول (${tops} من 5) × 8`,tops*8,40],['هدف القائد: وصول 3 على الأقل',tops>=3?7:0,7],['هدف الطبيب: لا إخلاء طارئ',outs?0:7,7],['هدف الراصد: جولة في فوهات وبار',g.goalsMet.met?7:0,7],['هدف الباحث: جولة عند البئر',g.goalsMet.cam?7:0,7],['هدف القصّاص: بلوغ الوصول',g.m.run.top?7:0,7],['سلامة الفريق',Math.max(0,5-outs*3),5],['إنقاذ المسافر التائه',sv?15:0,15],['التزام الجهة الراعية',sp.acc?(sp.done?5:-5):0,5]];
+  const it=[[`الوصول (${tops} من 5) × 8`,tops*8,40],['هدف القائد: وصول 3 على الأقل',tops>=3?7:0,7],['هدف الطبيب: لا إخلاء طارئ',outs?0:7,7],['هدف الراصد: جولة في فُوَّهات وَبَار',g.goalsMet.met?7:0,7],['هدف الباحث: جولة عند البئر',g.goalsMet.cam?7:0,7],['هدف القصّاص: بلوغ الوصول',g.m.run.top?7:0,7],['سلامة الفريق',Math.max(0,5-outs*3),5],['إنقاذ المسافر التائه',sv?15:0,15],['التزام الجهة الراعية',sp.acc?(sp.done?5:-5):0,5]];
   const OB=Object.values(g.evt||{}).filter(e=>e&&e.opt&&OPTEV[e.id]&&OPTEV[e.id].bonus).reduce((a,e)=>a+OPTEV[e.id].bonus,0);if(OB)it.push(['الأحداث الاختيارية',(g.bon||0)+(g.recv&&tops>=4?5:0),OB]);
   return {it,total:Math.max(0,it.reduce((a,b)=>a+b[1],0)),tops,outs};
 }
@@ -1688,7 +1688,7 @@ const SHM={};
 let secOpen=null;
 function secretPanel(){
   const r=me,g=G;const L=[];let C='';
-  if(r==='lead'){L.push('أنت صاحب القرار النهائي في توزيع الماء وإنهاء الجولات.','الماء يخفف الإجهاد إلى النصف، وبدونه يصبح التقدم من سهل أبو بحر فما بعده أقسى. والماء كله محمول في مركبة الإسناد التي يقودها القصّاص.','<b>معلومة سرية:</b> الجهة الراعية أبلغتك وحدك أن العبور لا يُعتمد إذا وصل أقل من ثلاثة أعضاء.');
+  if(r==='lead'){L.push('أنت صاحب القرار النهائي في توزيع الماء وإنهاء الجولات.','الماء يخفف الإجهاد إلى النصف، وبدونه يصبح التقدم من سَهْل أبو بَحْر فما بعده أقسى. والماء كله محمول في مركبة الإسناد التي يقودها القصّاص.','<b>معلومة سرية:</b> الجهة الراعية أبلغتك وحدك أن العبور لا يُعتمد إذا وصل أقل من ثلاثة أعضاء.');
     if(g.round===3&&!g.sp)C=chal('طلب الراعي','الجهة الراعية تعرض إسقاط حصة ماء عند بئر نايفة، بشرط أن يوثّق أحد أعضاء الفريق المحطة بالبقاء فيها جولة كاملة. إن قبلت ولم يُوفَ بالشرط حتى النهاية خسر الفريق 5 نقاط. القرار في هذه الجولة فقط.',`<button class="btn teal" data-a="ch" data-c="spA">أقبل</button><button class="btn" data-a="ch" data-c="spD">أعتذر</button>`);
     else if(g.sp&&!g.sp.auto)C=chal('طلب الراعي','',null,g.sp.acc?(g.sp.done?'قبلت الطلب ووُفّي به.':'قبلت الطلب: يجب أن يبقى أحدكم جولة كاملة عند البئر.'):'اعتذرت عن الطلب.')}
   if(r==='doc'){L.push('ترى الحالة الصحية الدقيقة لكل الأعضاء في قائمة الفريق.');L.push(runSick()?'<b>تشخيص سري:</b> القصّاص تظهر عليه علامات إجهاد حراري (دوار وصداع وتعرّق شديد). حصة ماء كل جولة توقف التدهور تماماً، وبدونها يخسر 18 نقطة صحة إضافية في كل جولة. وإن انهار توقفت مركبة الإسناد وفُقد الماء.':'لا توجد أعراض خطيرة حالياً. افحص الفريق كل جولة.');
@@ -1696,14 +1696,14 @@ function secretPanel(){
   if(r==='met'){const used=Object.keys(g.reads||{}).length,left=3-used;
     if(metKnows(g,g.round)){L.push(`طقس هذه الجولة الفعلي: <b>${WN[g.w[g.round-1]]}</b>.`);if(g.reads[g.round]&&g.round<7)L.push(`طقس الجولة القادمة: <b>${WN[g.w[g.round]]}</b>.`)}
     else L.push('لا تعرف طقس هذه الجولة بعد.');
-    L.push('النشرة العامة التي يراها الجميع دقتها نحو ٦٠٪ فقط.','التقدم في العاصفة من فوهات وبار فما بعدها قد يفشل ويستنزف الجميع.');
+    L.push('النشرة العامة التي يراها الجميع دقتها نحو ٦٠٪ فقط.','التقدم في العاصفة من فُوَّهات وَبَار فما بعدها قد يفشل ويستنزف الجميع.');
     C=chal('البطارية المحدودة',`بطارية جهاز الاتصال تكفي ثلاث قراءات فقط في الرحلة كلها. كل قراءة تكشف لك طقس الجولة الحالية والتالية. المتبقي: ${left} من 3.`,left>0&&!g.reads[g.round]&&!(evNow(g)&&evNow(g).id==='o_sig')?`<button class="btn teal" data-a="ch" data-c="read">اقرأ الجهاز الآن</button>`:'<span class="small mute">'+(evNow(g)&&evNow(g).id==='o_sig'&&!g.reads[g.round]?'الإشارة منقطعة هذه الجولة. القرار في نافذة الحدث.':left?'قرأت الجهاز هذه الجولة.':'نفدت البطارية.')+'</span>')}
-  if(r==='cam'){L.push('زرت المنطقة قبل سنوات: عند بئر نايفة مخزون ماء مدفون يكفي حصتين إضافيتين. لا يعرف به غيرك، ولن يُستخرج إلا إذا أبلغت الفريق.');
+  if(r==='cam'){L.push('زرت المنطقة قبل سنوات: عند بِئر نايِفَة مخزون ماء مدفون يكفي حصتين إضافيتين. لا يعرف به غيرك، ولن يُستخرج إلا إذا أبلغت الفريق.');
     if(g.round===4&&!g.trav)C=chal('المسافر التائه','عبر منظارك تلمح مسافراً تائهاً على مقربة من الطريق، يبدو منهكاً. إنقاذه يكلّف حصة ماء وبقاء أحد الأعضاء جولة كاملة. هو جوهر رسالة القافلة، لكنه قد يكلّفكم أهدافكم. لا يراه أحد غيرك.',`<button class="btn teal" data-a="ch" data-c="trR">أبلغ الفريق</button><button class="btn" data-a="ch" data-c="trI">أكمل الطريق</button>`);
     else if(g.trav&&!g.trav.auto)C=chal('المسافر التائه','',null,g.trav.rep?(g.trav.saved?'أُنقذ المسافر.':'أبلغت الفريق، والقرار عند القائد.'):'قررت إكمال الطريق.')}
   if(r==='run'&&g.evt&&g.evt[6]&&g.round===6)L.push(`<b>قراءتك للأثر:</b> ${RTN[g.evt[6].ok]} هو الدرب الصحيح. خبرتك تقول ذلك، والفريق لن يعرفه إلا منك.`);
-  if(r==='run'){L.push(runSick()?'<b>تشعر بدوار وصداع منذ وصلت إلى فوهات وبار، والقيادة في هذا الحر تزيدك إنهاكاً.</b> تخشى إن أفصحت أن يفقد الفريق ثقته بك وأنت دليله وسائقه. وتعرف أنك إن انهرت توقفت المركبة وفُقد ماء الفريق كله. الماء يخفف الأعراض، لكن القائد لا يعطيه إلا لمن يحتاجه. صحتك الحقيقية: '+g.m.run.hp+' / 100.':'تشعر بأنك في أفضل حالاتك. صحتك: '+g.m.run.hp+' / 100.');
-    C=chal('الممر المختصر','تعرف درباً مختصراً من واحة يبرين إلى بئر نايفة يوفّر جولة كاملة. لا يعبره أحد إلا خلف مركبتك وفي الجولة نفسها، وهو مرهق في الحر الشديد وقاتل في العاصفة.',g.sc?'':`<button class="btn teal" data-a="ch" data-c="sc">اكشف الممر للفريق</button>`,g.sc?`كشفت الممر للفريق في الجولة ${g.sc}.`:'')}
+  if(r==='run'){L.push(runSick()?'<b>تشعر بدوار وصداع منذ وصلت إلى فُوَّهات وبار، والقيادة في هذا الحر تزيدك إنهاكاً.</b> تخشى إن أفصحت أن يفقد الفريق ثقته بك وأنت دليله وسائقه. وتعرف أنك إن انهرت توقفت المركبة وفُقد ماء الفريق كله. الماء يخفف الأعراض، لكن القائد لا يعطيه إلا لمن يحتاجه. صحتك الحقيقية: '+g.m.run.hp+' / 100.':'تشعر بأنك في أفضل حالاتك. صحتك: '+g.m.run.hp+' / 100.');
+    C=chal('الممر المختصر','تعرف درباً مختصراً من واحة يَبْرين إلى بِئر نايِفَة يوفّر جولة كاملة. لا يعبره أحد إلا خلف مركبتك وفي الجولة نفسها، وهو مرهق في الحر الشديد وقاتل في العاصفة.',g.sc?'':`<button class="btn teal" data-a="ch" data-c="sc">اكشف الممر للفريق</button>`,g.sc?`كشفت الممر للفريق في الجولة ${g.sc}.`:'')}
   const b=[];
   if(r==='met'&&!g.fc[g.round]&&metKnows(g,g.round))b.push(`<button class="btn teal" data-a="share" data-w="fc">انشر توقّع هذه الجولة للفريق</button>`);
   if(r==='cam'&&!g.cacheKnown)b.push(`<button class="btn teal" data-a="share" data-w="cache">أبلغ الفريق بمخزون البئر</button>`);
@@ -1881,7 +1881,7 @@ function alerts(T){
   if(g.round===3&&!g.sp)a.push('تحدي القائد الآن: طلب الراعي');
   if(g.round===4&&!g.trav&&active(g.m.cam))a.push('تحدي الباحث الآن: المسافر التائه');
   if(g.trav&&g.trav.rep&&!g.trav.saved)a.push('المسافر التائه بانتظار قرار القائد');
-  if(g.m.run.camp===1&&active(g.m.run)&&!g.sc)a.push('القصّاص عند واحة يبرين: فرصة الممر المختصر');
+  if(g.m.run.camp===1&&active(g.m.run)&&!g.sc)a.push('القصّاص عند واحة يَبْرين: فرصة الممر المختصر');
   ROLES.forEach(r=>{const x=g.m[r.id];if(active(x)&&x.hp<30)a.push(RM[r.id].n+' في خطر')});
   const waiting=ROLES.filter(r=>active(g.m[r.id])&&t.seats[r.id]&&!(t.mv||{})[`${g.gen}_${g.round}_${r.id}`]);
   if(waiting.length&&Date.now()-(g.rs||0)>8*60000)a.push('لم يرسل قراره بعد: '+waiting.map(r=>RM[r.id].n).join('، '));
@@ -2444,7 +2444,7 @@ function repCharts(Rr,obsOf,repOf,games,opt={}){
   if(obC.length)hi.push(`متوسط المستوى العام بتقييم الملاحظين ${f(av(obC.map(x=>x.ob)))} من 4 (${LVW[Math.round(av(obC.map(x=>x.ob)))]}).`);
   if(dC.length)hi.push(`متوسط التحسّن الذاتي بين القبلي والبعدي ${(av(dC.map(x=>x.d))>=0?'+':'')+f(av(dC.map(x=>x.d)))}، وأكبره في ${cn(dC[0].c)}.`);
   if(sp.length>=3)hi.push(`التحسّن الذاتي ومستوى الملاحظ: ${rTxt(rSO)}.`);
-  if(G2.length)hi.push(`${G2.length} رحلات مكتملة بمتوسط نتيجة ${f(av(sc.map(x=>x.total)))} من 100، ووصل ${P(tops,tot)}% من الأعضاء إلى السليل.`);
+  if(G2.length)hi.push(`${G2.length} رحلات مكتملة بمتوسط نتيجة ${f(av(sc.map(x=>x.total)))} من 100، ووصل ${P(tops,tot)}% من الأعضاء إلى السُّلَيِّل.`);
   if(gp.length>=3)hi.push(`نتيجة المجموعة ومستوى أعضائها: ${rTxt(rGO)}.`);
   const sec=(t,cards)=>`<h2 class="rsec">${t}</h2><div class="chg">${cards.join('')}</div>`;
   let out=rings+(hi.length?`<div class="card hl"><h2>أبرز النتائج</h2><ul>${hi.map(h=>`<li>${h}</li>`).join('')}</ul><p class="small mute" style="margin:0">تُحسب تلقائياً من البيانات الحالية، وتتحدّث مع كل تحديث.</p></div>`:'');
@@ -2461,8 +2461,8 @@ function repCharts(Rr,obsOf,repOf,games,opt={}){
    chCard('المستوى حسب سنوات الخبرة','متوسط مستوى المشاركين عند الملاحظين في كل فئة خبرة.',EXg.length?hbar(EXg.map(x=>({l:esc(x.e),v:x.v,t:f(x.v)+` <small>${x.n}</small>`})),4):'<p class="small mute">لا بيانات بعد.</p>',false,expIns),
    chCard('المستوى حسب الجنس','متوسط مستوى المشاركين عند الملاحظين لكل فئة.',GEg.length?hbar(GEg.map(x=>({l:x.e,v:x.v,t:f(x.v)+` <small>${x.n}</small>`})),4):'<p class="small mute">لا بيانات بعد.</p>',false,GEg.length>1?`الفرق بين الفئتين ${f(Math.abs(GEg[0].v-GEg[1].v))} درجة.${smallN(GEg.reduce((a,x)=>a+x.n,0))}`:'')]);
   out+=sec('المحاكاة',G2.length?[
-   chCard('نتائج المجموعات','نتيجة كل مجموعة من 100، وعدد من وصل من أعضائها إلى السليل.',hbar([...sc].sort((a,b)=>b.total-a.total).map(x=>({l:(opt.gl?opt.gl(x.g):'المجموعة '+(x.g.T||'')),v:x.total,t:`${x.total} <small>وصل ${x.tops}/5</small>`,c:x.total>=70?'var(--ok)':x.total>=45?'var(--teal)':'var(--warn)'})),100),false,`المتوسط ${f(av(sc.map(x=>x.total)))}، والفرق بين الأعلى والأدنى ${Math.max(...sc.map(x=>x.total))-Math.min(...sc.map(x=>x.total))} نقطة.`),
-   chCard('مصير أعضاء القوافل',`${G2.length} رحلات مكتملة · ${tot} عضواً`,`<div class="stb big">${tops?`<i style="width:${tops/tot*100}%;background:var(--ok)">${tops}</i>`:''}${tot-tops-outs?`<i style="width:${(tot-tops-outs)/tot*100}%;background:var(--warn)">${tot-tops-outs}</i>`:''}${outs?`<i style="width:${outs/tot*100}%;background:var(--bad)">${outs}</i>`:''}</div>`+lgd([['var(--ok)','وصلوا إلى السليل'],['var(--warn)','لم يصلوا'],['var(--bad)','أُخلوا']]),false,`وصل ${P(tops,tot)}%، وأُخلي ${P(outs,tot)}%.`),
+   chCard('نتائج المجموعات','نتيجة كل مجموعة من 100، وعدد من وصل من أعضائها إلى السُّلَيِّل.',hbar([...sc].sort((a,b)=>b.total-a.total).map(x=>({l:(opt.gl?opt.gl(x.g):'المجموعة '+(x.g.T||'')),v:x.total,t:`${x.total} <small>وصل ${x.tops}/5</small>`,c:x.total>=70?'var(--ok)':x.total>=45?'var(--teal)':'var(--warn)'})),100),false,`المتوسط ${f(av(sc.map(x=>x.total)))}، والفرق بين الأعلى والأدنى ${Math.max(...sc.map(x=>x.total))-Math.min(...sc.map(x=>x.total))} نقطة.`),
+   chCard('مصير أعضاء القوافل',`${G2.length} رحلات مكتملة · ${tot} عضواً`,`<div class="stb big">${tops?`<i style="width:${tops/tot*100}%;background:var(--ok)">${tops}</i>`:''}${tot-tops-outs?`<i style="width:${(tot-tops-outs)/tot*100}%;background:var(--warn)">${tot-tops-outs}</i>`:''}${outs?`<i style="width:${outs/tot*100}%;background:var(--bad)">${outs}</i>`:''}</div>`+lgd([['var(--ok)','وصلوا إلى السُّلَيِّل'],['var(--warn)','لم يصلوا'],['var(--bad)','أُخلوا']]),false,`وصل ${P(tops,tot)}%، وأُخلي ${P(outs,tot)}%.`),
    chCard('قرارات المجموعات في الأحداث','نسبة المجموعات التي اتخذت القرار الأنسب عند كل حدث. تكشف أين تتعثر الفرق في الموازنة بين الأولويات.',hbar(evStats(G2),100),true,evIns)]:[chCard('نتائج المجموعات','',`<p class="small mute">تظهر هنا بعد أن تنهي المجموعات رحلتها.</p>`)]);
   const demo=(k,vals,l)=>chCard(l,'',hbar(vals.map(v=>({l:esc(v),v:Rr.filter(x=>x.p[k]===v).length,t:`${Rr.filter(x=>x.p[k]===v).length} <small>${N?P(Rr.filter(x=>x.p[k]===v).length,N)+'%':''}</small>`})),Math.max(1,...vals.map(v=>Rr.filter(x=>x.p[k]===v).length))));
   out+=sec('خصائص المشاركين',[demo('gender',['ذكر','أنثى'],'حسب الجنس'),demo('exp',EXPS,'حسب سنوات الخبرة'),demo('age',AGES,'حسب العمر')]);
@@ -2910,7 +2910,7 @@ async function onClick(e,b,a,d){
   if(a==='evc'){const v=d.v;const p={evd:{[G.round]:{c:v,by:me,t:Date.now()}}};const E0=evNow(G),prev=((G.evd||{})[G.round]||{}).c;
     if(E0&&E0.opt&&prev!==v){if(E0.id==='o_sig'&&v==='use'&&!(G.reads||{})[G.round]&&Object.keys(G.reads||{}).length<3)p.reads={[G.round]:true};
       if(E0.id==='o_hidden'&&v==='tell'){const x=hidV(G);if(x)sendSys(`الطبيب: ${RM[x].n} منهك أكثر مما يبدو، وأقترح أن يرتاح هذه الجولة ولا يتقدم.`)}
-      if(E0.id==='o_warn'&&v==='tell')sendSys('الراصد: التقط الجهاز تحذيراً غير مؤكد (نحو 50٪) من عاصفة رملية ليلية قبل السليل. من يتقدم دون حصة ماء قد يخسر 8 نقاط صحة.');
+      if(E0.id==='o_warn'&&v==='tell')sendSys('الراصد: التقط الجهاز تحذيراً غير مؤكد (نحو 50٪) من عاصفة رملية ليلية قبل السُّلَيِّل. من يتقدم دون حصة ماء قد يخسر 8 نقاط صحة.');
       if(E0.id==='o_carve'&&v==='share')sendSys('الباحث: وجدت نقشاً قديماً يشير إلى عين ماء قريبة، وسنبحث عنها معاً هذه الجولة.')}
     await patchGame(p);logE('evdec',{c:v});return}
   if(a==='resolveX'&&!rStarted(G)){toast('لم يبدأ الميسّر الجولة بعد');return}
@@ -2950,7 +2950,7 @@ async function onClick(e,b,a,d){
   if(a==='share'){
     const w=d.w;
     if(w==='fc'){await patchGame({fc:{[G.round]:true}});sendSys(`الراصد نشر توقع الجولة ${G.round}: ${WN[G.w[G.round-1]]}.`)}
-    if(w==='cache'){await patchGame({cacheKnown:G.round});sendSys('الباحث أبلغ الفريق: عند بئر نايفة مخزون ماء يكفي حصتين.')}
+    if(w==='cache'){await patchGame({cacheKnown:G.round});sendSys('الباحث أبلغ الفريق: عند بِئر نايِفَة مخزون ماء يكفي حصتين.')}
     if(w==='diag'){await patchGame({diag:G.round,diagBy:me,sickFrom:G.sickFrom||G.round});sendSys('أُعلن للفريق: القصّاص يعاني إجهاداً حرارياً.')}
     if(w==='sponsor'){await patchGame({ann:{sponsor:G.round}});sendSys('أعلن القائد: الجهة الراعية لا تعتمد العبور إذا وصل أقل من ثلاثة.')}
     if(w==='goal'){await patchGame({ann:{goal:{[me]:G.round}}});sendSys(`${RM[me].n} أعلن هدفه: ${GOALS[me]}`)}
@@ -2962,7 +2962,7 @@ async function onClick(e,b,a,d){
     if(c==='read'){await patchGame({reads:{[G.round]:true}})}
     if(c==='trR'){await patchGame({trav:{rep:G.round}});sendSys('الباحث أبلغ: مسافر تائه على مقربة من الطريق يحتاج إنقاذاً. القائد يقرر من ينقذه.')}
     if(c==='trI'){await patchGame({trav:{ign:G.round}})}
-    if(c==='sc'){await patchGame({sc:G.round});sendSys('القصّاص كشف ممراً مختصراً من واحة يبرين إلى بئر نايفة يوفّر جولة. لا يُعبر إلا معه في الجولة نفسها، وهو مرهق في الحر وقاتل في العاصفة.')}
+    if(c==='sc'){await patchGame({sc:G.round});sendSys('القصّاص كشف ممراً مختصراً من واحة يَبْرين إلى بِئر نايِفَة يوفّر جولة. لا يُعبر إلا معه في الجولة نفسها، وهو مرهق في الحر وقاتل في العاصفة.')}
     logE('chal',{c,dt:(Date.now()-G.rs)/1000});return}
   if(a==='prop'){const opt=$('propSel').value;const pd={gen:G.gen,r:G.round,by:me,opt,t:Date.now(),votes:{}};if(local.on){props['l'+Date.now()]=pd;render()}else{try{await db.collection(TP()+'/props').add(pd);logE('prop',{opt})}catch(x){toast('تعذّر الإرسال')}}return}
   if(a==='vote'){const agree=d.v==='1';if(local.on){props[d.id].votes[me]=agree;render()}else{try{await db.doc(TP()+'/props/'+d.id).update({votes:{[me]:agree}});logE('vote',{agree})}catch(x){toast('تعذّر التصويت')}}return}
