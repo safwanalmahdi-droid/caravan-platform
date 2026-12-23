@@ -1169,7 +1169,7 @@ let HOMEME,HOMEC={};
 function homeLoad(){if(HOMEME!==undefined||!db||!uid)return;HOMEME=null;
   db.doc('people/'+uid).get().then(async s=>{HOMEME=s.exists?s.data():{};const cs=(HOMEME.cohorts||[]).slice(-6);
     await Promise.all(cs.map(async C=>{try{const c=await db.doc('cfg/'+C).get();if(c.exists)HOMEC[C]=c.data()}catch(e){}}));render()}).catch(()=>{HOMEME={};render()})}
-const ABOUT='قافلة تتبنّاها جهة راعية، تعبر الربع الخالي في سبع جولات من واحة الأحساء إلى واحة السليل. لكل عضو دور ومعلومات خاصة، والوصول إنجاز للفريق كله.';
+const ABOUT='قافلة تتبنّاها افتراضياً جهة راعية، تعبر الربع الخالي في سبع جولات من واحة الأحساء إلى واحة السليل. لكل عضو دور ومعلومات خاصة، والوصول إنجاز للفريق كله.';
 function home(){
   if(admin&&connected)return teamHome();
   if(route.team)return teamLogin();
