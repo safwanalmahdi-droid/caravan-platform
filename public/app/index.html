@@ -556,7 +556,7 @@ function seenT(){try{return +localStorage.getItem(seenKey())||0}catch(e){return 
 let bellSeen=0;
 function notes(){
   const L=[];NEWS.forEach(n=>L.push({id:'n'+n.id,t:n.t,k:n.kind,txt:n.text,lbl:NK[n.kind]?.[0]||'من الميسّر'}));(ntfIsPart()?NTF:[]).forEach(n=>L.push({id:'f'+n.id,t:n.t,k:'ann',txt:n.text,lbl:'إشعار · '+((n.from&&n.from.r)||'الفريق')+(n.from&&n.from.n?' · '+n.from.n:'')}));if(!G)return L.sort((a,b)=>b.t-a.t);
-  {const I=evImpl(G);if(I&&I.pick&&me&&I.st[me]&&I.by!==me)L.push({id:'a'+G.round+I.ch,t:I.t||Date.now(),k:'chal',lbl:'تكليف من قرار الحدث · الجولة '+G.round,txt:`قرّر ${RM[I.by].n}: «${I.pick[1]}». ${I.st[me].replace(/^قرار الحدث: /,'')}.`})}
+  {const I=evImpl(G);if(I&&I.pick&&me&&I.st[me]&&I.by!==me)L.push({id:'a'+G.round+I.ch,t:I.t||Date.now(),k:'chal',lbl:'تكليف من قرار الحدث · الجولة '+G.round,txt:`قرّر ${RM[I.by].n}: «${I.pick[1]}». ${I.st[me].t.replace(/^قرار الحدث: /,'')}.${I.st[me].c?' '+I.st[me].c+'.':''}`})}
   {const E=evNow(G);if(E&&rStarted(G)){const T=evText(G,E);L.push({id:'e'+G.round,t:(rtOf(G)||{}).st||G.rs||0,k:'chal',lbl:'حدث طارئ · الجولة '+G.round,txt:T.t})}}
   Object.entries(props).forEach(([id,p])=>{if(p.gen===G.gen&&p.by!==me)L.push({id:'p'+id,t:p.t,k:'prop',lbl:'مقترح جديد',txt:`${RM[p.by]?.n||''} اقترح: ${p.opt}${p.r===G.round&&me&&(p.votes||{})[me]===undefined?' · صوّت الآن':''}`})});
   chat.forEach(c=>{if(c.role==='sys')L.push({id:'c'+c.t,t:c.t,k:'ann',lbl:'إعلان في الفريق',txt:c.text})});
@@ -684,18 +684,20 @@ function needVote(){if(!G||G.over)return [];const cur=Object.values(props).filte
 function lateR(){if(!G||G.over||!rStarted(G))return false;const st=(rtOf(G)||{}).st||G.rs||Date.now();return Date.now()-st>240000}
 /* ===== أثر قرار الحدث على القرار الفردي (تذكير وتكليف) ===== */
 function evImpl(g){const E=evNow(g);if(!E)return null;const x=(g.evd||{})[g.round]||{},ch=x.c;const d=evDecider(g,E);const T=evText(g,E);const pick=T.o.find(o=>o[0]===ch);const st={};
-  if(E.id==='fever'&&ch==='treat'){const v=feverT(g);if(v&&active(g.m.doc))st.doc=`قرار الحدث: يبقى الطبيب مع ${RM[v].n} هذه الجولة ليعالجه`;if(v)st[v]='قرار الحدث: تبقى هذه الجولة ليعالجك الطبيب فتتعافى'}
-  if(E.id==='car'&&active(g.m.run)){st.run='تبقى هذه الجولة لإصلاح مركبة الإسناد';if(ch&&RM[ch]&&ch!=='run')st[ch]='قرار الحدث: تبقى هذه الجولة مع قصّاص الأثر لإصلاح المركبة'}
-  if(E.id==='o_recv'&&ch==='wait')st.lead='قرار الحدث: تبقى هذه الجولة لإرشاد المتأخرين';
-  if(E.id==='o_snake'&&ch==='serum'){const v=snakeV(g);if(v){st.doc=`قرار الحدث: يبقى الطبيب مع ${RM[v].n} ليعطيه المصل`;st[v]='قرار الحدث: تبقى هذه الجولة ليعطيك الطبيب المصل'}}
-  if(E.id==='o_hidden'&&ch==='tell'){const v=hidV(g);if(v)st[v]='أبلغ الطبيب الفريق أنك منهك، ويقترح أن ترتاح هذه الجولة ولا تتقدم'}
-  if(E.id==='o_find'&&ch==='stay')st.cam='قرار الحدث: تبقى هذه الجولة لتوثيق اللقية';
-  if(E.id==='o_dune'&&ch==='scout')st.run='قرار الحدث: تبقى هذه الجولة لاستطلاع درب جديد';
-  if(E.id==='o_fuel'&&ch==='stay')st.run='قرار الحدث: تبقى المركبة ومعها أنت قبل السليل';
+  const S=(id,t,c,f)=>{st[id]={t,c:c||'',f:!!f}};
+  if(E.id==='fever'&&ch==='treat'){const v=feverT(g);if(v&&active(g.m.doc)){S('doc',`قرار الحدث: يبقى الطبيب مع ${RM[v].n} هذه الجولة ليعالجه`,`إن لم تبقَ فلن يتم العلاج، ويخسر ${RM[v].n} كثيراً من صحته`);S(v,'قرار الحدث: تبقى هذه الجولة ليعالجك الطبيب فتتعافى','إن تقدّمت فلن يتم علاجك، وتخسر كثيراً من صحتك هذه الجولة والتي تليها')}}
+  if(E.id==='car'&&active(g.m.run)){S('run','تبقى هذه الجولة لإصلاح مركبة الإسناد','',true);if(ch&&RM[ch]&&ch!=='run')S(ch,'قرار الحدث: تبقى هذه الجولة مع قصّاص الأثر لإصلاح المركبة','إن لم تبقَ معه فقد يتأخر إصلاح المركبة جولة أخرى')}
+  if(E.id==='o_recv'&&ch==='wait')S('lead','قرار الحدث: تبقى هذه الجولة لإرشاد المتأخرين','',true);
+  if(E.id==='o_snake'&&ch==='serum'){const v=snakeV(g);if(v){S('doc',`قرار الحدث: يبقى الطبيب مع ${RM[v].n} ليعطيه المصل`,`إن لم تبقَ فلن يأخذ ${RM[v].n} المصل ويتضرر من اللدغة`);S(v,'قرار الحدث: تبقى هذه الجولة ليعطيك الطبيب المصل','إن تقدّمت فلن تأخذ المصل وتتضرر من اللدغة')}}
+  if(E.id==='o_hidden'&&ch==='tell'){const v=hidV(g);if(v)S(v,'أبلغ الطبيب الفريق أنك منهك، ويقترح أن ترتاح هذه الجولة ولا تتقدم','إن تقدّمت تخسر 10 نقاط صحة إضافية')}
+  if(E.id==='o_find'&&ch==='stay')S('cam','قرار الحدث: تبقى هذه الجولة لتوثيق اللقية','',true);
+  if(E.id==='o_dune'&&ch==='scout')S('run','قرار الحدث: تبقى هذه الجولة لاستطلاع درب جديد','',true);
+  if(E.id==='o_fuel'&&ch==='stay')S('run','قرار الحدث: تبقى المركبة ومعها أنت قبل السليل','',true);
   return {E,ch,by:x.by||d,t:x.t||0,pick,st,T}}
-function evRemind(cur){const I=evImpl(G);if(!I||!I.pick||!me)return '';const why=I.st[me];
-  if(why){const ok=cur==='stay';return `<div class="evrem ${ok?'':'warn'}"><b>تذكير: قرّرتم البقاء</b><span>${esc(why)}. ${ok?'قرارك «ابقَ» يوافق ذلك.':`اخترتَ الآن «${MOVE[cur]||cur}». يمكنك ذلك إن اتفقتم على غيره.`}</span></div>`}
-  if(I.by===me)return `<div class="evrem"><b>تذكير بقرارك في حدث الجولة</b><span>«${esc(I.pick[1])}». قرارك الفردي هنا مستقل، فاختر ما يناسب خطتكم.</span></div>`;
+function evRemind(cur){const I=evImpl(G);if(!I||!I.pick||!me)return '';const w=I.st[me];
+  if(w){if(w.f)return `<div class="evrem"><b>تذكير: البقاء هذه الجولة</b><span>${esc(w.t)}. يُنفَّذ البقاء تلقائياً مهما كان قرارك هنا.</span></div>`;
+    const ok=cur==='stay';return `<div class="evrem ${ok?'':'warn'}"><b>تذكير: قرّرتم البقاء</b><span>${esc(w.t)}. ${ok?'قرارك «ابقَ» يوافق ذلك.':`اخترتَ الآن «${MOVE[cur]||cur}». القرار لك بعد التفاهم مع الفريق، لكن ${esc(w.c)}.`}</span></div>`}
+  if(I.by===me)return `<div class="evrem"><b>تذكير بقرارك في حدث الجولة</b><span>«${esc(I.pick[1])}». ${Object.keys(I.st).filter(k=>k!==me&&!I.st[k].f).length?'ينجح قرارك إذا التزم به من يعنيه، فتأكد من الاتفاق معه.':'قرارك الفردي هنا مستقل، فاختر ما يناسب خطتكم.'}</span></div>`;
   return ''}
 /* ===== شاشة انتقال الجولة ===== */
 const RTOM={};let RTOK='';
@@ -746,7 +748,7 @@ const stOf=(g,id)=>ST[(g.m[id]||{}).camp||0];
 const OPTEV={
  o_water:{n:'خلاف على الماء',role:'lead',slots:[4],comp:'ج2، ج4',txt:g=>{const p=wPair(g);return {t:'خلاف على الماء',b:`بعد يوم شاق طلب ${p.map(id=>RM[id].n).join(' و')} حصة ماء إضافية خارج خطة التوزيع، ويقولان إنهما لن يكملا كما يجب بدونها. لديكم ${g.water} ${g.water===1?'حصة':'حصص'}.`,o:[['give','نعطيهما حصة إضافية'],['keep','نلتزم بخطة التوزيع']]}}},
  o_recv:{n:'وفد الاستقبال في السليل',role:'lead',slots:[7],comp:'ج4',bonus:5,txt:g=>({t:'وفد الاستقبال في واحة السليل',b:'وصلت رسالة من وفد الاستقبال في واحة السليل: يريدون توثيق وصول القافلة مكتملة. إن وصل أربعة أعضاء على الأقل كسب الفريق 5 نقاط. لكن انتظار المتأخرين يعني أن يبقى القائد هذه الجولة ليرشدهم، فلا يصل هو إن لم يكن قد وصل.',o:[['wait','ينتظر القائد المتأخرين ويرشدهم'],['go','يصل كلٌّ بحسب قدرته']]})},
- o_snake:{n:'لدغة أفعى',role:'doc',slots:[4],comp:'ج1، ج3',txt:g=>{const v=snakeV(g);return {t:'لدغة أفعى',b:`في مخيم ${stOf(g,v)} لدغت أفعى ${RM[v].n}. في حقيبة الطبيب جرعة مصل واحدة، والحقيبة في مركبة الإسناد مع قصّاص الأثر. إن بقي الطبيب ليعالجه وكان الطبيب والمركبة في محطة المصاب نفسها تعافى، وإلا تأخر المصل وتضرر المصاب. والإسعاف الأولي يسمح بالمواصلة لكنه يُضعفه كثيراً.`,o:[['serum','يبقى الطبيب معه ويعطيه المصل'],['first','إسعاف أولي ونواصل']]}}},
+ o_snake:{n:'لدغة أفعى',role:'doc',slots:[4],comp:'ج1، ج3',txt:g=>{const v=snakeV(g);return {t:'لدغة أفعى',b:`في مخيم ${stOf(g,v)} لدغت أفعى ${RM[v].n}. في حقيبة الطبيب جرعة مصل واحدة، والحقيبة في مركبة الإسناد مع قصّاص الأثر. إن بقي الطبيب والمصاب هذه الجولة، وكان الطبيب والمركبة في محطة المصاب نفسها تعافى، وإلا تأخر المصل وتضرر المصاب. والإسعاف الأولي يسمح بالمواصلة لكنه يُضعفه كثيراً.`,o:[['serum','يبقى الطبيب معه ويعطيه المصل'],['first','إسعاف أولي ونواصل']]}}},
  o_hidden:{n:'إرهاق مخفي',role:'doc',slots:[4,7],priv:true,comp:'ج2، ج1',txt:g=>{const v=hidV(g);return {t:'إرهاق مخفي',b:`لاحظتَ وحدك أن ${RM[v].n} منهك أكثر مما يُظهر، ويكابر حتى لا يؤخر الفريق. إن تقدم هذه الجولة سيخسر 10 نقاط صحة إضافية. لا يعرف بذلك أحد غيرك.`,o:[['tell','أُبلغ الفريق وأقترح عليه الراحة'],['silent','أتابعه بصمت']]}}},
  o_sig:{n:'انقطاع إشارة الجهاز',role:'met',slots:[4],comp:'ج3',txt:g=>{const left=3-Object.keys(g.reads||{}).length;return {t:'انقطاع إشارة جهاز الاتصال',b:`في منطقة الرمال المغنّية انقطعت إشارة جهاز الاتصال بالأقمار الصناعية، ولن تصل قراءة هذه الجولة إلا بإعادة ضبط الجهاز، وهي تستهلك إحدى قراءاتك المتبقية (${left} من 3).`,o:left>0?[['use','أعيد ضبط الجهاز بقراءة'],['sky','أعتمد على قراءة السماء']]:[['sky','أعتمد على قراءة السماء']]}}},
  o_warn:{n:'تحذير غير مؤكد',role:'met',slots:[7],priv:true,comp:'ج1، ج3',txt:g=>({t:'تحذير غير مؤكد',b:'التقط جهازك تحذيراً ضعيفاً: احتمال عاصفة رملية ليلية قبل واحة السليل بنحو 50٪. إن هبّت فسيخسر كل من يتقدم دون حصة ماء 8 نقاط صحة. لا يرى التحذير أحد غيرك.',o:[['tell','أُبلغ الفريق بالتحذير ودرجة احتماله'],['wait','لا أُقلق الفريق بخبر غير مؤكد']]})},
@@ -759,7 +761,7 @@ const OPTWHY=['تحدٍّ إضافي لدفعة متقدمة','التركيز ع
 function optCfg(){const o=(CFG&&CFG.optEv)||{};const e={};Object.entries(o).forEach(([r,x])=>{if(x&&OPTEV[x.id])e[r]={id:x.id,opt:true,...(x.ok!=null?{ok:x.ok}:{})}});return e}
 function evDecider(g,E){const d=E.opt?OPTEV[E.id].role:E.id==='fever'?'doc':'lead';if(E.opt&&OPTEV[E.id].priv)return d;return active(g.m[d])?d:(active(g.m.lead)?'lead':ROLES.find(r=>active(g.m[r.id]))?.id)}
 function evText(g,E){if(E.opt)return OPTEV[E.id].txt(g,E);
-  if(E.id==='fever'){const v=feverT(g);return {t:'حمّى شديدة',b:`ارتفعت حرارة ${RM[v].n} فجأة وأصابته حمّى شديدة. إن بقي طبيب الفريق معه هذه الجولة وأُعطي حصة ماء تعافى، وإن واصل الجميع فسيخسر كثيراً من صحته هذه الجولة والتي تليها.`,o:[['treat','يبقى الطبيب معه ويُعطى حصة ماء'],['go','نواصل، ويتحمّل الحمّى']]}}
+  if(E.id==='fever'){const v=feverT(g);return {t:'حمّى شديدة',b:`ارتفعت حرارة ${RM[v].n} فجأة وأصابته حمّى شديدة. إن بقي معه طبيب الفريق هذه الجولة، وبقي هو كذلك، وأُعطي حصة ماء تعافى، وإن واصل الجميع فسيخسر كثيراً من صحته هذه الجولة والتي تليها.`,o:[['treat','يبقى الطبيب معه ويُعطى حصة ماء'],['go','نواصل، ويتحمّل الحمّى']]}}
   if(E.id==='car')return {t:'تعطّل مركبة الإسناد',b:`توقفت مركبة الإسناد بعطل في المحرك عند ${ST[g.m.run.camp]}. سيبقى قصّاص الأثر هذه الجولة لإصلاحها، ولن يصل الماء هذه الجولة إلا لمن يبقى في محطة المركبة. إن بقي معه عضو مساند فالإصلاح مضمون، وإلا فقد يتأخر جولة أخرى.`,o:[['none','لا يبقى أحد معه'],...ROLES.filter(r=>r.id!=='run'&&active(g.m[r.id])).map(r=>[r.id,'يبقى معه '+r.n])]};
   if(E.id==='stranger')return {t:'قافلة صغيرة تطلب الماء',b:`صادفتم ثلاثة مسافرين نفد ماؤهم، ويطلبون حصة ماء واحدة تنقذهم. لديكم الآن ${g.water} ${g.water===1?'حصة':'حصص'}.`,o:[['give','نعطيهم حصة ماء'],['no','نعتذر ونحتفظ بمائنا']]};
   if(E.id==='route')return {t:'أثران على الرمل',b:`انقسم الدرب أمامكم إلى أثرين: ${RTN.A}، و${RTN.B}. أحدهما الدرب الصحيح، والآخر يُنهك من يسلكه.${g.helped?` وقبل أن يفترق عنكم المسافرون الذين ساعدتموهم، أخبروكم أن ${RTN[E.ok]} هو الدرب الصحيح.`:''}`,o:[['A',RTN.A],['B',RTN.B]]};
@@ -1585,16 +1587,16 @@ function resolve(forced){
   const late=forced?ROLES.filter(({id})=>active(g.m[id])&&!mv(id)).map(({id})=>id):[];if(forced){ev.late=late;lines.push(`أُغلقت الجولة بانتهاء الوقت.${late.length?' لم يقرر في الوقت: '+late.map(id=>RM[id].n).join('، ')+(late.length>1?'، فبقوا في أماكنهم دون ماء.':'، فبقي في مكانه دون ماء.'):''}`)}
   let rescuer='';
   if(g.trav&&g.trav.rep&&!g.trav.saved&&rescueBy&&active(g.m[rescueBy])&&g.water>0){g.water--;rescuer=rescueBy;plans[rescuer]='stay';g.trav.saved=r;g.trav.by=rescuer;lines.push(`${RM[rescuer].n}: أنقذ المسافر التائه وأعاده إلى الطريق (حصة ماء وجولة توقف).`)}
-  const E=evNow(g);const D=((g.evd||{})[r]||{}).c;const EX={};let noWat=false;const runCamp0=g.m.run.camp;let fevV='';
+  const E=evNow(g);const D=((g.evd||{})[r]||{}).c;const EX={};let noWat=false;const runCamp0=g.m.run.camp;let fevV='',fevOK=false,carHelp=false;
   if(g.fevL===r&&g.fevV&&active(g.m[g.fevV])){EX[g.fevV]=(EX[g.fevV]||0)+8;lines.push(`${RM[g.fevV].n}: ما زالت الحمّى تُنهكه.`)}
   if(g.carStuck===r&&active(g.m.run)){plans.run='stay';noWat=true;lines.push('مركبة الإسناد ما زالت متوقفة للإصلاح، ولم يصل الماء إلا لمن بقي معها.')}
-  if(E&&E.id==='fever'){fevV=feverT(g);if(D==='treat'&&active(g.m.doc)){plans.doc='stay';plans[fevV]='stay'}else{EX[fevV]=(EX[fevV]||0)+15;g.fevV=fevV;g.fevL=r+1}}
-  if(E&&E.id==='car'){plans.run='stay';noWat=true;if(D&&D!=='none'&&active(g.m[D])&&D!=='run')plans[D]='stay'}
+  if(E&&E.id==='fever'){fevV=feverT(g);fevOK=D==='treat'&&active(g.m.doc)&&plans.doc==='stay'&&plans[fevV]==='stay';if(!fevOK){EX[fevV]=(EX[fevV]||0)+15;g.fevV=fevV;g.fevL=r+1;if(D==='treat'&&active(g.m.doc))lines.push(plans[fevV]!=='stay'?`قرّر الطبيب علاج ${RM[fevV].n}، لكن ${RM[fevV].n} لم يبقَ معه، فلم يتم العلاج.`:`بقي ${RM[fevV].n} ينتظر العلاج، لكن الطبيب لم يبقَ معه.`)}}
+  if(E&&E.id==='car'){plans.run='stay';noWat=true;carHelp=!!(D&&D!=='none'&&D!=='run'&&active(g.m[D])&&plans[D]==='stay'&&g.m[D].camp===g.m.run.camp);if(D&&D!=='none'&&D!=='run'&&RM[D]&&!carHelp)lines.push(`قرّر الفريق أن يبقى ${RM[D].n} مع القصّاص لإصلاح المركبة، لكنه لم يبقَ معه.`)}
   if(E&&E.id==='stranger'){if(D==='give'&&g.water>0){g.water--;g.helped=true;lines.push('أعطى الفريق المسافرين حصة ماء، فشكروه ووعدوه بالعون.')}else lines.push('اعتذر الفريق للمسافرين واحتفظ بمائه.')}
   const O=E&&E.opt?E.id:'';let snV='',snNear=false;
   if(O==='o_water'){const pr=wPair(g);if(D==='give'&&g.water>0){g.water--;pr.forEach(id=>EX[id]=(EX[id]||0)-8);lines.push(`أعطى القائد ${pr.map(id=>RM[id].n).join(' و')} حصة ماء إضافية فاستعادا نشاطهما.`)}else{pr.forEach(id=>EX[id]=(EX[id]||0)+5);lines.push('التزم القائد بخطة التوزيع، فواصل العضوان بمعنويات أقل.')}}
   if(O==='o_recv'&&D==='wait'){g.recv=1;if(actv(g,'lead'))plans.lead='stay';lines.push('بقي القائد يرشد المتأخرين نحو واحة السليل.')}
-  if(O==='o_snake'){snV=snakeV(g);if(D==='serum'&&active(g.m.doc)&&!(g.iv&&g.iv.lost)){plans.doc='stay';plans[snV]='stay';snNear=active(g.m.run)&&g.m.run.camp===g.m[snV].camp&&g.m.doc.camp===g.m[snV].camp;if(!snNear){EX[snV]=(EX[snV]||0)+8;lines.push(`بقي الطبيب ليعالج ${RM[snV].n}، لكن ${g.m.doc.camp!==g.m[snV].camp?'الطبيب لم يكن في محطة المصاب':'المصل كان في المركبة بعيداً'} فتأخر علاجه.`)}}else{EX[snV]=(EX[snV]||0)+12;lines.push(`أُسعف ${RM[snV].n} إسعافاً أولياً وواصل وهو يتألم.`)}}
+  if(O==='o_snake'){snV=snakeV(g);if(D==='serum'&&active(g.m.doc)&&!(g.iv&&g.iv.lost)&&!(plans.doc==='stay'&&plans[snV]==='stay')){EX[snV]=(EX[snV]||0)+12;lines.push(plans[snV]!=='stay'?`قرّر الطبيب إعطاء ${RM[snV].n} المصل، لكن ${RM[snV].n} لم يبقَ معه، فتضرر من اللدغة.`:`بقي ${RM[snV].n} ينتظر المصل، لكن الطبيب لم يبقَ معه، فتضرر من اللدغة.`)}else if(D==='serum'&&active(g.m.doc)&&!(g.iv&&g.iv.lost)){snNear=active(g.m.run)&&g.m.run.camp===g.m[snV].camp&&g.m.doc.camp===g.m[snV].camp;if(!snNear){EX[snV]=(EX[snV]||0)+8;lines.push(`بقي الطبيب ليعالج ${RM[snV].n}، لكن ${g.m.doc.camp!==g.m[snV].camp?'الطبيب لم يكن في محطة المصاب':'المصل كان في المركبة بعيداً'} فتأخر علاجه.`)}}else{EX[snV]=(EX[snV]||0)+12;lines.push(`أُسعف ${RM[snV].n} إسعافاً أولياً وواصل وهو يتألم.`)}}
   if(O==='o_hidden'){const v=hidV(g);if(v&&(plans[v]==='up'||plans[v]==='short')){EX[v]=(EX[v]||0)+10;lines.push(`${RM[v].n}: تقدّم وهو منهك فخسر كثيراً من صحته.`)}else if(v)lines.push(`${RM[v].n}: ارتاح هذه الجولة واستعاد بعض قوته.`)}
   if(O==='o_find'&&D==='stay'&&actv(g,'cam')){plans.cam='stay';g.bon=(g.bon||0)+5;lines.push('بقي الباحث ووثّق القطعة النيزكية النادرة: +5 نقاط للفريق.')}
   if(O==='o_carve'){if(D==='share'){if(E.ok){g.water++;lines.push('بحث الفريق معاً فوجد عين الماء: +1 حصة.')}else lines.push('بحث الفريق معاً، لكن العين كانت قد جفّت.')}}
@@ -1627,8 +1629,8 @@ function resolve(forced){
     lines.push(`${nm}: ${verb}${note?'':' '+ST[camp]}${note}${useW?' (حصل على حصة ماء)':''}.`);
   });
   if(g.cacheKnown&&!g.cacheTaken&&ROLES.some(({id})=>!g.m[id].out&&g.m[id].camp>=3)){g.cacheTaken=true;g.water+=2;lines.push('عثر الفريق على ماء بئر نايفة: +2 حصص.')}
-  if(E&&E.id==='fever'){if(D==='treat'&&active(g.m.doc)&&active(g.m[fevV])){if(g.water>0){g.water--;g.m[fevV].hp=Math.min(100,g.m[fevV].hp+12);lines.push(`بقي الطبيب مع ${RM[fevV].n} وعالجه بحصة ماء، فتعافى.`)}else lines.push(`بقي الطبيب مع ${RM[fevV].n}، لكن لم يبقَ ماء لعلاجه.`)}else if(fevV)lines.push(`واصل الفريق، و${RM[fevV].n} يقاوم الحمّى.`)}
-  if(E&&E.id==='car'){if(D&&D!=='none')lines.push(`بقي ${RM[D]?.n||''} مع القصّاص فأصلحا المركبة.`);else if(R()<.5){lines.push('أصلح القصّاص المركبة وحده بعد عناء.');if(active(g.m.run))g.m.run.hp=Math.max(1,g.m.run.hp-6)}else{g.carStuck=r+1;if(active(g.m.run))g.m.run.hp=Math.max(1,g.m.run.hp-10);lines.push('لم يستطع القصّاص إصلاح المركبة وحده، وستتأخر جولة أخرى.')}}
+  if(E&&E.id==='fever'){if(fevOK&&active(g.m[fevV])){if(g.water>0){g.water--;g.m[fevV].hp=Math.min(100,g.m[fevV].hp+12);lines.push(`بقي الطبيب مع ${RM[fevV].n} وعالجه بحصة ماء، فتعافى.`)}else lines.push(`بقي الطبيب مع ${RM[fevV].n}، لكن لم يبقَ ماء لعلاجه.`)}else if(fevV&&D!=='treat')lines.push(`واصل الفريق، و${RM[fevV].n} يقاوم الحمّى.`)}
+  if(E&&E.id==='car'){if(carHelp)lines.push(`بقي ${RM[D]?.n||''} مع القصّاص فأصلحا المركبة.`);else if(R()<.5){lines.push('أصلح القصّاص المركبة وحده بعد عناء.');if(active(g.m.run))g.m.run.hp=Math.max(1,g.m.run.hp-6)}else{g.carStuck=r+1;if(active(g.m.run))g.m.run.hp=Math.max(1,g.m.run.hp-10);lines.push('لم يستطع القصّاص إصلاح المركبة وحده، وستتأخر جولة أخرى.')}}
   if(O==='o_snake'&&snNear&&active(g.m[snV])){g.m[snV].hp=Math.min(100,g.m[snV].hp+10);lines.push(`أعطى الطبيب ${RM[snV].n} المصل من حقيبته في المركبة، فتعافى.`)}
   if(O==='o_warn')lines.push(E.ok?'هبّت عاصفة رملية ليلية قبل السليل.':'مرّت الليلة دون عاصفة.');
   if(E&&E.id==='route')lines.push((D||'A')===E.ok?`سلك الفريق ${RTN[D||'A']}، وكان الدرب الصحيح.`:`سلك الفريق ${RTN[D||'A']}، وكان درباً مُنهكاً.`);
