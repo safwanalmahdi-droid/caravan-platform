@@ -9,7 +9,7 @@
 <style>html{color-scheme:light}body{margin:0;font:14px/1.5 system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 <title>قافلة الربع الخالي</title>
-<meta name="claude:search" content="منصة محاكاة تدريبية بالعربية لقيادات التنمية المجتمعية: دفعات من مشاركين يسجلون بياناتهم ويجيبون عن تقييم ذاتي بالاختيار بين عبارتين، ثم يخوضون المحاكاة على مجموعات من خمسة أدوار لعبور صحراء الربع الخالي بمعلومات سرية. يرصد النظام قرارات كل مشارك ومؤشراته، ويقيّم الملاحظ من حسابه، ويُكتب تقرير فردي بالذكاء الاصطناعي ويعتمده الملاحظ، مع حساب للمدير واستبيان متابعة لقياس الأثر.">
+<meta name="claude:search" content="منصة محاكاة تدريبية بالعربية لقيادات التنمية المجتمعية: دفعات من مشاركين يسجلون بياناتهم ويجيبون عن تقييم ذاتي بالاختيار بين عبارتين، ثم يخوضون المحاكاة على مجموعات من خمسة أدوار لعبور صحراء الربع الخالي بمعلومات سرية. يرصد النظام قرارات كل مشارك ومؤشراته، ويقيّم الملاحظ من حسابه، ويُكتب تقرير فردي بالذكاء الاصطناعي ويعتمده الملاحظ، مع حساب للمدير واستبيان للمتابعة والتقييم.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@400;500;700&family=Tajawal:wght@400;500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
@@ -1169,7 +1169,7 @@ function delPanel(c){if(!CDEL||CDEL.id!==c.id)return '';const I=CDEL.info;
   if(CDEL.step===1)return `<div class="cdel"><b>⚠ الخطوة 1 من 2: هل تريد حذف «${esc(c.name||c.id)}»؟</b><p>الحذف نهائي ولا يمكن التراجع عنه. سيُحذف:</p><ul>
    <li>إعدادات الدفعة وموعدها وفريقها ودعواتها.</li><li>المجموعات (${c.tables||0}) بكل جولاتها وقراراتها ومحادثاتها وأحداثها.</li>
    <li>بيانات ${I?I.ppl:'…'} مشاركين في هذه الدفعة: تقييماتهم القبلية والبعدية وخططهم وتقاريرهم، ومن لم يكن مسجّلاً في دفعة أخرى تُحذف بياناته الشخصية كذلك.</li>
-   <li>ملاحظات الملاحظين (${I?I.obs:'…'}) والتقارير الفردية (${I?I.rep:'…'}) وسجل النشاط.</li></ul>
+   <li>ملاحظات الملاحظين (${I?I.obs:'…'}) وتقارير الأداء وخطط التحسين (${I?I.rep:'…'}) وسجل النشاط.</li></ul>
    <p class="small">إن كنت تريد إخفاءها فقط مع الاحتفاظ بنتائجها في لوحة التقارير، فالأرشفة هي الخيار الأنسب.</p>
    <div class="row"><button class="btn sm pri" data-a="cdel2" data-k="${esc(c.id)}">متابعة الحذف</button><button class="btn sm" data-a="carch" data-k="${esc(c.id)}">أرشفها بدلاً من ذلك</button><button class="btn sm" data-a="cdelX">إلغاء</button></div></div>`;
   return `<div class="cdel"><b>⚠ الخطوة 2 من 2: تأكيد نهائي</b><p>اكتب رمز الدفعة <b dir="ltr">${esc(c.id)}</b> في الخانة ثم اضغط «احذف نهائياً».</p>
@@ -1295,7 +1295,7 @@ function visHome(){const all=(COH||[]).filter(c=>!c.archived);
    <p style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn sm" data-a="gLogout">تسجيل الخروج</button></p>`}
 function visCohort(){const C=route.C;if(!VCO)return head('دفعة','جارٍ التحميل…');const c=VCO,sc=c.sched||{},st=VST||{},o=OPN();
   const yn=v=>v?'<span class="tag ok">مفتوحة</span>':'<span class="tag">مغلقة</span>';
-  const ST2=[['pre','التسجيل والتقييم الذاتي القبلي'],['day','يوم الورشة'],['post','التقييم الذاتي البعدي'],['report','التقارير الفردية'],['follow','المتابعة والتقييم بعد ستة أشهر']];
+  const ST2=[['pre','التسجيل والتقييم الذاتي القبلي'],['day','يوم الورشة'],['post','التقييم الذاتي البعدي'],['report','تقارير الأداء وخطط التحسين'],['follow','المتابعة والتقييم بعد ستة أشهر']];
   const set=[['طريقة التقديم',MODEN[cMode()]],['عدد المجموعات',c.tables||0],['القبول',(c.admit||'open')==='approval'?'بعد موافقة مدير البرنامج':'مفتوح لكل من لديه الرمز'],['التوزيع',{self:'يختار المشارك مجموعته',auto:'آلي متوازن',admin:'يحدده المدير'}[c.assign||'self']||c.assign],['الفصل بين الجنسين في التوزيع الآلي',(c.gsep||sdef('gsep'))!=='off'?'نعم':'لا'],['الشراكة في الدور',(c.share||sdef('share'))==='off'?'لا':'نعم'],['انتقال المراحل',flowAuto()?'آلي':'يدوي'],['مدة الجولة',((c.dur||{}).a||10)+' دقائق للجولات الأولى، و'+((c.dur||{}).b||8)+' للباقية']];
   const nums=[['المسجّلون',st.reg],['المقبولون',st.adm],['الموزّعون على مجموعات',st.asg],['أكملوا التقييم الذاتي القبلي',st.pre],['أكملوا التقييم الذاتي البعدي',st.post]];
   const grp=Array.from({length:c.tables||0},(_,i)=>{const T=i+1,g=VTB[T];if(!g)return `<tr><td data-l="المجموعة"><b>${T}</b></td><td data-l="الحالة" colspan="3">لم تبدأ</td></tr>`;
@@ -1365,7 +1365,7 @@ function supView(){const top=head('إعدادات المنصة','إدارة ال
      <section class="card" style="margin-top:14px"><h2>Gmail · إرسال الدعوات</h2><p class="small">يرسل كل عضو في الفريق من بريده بعد أن يأذن مرة كل ساعة تقريباً. لا يحتاج إعداداً هنا.</p></section>
      <section class="card" style="margin-top:14px"><h2>Claude · ميزات الذكاء الاصطناعي</h2><p class="small">${be?'<span class="tag ok">مربوط</span>':'<span class="tag warn">غير مُعد</span> اقتراح خطة التطوير وملخص الملاحظ ومسودة التقرير معطّلة حتى يُعدّ الخادم الوسيط (تعليماته في المستودع: backend/Code.gs).'}</p></section>`}
   else if(SUPT==='data'){body=`<section class="card"><h2>النسخة الاحتياطية</h2><p class="small mute">ملف واحد بكل بيانات المنصة (JSON). نزّله بعد كل يوم ورشة واحفظه في مكان آمن.</p><button class="btn pri" data-a="backup">نزّل نسخة احتياطية كاملة</button></section>
-     <section class="card" style="margin-top:14px"><h2>تعليمات المشاركة</h2><p class="small mute">بنود تُضاف في آخر التعليمات التي يوافق عليها المشارك عند التسجيل، وتُحفظ مع موافقته رقم الإصدار. لا حذف لبيانات المشاركين: تُحفظ للتقييم وقياس الأثر.</p>
+     <section class="card" style="margin-top:14px"><h2>تعليمات المشاركة</h2><p class="small mute">بنود تُضاف في آخر التعليمات التي يوافق عليها المشارك عند التسجيل، وتُحفظ مع موافقته رقم الإصدار. لا حذف لبيانات المشاركين: تُحفظ للتقييم والمتابعة.</p>
      <label for="stTermsX">بنود إضافية (بند في كل سطر، حتى 10)</label><textarea id="stTermsX" rows="4">${esc((SET_P.termsX||[]).join('\n'))}</textarea>
      <label for="stTermsV" style="margin-top:8px">رقم إصدار التعليمات</label><input id="stTermsV" dir="ltr" value="${esc(SET_P.termsV||'')}" placeholder="1.3 (الحالي)" style="max-width:160px">${foot('data')}</section>`}
   else if(SUPT==='log'){body=`<section class="card"><h2>تغييرات الإعدادات</h2><p class="small mute">آخر 50 تغييراً. «تراجع» يعيد القسم إلى ما كان عليه قبل التغيير، ويُسجَّل التراجع نفسه.</p>
@@ -1395,7 +1395,7 @@ function partView(){
 ['التقييم الذاتي القبلي','اختيارات بين عبارتين بعدّاد زمني، نحو 10 دقائق. ويظهر لك ملف أولوياتك القيادية بعد الورشة، حين تكمل التقييم الذاتي البعدي.',pre,o.pre&&!pre,pre?(post?`<button class="btn sm" data-a="showRes" data-k="pre">نتيجتي</button>`:'<span class="tag ok">أُكمل</span>'):o.pre?`<button class="btn pri sm" data-a="startAs" data-k="pre">ابدأ</button>`:'<span class="tag">يُفتح عند إطلاق الدفعة</span>'],
 ['ورشة المحاكاة',(CFG.assign&&CFG.assign!=='self')?'يوم الورشة ادخل مجموعتك التي حددها فريق البرنامج (أو غرفتك إذا كانت الورشة عن بُعد).':'يوم الورشة اختر رقم مجموعتك، أو رقم غرفتك إذا كانت الورشة عن بُعد.',!!(MYC&&MYC.role),o.day&&!(MYC&&MYC.role),o.day?((CFG.assign&&CFG.assign!=='self')?(MYC&&MYC.aT?`<button class="btn pri sm" data-a="nav" data-h="#t-${C}-${MYC.aT}">مجموعتي ${MYC.aT}</button>`:'<span class="tag">بانتظار توزيعك على مجموعة</span>'):(MYC&&MYC.table?`<button class="btn pri sm" data-a="nav" data-h="#t-${C}-${MYC.table}">مجموعتي ${MYC.table}</button>`:'<span class="tag warn">اختر مجموعتك من أعلى الصفحة</span>')):'<span class="tag">يُفتح يوم الورشة</span>'],
 ['التقييم الذاتي البعدي وخطة التطوير','التقييم نفسه بعد التجربة، ثم خطتك لثلاثين يوماً.',post,o.post&&!post,post?`<button class="btn sm" data-a="showRes" data-k="post">نتيجتي</button>`:o.post?`<button class="btn pri sm" data-a="startAs" data-k="post">ابدأ</button>`:'<span class="tag">يُفتح في ختام الورشة</span>'],
-['تقريري الفردي','تقرير تطويري عن أدائك يكتبه الملاحظ ويعتمده.',false,o.report&&REP,o.report&&REP?`<button class="btn pri sm" data-a="showRep">اقرأ تقريري</button>`:'<span class="tag">يصلك خلال 5 أيام عمل</span>'],
+['تقرير الأداء وخطة التحسين','أداؤك في الجدارات الأربع وما رآه أعضاء مجموعتك، مع خطة تحسين لثلاثين يوماً.',false,o.report&&REP,o.report&&REP?`<button class="btn pri sm" data-a="showRep">اقرأ تقريري</button>`:'<span class="tag">يصلك خلال يومي عمل</span>'],
 ['المتابعة والتقييم بعد ستة أشهر','ماذا طبّقت في عملك بعد الورشة؟',fol,o.follow&&!fol,fol?'<span class="tag ok">شكراً لك</span>':o.follow?`<button class="btn pri sm" data-a="startAs" data-k="follow">ابدأ</button>`:'<span class="tag">يُرسل لاحقاً</span>']];
   const pm=pmOf(),fm=CFG.fm||{},fw=fuWin(),td=new Date().toLocaleDateString('en-CA'),sc0=CFG.sched||{};
   const S=[];const add=(ph,x)=>S.push({ph,req:true,...x});
@@ -1481,11 +1481,11 @@ function profileForm(){
   <div ${n===3?'':'hidden'}><div class="card" style="background:var(--soft);display:grid;gap:8px">
    <b>قبل أن تنطلق</b>
    ${ic('🔒','ستصلك معلومات سرية خاصة بدورك، وتلتزم بألا تكشفها كما هي لزملائك.')}
-   ${ic('🛡️','بياناتك وإجاباتك لا يراها إلا فريق البرنامج، وتُحفظ لأغراض التقييم والتحسين وقياس الأثر.')}
+   ${ic('🛡️','بياناتك وإجاباتك لا يراها إلا فريق البرنامج، وتُحفظ لأغراض التقييم والتحسين والمتابعة.')}
    ${ic('⏱️','رحلتك: تقييم قبلي نحو 10 دقائق، ثم يوم الورشة، ثم تقييم بعدي ومتابعة.')}</div>
    ${termsHTML()}
    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:700;min-height:44px"><input type="checkbox" id="pTerms" style="width:22px;height:22px;min-height:auto" ${p.terms?'checked':''}> قرأت تعليمات المشاركة وأوافق عليها، وأتعهد بسرية معلومات دوري.</label>
-   <label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:700;min-height:44px"><input type="checkbox" id="pOk" style="width:22px;height:22px;min-height:auto" ${p.ok?'checked':''}> أوافق على تسجيل اختياراتي وتحركاتي في المنصة لأغراض تقريري التطويري وقياس أثر البرنامج.</label>
+   <label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:700;min-height:44px"><input type="checkbox" id="pOk" style="width:22px;height:22px;min-height:auto" ${p.ok?'checked':''}> أوافق على تسجيل اختياراتي وتحركاتي في المنصة لأغراض تقريري التطويري والمتابعة والتقييم.</label>
    ${CFG&&CFG.admit==='approval'&&!route.edit?'<p class="small" style="background:var(--sec);border-radius:12px;padding:10px 12px">القبول في هذه الدفعة بموافقة مدير البرنامج. سنبلغك فور قبول طلبك.</p>':''}</div>
   <div class="row" style="margin-top:12px">${n>1?'<button type="button" class="btn big" data-a="regP">السابق</button>':''}${n<3?'<button type="button" class="btn pri big" data-a="regN" style="flex:1">التالي</button>':`<button class="btn pri big" style="flex:1">${route.edit?'حفظ التعديلات':'أرسل طلب التسجيل'}</button>`}</div></form>`;
 }
@@ -1498,9 +1498,9 @@ const TERMS=`<details class="terms"><summary>اقرأ تعليمات المشا�
    <li>المعلومات السرية لدورك في المحاكاة تخصك وحدك: لا تُطلع أحداً على شاشتك، ولا تصوّرها، ولا تتحدث عن أسرار المحاكاة مع من لم يشارك فيها بعد.</li>
    <li>أجب عن التقييمات بصدق كما تتصرف فعلاً؛ فالنتائج لتطويرك أنت، ولا تُستخدم في أي تقييم وظيفي.</li>
    <li>احترم زملاءك وآراءهم، وحافظ على سرية ما يُطرح في النقاش من تجارب شخصية أو مؤسسية.</li>
-   <li>تُسجِّل المنصة اختياراتك وتحركاتك، ويرصد الملاحظون سلوكك أثناء المحاكاة، لإعداد تقريرك التطويري وقياس أثر البرنامج فقط.</li>
+   <li>تُسجِّل المنصة اختياراتك وتحركاتك أثناء المحاكاة، لإعداد تقرير الأداء وخطة التحسين، وللمتابعة والتقييم فقط.</li>
    <li>قد تُستخدم أدوات الذكاء الاصطناعي في إعداد مسودات التقارير والخطط، ويراجعها ويعتمدها فريق البرنامج قبل وصولها إليك.</li>
-   <li>بياناتك الشخصية لا يطّلع عليها إلا فريق البرنامج، ولا تُشارك مع جهة عملك أو أي طرف آخر دون إذنك، وتُحفظ لأغراض التقييم والتحسين وقياس أثر البرنامج فقط.</li>
+   <li>بياناتك الشخصية لا يطّلع عليها إلا فريق البرنامج، ولا تُشارك مع جهة عملك أو أي طرف آخر دون إذنك، وتُحفظ لأغراض التقييم والتحسين والمتابعة فقط.</li>
    <li>يمكنك الانسحاب من البرنامج في أي وقت بإبلاغ فريق البرنامج، ولا تُمنح الشهادة حينها.</li></ol></details>`;
 /* ===== منع المشاركة المتكررة (بالبريد أو الجوال) ===== */
 let DUPB=null,DUPR=[];
@@ -1622,7 +1622,7 @@ function resultHTML(sc,kind){
     ${kind==='post'?`<div class="small cev">${pv!=null?`<span>قبل الورشة ${pv}% ← بعدها ${v}% ${v>pv?'(ارتفعت أولويتها)':v<pv?'(انخفضت أولويتها)':'(دون تغيير)'}</span>`:''}${E&&E[x.c]?`<span><b>من أدائك في المحاكاة:</b> ${esc(E[x.c])}</span>`:''}</div>`:''}</div>`}).join('')}
   <h3>نقطة ارتكازك: ${CM[top.c].n}</h3><p>${CM[top.c].d} وهذه الجدارة الأكثر حضوراً في اختياراتك، فهي على الأرجح ما يعتمد عليه فريقك فيك.</p>
   <h3>مساحة نموك: ${CM[low.c].n}</h3><p>${CM[low.c].d} جاءت أقل حضوراً في اختياراتك. جرّب: ${CM[low.c].rec}</p>
-  ${kind==='post'?'<p class="small mute">شواهد المحاكاة قراءة آلية أولية من بيانات المنصة. التحليل المعتمد لكل جدارة، بملاحظات الملاحظ، يصلك في تقريرك الفردي.</p>':''}</div>`;
+  ${kind==='post'?'<p class="small mute">شواهد المحاكاة قراءة آلية أولية من بيانات المنصة. التحليل المعتمد لكل جدارة يصلك في تقرير الأداء وخطة التحسين.</p>':''}</div>`;
 }
 
 
@@ -2077,9 +2077,10 @@ function autoObs(T,rid){const t=OT[T];if(!t||!t.G)return [];const g=t.G;const o5
   return L}
 function chipBtn(T,rid,u,c,sg,x,hot){return `<button class="chip qc ${sg==='-'?'neg':''} ${hot?'hot':''}" style="--cc:${CC[c]}" data-a="chip" data-u="${u}" data-c="${c}" data-s="${sg}" data-x="${esc(x)}" data-t="${T}" data-r="${rid}"><i>${c}</i>${sg==='+'?'+':'−'} ${esc(x)}</button>`}
 function suggLv(T,rid,u,c){const t=OT[T];const g=t.G;const A=autoLv(rid,metrics(T)[rid],g);const o=OBS[u]||{};const ch=(o.chips||[]).filter(z=>z.c===c);
-  const pos=ch.filter(z=>z.s==='+').length,neg=ch.filter(z=>z.s==='-').length;let L=(A.L||{})[c]||(pos||neg?2:null);if(L==null)return {L:null,why:'لا توجد شواهد كافية بعد'};
+  const pos=ch.filter(z=>z.s==='+').length,neg=ch.filter(z=>z.s==='-').length;let L=(A.L||{})[c]||(pos||neg?2:null);if(L==null){try{const p=peerAgg(u),i=CORE.indexOf(c);if(p.avg&&p.avg[i]!=null)return {L:Math.max(1,Math.min(4,Math.round(p.avg[i]))),why:'من تقييم أعضاء المجموعة: '+p.avg[i]+' من 4'}}catch(e){}return {L:null,why:'لا توجد شواهد كافية بعد'}}
   if(pos-neg>=2)L++;if(neg-pos>=2)L--;L=Math.max(1,Math.min(4,L));
-  return {L,why:`${(A.E||{})[c]?'قراءة آلية: '+(A.E||{})[c]+' · ':''}رصدك: ${pos} إيجابي، ${neg} فرصة`}}
+  const pa=(()=>{try{const p=peerAgg(u);const i=CORE.indexOf(c);return p.avg&&i>=0?p.avg[i]:null}catch(e){return null}})();if(pa!=null)L=Math.max(1,Math.min(4,Math.round((L+pa)/2)));
+  return {L,why:`${(A.E||{})[c]?'قراءة آلية: '+(A.E||{})[c]+' · ':''}${pa!=null?'أعضاء المجموعة: '+pa+' من 4 · ':''}رصد الملاحظ: ${pos} إيجابي، ${neg} فرصة`}}
 function obsAuto(){if(OWNER||!TEAM||!MYEMAIL||obsAuto.done===route.C)return;const em=MYEMAIL;let w=null,tb=null;(TEAM.list||[]).forEach((o,i)=>{if(w==null&&o&&String(o.email||'').trim().toLowerCase()===em){w=i;tb=o.tables||[]}});if(w==null&&TEAM.fac&&String(TEAM.fac.email||'').trim().toLowerCase()===em)w='fac';if(w==null&&(TEAM.facx||[]).some(o=>o&&String(o.email||'').trim().toLowerCase()===em))w='fac';if(w==null)return;obsAuto.done=route.C;obsWho=w;try{localStorage.setItem('obsWho_'+route.C,String(w))}catch(x){}if(tb){myTables=[...tb].sort((x,y)=>x-y);obsTablesSave();setTimeout(()=>{obsSub();render()},0)}}
 const obsLock=()=>!OWNER&&obsAuto.done===route.C&&typeof obsWho==='number';
 const obsAllowed=()=>obsLock()&&TEAM&&TEAM.list[obsWho]?(TEAM.list[obsWho].tables||[]):Array.from({length:(CFG&&CFG.tables)||0},(_,i)=>i+1);
@@ -2089,7 +2090,7 @@ function obsView(){obsAuto();
   const comps=CORE;
   if(myTables.length&&!myTables.includes(obsTab))obsTab=myTables[0];
   let rated=0,total=0;myTables.forEach(T=>{const t=OT[T];if(!t)return;ROLES.flatMap(r=>[r.id,r.id+'_2']).forEach(k=>{const s=t.seats[k];if(!s)return;total++;const lv=(OBS[s.uid]||{}).lv||{};if(comps.every(c=>lv[c]))rated++})});
-  return head('حساب الملاحظ',`ارصد أثناء الرحلة بلمستين، وقيّم المستويات متى شئت، والأفضل بعد الورشة.`,OWNER?`<button class="btn sm" data-a="nav" data-h="#a-${route.C}">حساب المدير</button>`:'')+
+  peerSub();return head(obsOn()?'حساب الملاحظ':'مراجعة التقارير',obsOn()?`ارصد أثناء الرحلة بلمستين، وقيّم المستويات متى شئت، والأفضل بعد الورشة.`:`راجع تقرير الأداء وخطة التحسين لكل مشارك واعتمده. المستوى المقترح محسوب من مؤشرات المنصة وتقييم أعضاء المجموعة، واختيارك يغلبه.`,OWNER?`<button class="btn sm" data-a="nav" data-h="#a-${route.C}">حساب المدير</button>`:'')+
   `${obsAuto.done===route.C&&!OWNER?'':TEAM&&((TEAM.list||[]).some(o=>o&&o.name)||(TEAM.fac&&TEAM.fac.name))?`<div class="card" style="margin-bottom:10px"><div class="row"><label for="obsWho" style="margin:0">أنا الملاحظ:</label><select id="obsWho" style="width:auto"><option value="">اختر اسمك</option>${TEAM.fac&&TEAM.fac.name?`<option value="fac" ${obsWho==='fac'?'selected':''}>${esc(TEAM.fac.name)} · الميسّر الرئيسي</option>`:''}${(TEAM.list||[]).map((o,i)=>o&&o.name?`<option value="${i}" ${obsWho===i?'selected':''}>${esc(o.name)} · ${o.tables.length>1?'المجموعات '+o.tables.join(' و'):'المجموعة '+o.tables[0]}</option>`:'').join('')}</select></div></div>`:''}<div class="card"><div class="row" style="justify-content:space-between"><div><b>مجموعاتي:</b> <div class="row" style="margin-top:6px">${obsAllowed().map(T=>`<button class="btn sm ${myTables.includes(T)?'on':''}" data-a="tgT" data-t="${T}">مجموعة ${T}</button>`).join('')}</div></div>${total?`<div class="stat"><b>${rated}/${total}</b><span>اكتمل تقييمهم</span></div>`:''}</div></div>
   ${isFac()?`<div class="card" style="border:2px solid var(--teal);margin-bottom:10px"><div class="row" style="justify-content:space-between"><b>أنت الميسّر الرئيسي. غرفة القيادة في حساب الميسّر.</b><button class="btn teal" data-a="nav" data-h="#f-${route.C}">افتح حساب الميسّر</button></div></div>`:''}
   ${myTables.length||isFac()?'':'<p class="mute" style="margin-top:12px">اختر مجموعاتك (عادة ثلاث مجموعات).</p>'}
@@ -2166,7 +2167,7 @@ function obsPanel(T,comps){
        <div class="auto">${sg.L?`المستوى المقترح: <b>${sg.L} · ${LVW[sg.L]}</b> · `:''}${esc(sg.why)}</div></div>
        <div class="rcol rch"><div class="rh">اختيارك</div><div class="lv2">${[1,2,3,4].map(v=>`<button data-a="lvl" data-u="${u}" data-c="${c}" data-v="${v}" data-t="${T}" data-r="${rid}" class="${cur===v?'on':''} ${!cur&&sg.L===v?'sug':''}" aria-label="المستوى ${v}: ${LVW[v]}">${v} · ${LVW[v]}${cur===v?' ✓':''}</button>`).join('')}</div><span class="small mute">اختيارك يغلب المقترح الآلي.</span></div></div>`}).join('')}
     ${(o.notes||[]).length?`<h3>ملاحظاتك المكتوبة</h3><ul class="small">${o.notes.map(n=>`<li>ج${n.r}: ${esc(n.x)}</li>`).join('')}</ul>`:''}
-    <div class="row" style="margin-top:8px"><button class="btn teal" data-a="openRep" data-u="${u}" data-t="${T}" data-r="${rid}">${OREP[u]?'فتح التقرير الفردي':'إعداد التقرير الفردي'}</button>${OREP[u]?.status==='approved'?'<span class="tag ok">التقرير معتمد</span>':''}</div>`;
+    <div class="row" style="margin-top:8px"><button class="btn teal" data-a="openRep" data-u="${u}" data-t="${T}" data-r="${rid}">${OREP[u]?'فتح تقرير الأداء وخطة التحسين':'إعداد تقرير الأداء وخطة التحسين'}</button>${OREP[u]?.status==='approved'?'<span class="tag ok">التقرير معتمد</span>':''}</div>`;
   }
   return `<div class="card" style="margin-top:10px">${head}${mem}${modeSeg}${body}</div>`;
 }
@@ -2226,7 +2227,7 @@ function normRD(o,data){
 function repEditor(){
   const {u,r}=openRep;const name=openRep.p?openRep.p.name:'';const st=OREP[u]?.status;
   const AI=RD&&RD.ai;const ta=(id,v,rows=3,av)=>{const has=AI&&av!=null;const cur=(id in KEEP)?KEEP[id]:v;const ed=has&&String(cur||'').trim()!==String(av||'').trim();return `<textarea id="${id}" data-keep="1" rows="${rows}" ${has?`data-ai="${esc(av)}" class="${ed?'ed':'aiv'}"`:''}>${esc(v)}</textarea>`};
-  return head('التقرير الفردي',`${esc(name||'')} · ${RM[r].n}${st==='approved'?' · معتمد':''}`,`<button class="btn" data-a="closeRep">رجوع للوحة</button>`)+
+  return head('تقرير الأداء وخطة التحسين',`${esc(name||'')} · ${RM[r].n}${st==='approved'?' · معتمد':''}`,`<button class="btn" data-a="closeRep">رجوع للوحة</button>`)+
   (!openRep.p?'<p class="mute">جارٍ تحميل البيانات…</p>':
   ((()=>{peerSub();const p=peerAgg(openRep.u);p.hide=PFH[openRep.u]||{};return p.n||p.self?`<div class="card" style="margin-bottom:10px">${peerHTML(p,true)}</div>`:''})())+
   ((()=>{const t=OT[openRep.T];const L=t&&t.G?evlFor(t.G,r):[];return L.length?`<div class="card" style="margin-bottom:10px"><b>قرارات الأحداث (قراءة آلية تدخل في المسودة)</b><ul class="small" style="margin:6px 0 0">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''})())+(
@@ -2258,7 +2259,7 @@ async function saveRep(status){
 function reportHTML(d,name){
   if(!d)return '';
   const lvTxt=['','ناشئ','نامٍ','متمكّن','مُلهِم'];
-  return `<div class="rep"><img src="${LOGO_C}" alt="${ACAD}" style="height:40px;width:auto;display:block;margin-bottom:6px"><h2>التقرير الفردي · قافلة الربع الخالي</h2>
+  return `<div class="rep"><img src="${LOGO_C}" alt="${ACAD}" style="height:40px;width:auto;display:block;margin-bottom:6px"><h2>تقرير الأداء وخطة التحسين · قافلة الربع الخالي</h2>
   <p><b>${esc(name||'')}</b> · الدور: ${esc(d.role||'')}${d.team?` · نتيجة الفريق ${d.team.score} / 100`:''}${d.tm?` · مدة المشاركة في المحاكاة ${esc(d.tm)}${d.tmAvg?' (متوسط الدفعة '+esc(d.tmAvg)+')':''}`:''}</p>
   <h3>نظرة عامة</h3><p>${esc(d.overview)}</p>
   <h3>الجدارات</h3>${(d.comps||[]).map(c=>`<div class="pp"><b>${c.code} ${esc(CM[c.code]?.n||'')}</b> · ${c.level?c.level+' ('+lvTxt[c.level]+')':'—'}${d.pre&&d.pre[c.code]!=null?` <span class="small mute">· أولوية ذاتية قبلية ${Math.round(d.pre[c.code]/12*100)}%${d.post&&d.post[c.code]!=null?' ← بعدية '+Math.round(d.post[c.code]/12*100)+'%':''}</span>`:''}<p>${esc(c.evidence)}</p></div>`).join('')}
@@ -2267,7 +2268,7 @@ function reportHTML(d,name){
   <h3>تقييمك الذاتي</h3><p>${esc(d.selfView)}</p>
   ${peerHTML(d.pf)}
   ${d.plan?`<h3>خطة التطوير لثلاثين يوماً</h3><ul>${PLANQ.map((q,i)=>d.plan[i]?`<li><b>${q}:</b> ${esc(d.plan[i])}</li>`:'').join('')}</ul>`:''}
-  <p>${esc(d.planComment)}</p><p class="small mute">تقرير تطويري خاص بك، أعدّه الملاحظ بالاستعانة بمؤشرات المنصة.</p></div>`;
+  <p>${esc(d.planComment)}</p><p class="small mute">تقرير تطويري خاص بك، أُعدّ من أدائك في المنصة وتقييم أعضاء مجموعتك، وراجعه فريق البرنامج.</p></div>`;
 }
 
 /* ================= حساب المدير ================= */
@@ -2299,7 +2300,8 @@ async function loadPC(){
   PC=Object.fromEntries(res);pcMerge();render();cstatSoon();
 }
 
-function teamSlots(){const per=(TEAM&&TEAM.per)||0,n=CFG.tables||0;if(!per)return [];const k=Math.ceil(n/per);return Array.from({length:k},(_,i)=>{const t=[];for(let T=i*per+1;T<=Math.min(n,(i+1)*per);T++)t.push(T);return t})}
+const obsOn=c=>((c||CFG||{}).obsOn!==false);
+function teamSlots(){const per=(TEAM&&TEAM.per)||0,n=CFG.tables||0;if(!per||!obsOn())return [];const k=Math.ceil(n/per);return Array.from({length:k},(_,i)=>{const t=[];for(let T=i*per+1;T<=Math.min(n,(i+1)*per);T++)t.push(T);return t})}
 /* ================= التزامن والتعارض ================= */
 let CONF=null,INV={rc:{coord:true,fac:true,obs:true},type:'card',f:{when:1,how:1,link:1,code:1,room:1,access:1,admit:1},ex:{}},INVS={},INVE={},INVBUSY=false,INVQ=0;
 const mins=t=>{const [h,m]=(t||'0:0').split(':').map(Number);return h*60+(m||0)};
@@ -2406,13 +2408,13 @@ const ORGS_FULL='المركز البحثي التطبيقي للقطاع غير 
 const GUIDE={url:'/guides/participant-guide.pdf',name:'دليل المشارك - قافلة الربع الخالي.pdf'};
 const GUIDE_NOTE=`مرفق بهذه الرسالة «دليل المشارك». الدليل خاص بك مشاركاً في هذه الدفعة، وليس للنشر أو التداول.\nجميع الحقوق محفوظة للمركز البحثي التطبيقي للقطاع غير الربحي والتنمية المجتمعية بجامعة الملك فهد للبترول والمعادن، ولأكاديمية الفوزان لتطوير قيادات التنمية المجتمعية.`;
 function roleSteps(k){const S={
- ppl:['كيف تسير رحلتك في القافلة:','1. افتح رابطك وسجّل بياناتك ووافق على التعليمات (دقيقتان).','2. عند إطلاق الدفعة يصلك إشعار، فتكمل التقييم الذاتي القبلي (نحو 10 دقائق).','3. يوم الورشة: ادخل المنصة من الجهاز والمتصفح نفسيهما، وادخل مجموعتك واختر دورك. تخوض مع فريقك سبع جولات: نقاش، ثم قرار فردي، ثم نتيجة.','4. بعد المحاكاة: تكمل التقييم الذاتي البعدي وخطتك لثلاثين يوماً.','5. يصلك تقريرك الفردي من الملاحظ خلال 5 أيام عمل، ثم استبيان المتابعة والتقييم بعد ستة أشهر.'],
+ ppl:['كيف تسير رحلتك في القافلة:','1. افتح رابطك وسجّل بياناتك ووافق على التعليمات (دقيقتان).','2. عند إطلاق الدفعة يصلك إشعار، فتكمل التقييم الذاتي القبلي (نحو 10 دقائق).','3. يوم الورشة: ادخل المنصة من الجهاز والمتصفح نفسيهما، وادخل مجموعتك واختر دورك. تخوض مع فريقك سبع جولات: نقاش، ثم قرار فردي، ثم نتيجة.','4. بعد المحاكاة: تكمل التقييم الذاتي البعدي وخطتك لثلاثين يوماً.','5. يصلك تقرير الأداء وخطة التحسين خلال يومي عمل، ثم استبيان المتابعة والتقييم بعد ستة أشهر.'],
  coord:['دورك منسّقاً، وخطواتك:','1. ادخل حساب المنسّق من الرابط أعلاه بحساب Google المرتبط بهذا البريد.','2. قبل الورشة: تابع تسجيل المشاركين وإكمالهم التقييم الذاتي القبلي، وذكّر المتأخرين.','3. يوم الورشة: تابع حضور المجموعات وتواصل مع الميسّر في أي عائق.','4. بعد الورشة: تابع إكمال التقييم الذاتي البعدي واستلام التقارير.'],
  coordx:['دورك منسّقاً مساعداً:','1. ادخل حساب المنسّق من الرابط أعلاه بحساب Google المرتبط بهذا البريد.','2. تساند المنسّق في متابعة التسجيل والحضور والتذكير، بالتنسيق معه.','3. يوم الورشة: تابع المجموعات التي يحددها لك المنسّق.'],
  fac:['دورك ميسّراً رئيسياً، وخطواتك:','1. ادخل حساب الميسّر من الرابط أعلاه بحساب Google المرتبط بهذا البريد.','2. قبل الورشة: راجع دليل الميسّر والملاحظ، وشغّل «فحص ما قبل الورشة».','3. يوم الورشة: افتح «يوم الورشة» من أعلى حساب الميسّر، ثم ابدأ الجولات وأدر الوقت والأحداث من غرفة القيادة.','4. بعد انتهاء المجموعات: اكشف النتائج وأدر جلسة الاستخلاص، ثم يُفتح للمشاركين التقييم الذاتي البعدي.'],
  facx:['دورك ميسّراً مساعداً:','1. ادخل حساب الميسّر من الرابط أعلاه بحساب Google المرتبط بهذا البريد.','2. قبل الورشة: راجع دليل الميسّر والملاحظ.','3. يوم الورشة: تساند الميسّر الرئيسي في متابعة المجموعات والإجابة عن أسئلة المشاركين، ولا تغيّر إعدادات الدفعة إلا بالتنسيق معه.'],
- obs:['دورك ملاحظاً، وخطواتك:','1. ادخل حساب الملاحظ من الرابط أعلاه بحساب Google المرتبط بهذا البريد، واختر اسمك أعلى الصفحة فتظهر مجموعاتك.','2. قبل الورشة: راجع دليل الميسّر والملاحظ والجدارات الأربع.','3. يوم الورشة: سجّل ملاحظاتك على كل مشارك في مجموعاتك أثناء الجولات.','4. بعد الورشة: اكتب التقرير الفردي لكل مشارك واعتمده خلال 5 أيام عمل.'],
- obsx:['دورك ملاحظاً إضافياً:','1. ادخل حساب الملاحظ من الرابط أعلاه بحساب Google المرتبط بهذا البريد، واختر اسمك أعلى الصفحة فتظهر مجموعاتك.','2. قبل الورشة: راجع دليل الميسّر والملاحظ والجدارات الأربع.','3. يوم الورشة: تسجّل ملاحظاتك على مشاركي المجموعات المحددة لك، بالتنسيق مع الملاحظ الرئيسي.','4. بعد الورشة: تساهم في التقارير الفردية لمجموعاتك.']};return (S[k]||[]).join('\n')}
+ obs:['دورك ملاحظاً، وخطواتك:','1. ادخل حساب الملاحظ من الرابط أعلاه بحساب Google المرتبط بهذا البريد، واختر اسمك أعلى الصفحة فتظهر مجموعاتك.','2. قبل الورشة: راجع دليل الميسّر والملاحظ والجدارات الأربع.','3. يوم الورشة: سجّل ملاحظاتك على كل مشارك في مجموعاتك أثناء الجولات.','4. بعد الورشة: اكتب تقرير الأداء وخطة التحسين لكل مشارك واعتمده خلال يومي عمل.'],
+ obsx:['دورك ملاحظاً إضافياً:','1. ادخل حساب الملاحظ من الرابط أعلاه بحساب Google المرتبط بهذا البريد، واختر اسمك أعلى الصفحة فتظهر مجموعاتك.','2. قبل الورشة: راجع دليل الميسّر والملاحظ والجدارات الأربع.','3. يوم الورشة: تسجّل ملاحظاتك على مشاركي المجموعات المحددة لك، بالتنسيق مع الملاحظ الرئيسي.','4. بعد الورشة: تساهم في تقارير الأداء وخطط التحسين لمجموعاتك.']};return (S[k]||[]).join('\n')}
 function invMsgs(){const C=route.C,base=platLink(CFG.link),sc=CFG.sched||{},F=INV.f||{};const when=sc.d?`يوم ${sc.d} من ${sc.f} إلى ${sc.t}`:'في الموعد الذي يبلغكم به فريق البرنامج';const how=modeLine();const nm=CFG.name||C;const extra=(KEEP.invX||'').trim();
   const TP=SET_T.tpl||{};return invRecips().map(r=>{const hi=`السلام عليكم${r.who?' '+r.who:''}،\n\n`,bye='\n\n'+sigTxt();
     const gAtt=r.k==='ppl'&&INV.ga!==false;
@@ -2430,7 +2432,7 @@ function invMsgs(){const C=route.C,base=platLink(CFG.link),sc=CFG.sched||{},F=IN
     return {...r,att,subject:`${subj} · قافلة الربع الخالي · ${nm}`,body:hi+(intro2||intro)+'\n\n'+lines.join('\n')+(st?'\n\n'+st:'')+(att?'\n\n'+GUIDE_NOTE:'')+(tnote?'\n\n'+tnote:'')+(extra?'\n\n'+extra:'')+bye}})}
 function invBox(){const PM=MSGT==='invp';const L=invMsgs();const ready=!!MCP,rc=PM?{ppl:true}:{...(INV.rc||{}),ppl:false};const f=TEAM&&TEAM.fac;
   const pplE=PEOPLE.filter(p=>emOk((p.email||'').trim()));const obsE=((TEAM&&TEAM.list)||[]).filter(o=>o&&emOk(o.email));
-  const k0=TEAM&&TEAM.coord;const rcs=[['coord','المنسّق',k0&&emOk(k0.email)?1:0],['fac','الميسّر الرئيسي',f&&emOk(f.email)?1:0],['obs','الملاحظون',obsE.length]];
+  const k0=TEAM&&TEAM.coord;const rcs=[['coord','المنسّق',k0&&emOk(k0.email)?1:0],['fac','الميسّر الرئيسي',f&&emOk(f.email)?1:0],...(obsOn()?[['obs','الملاحظون',obsE.length]]:[])];
   return `<div class="card" style="margin-top:14px"><h2>${PM?'دعوة المشاركين بالبريد':'رسائل الفريق بالبريد'}</h2><p class="small mute">${PM?'تُرسل من بريدك في Gmail بعد المعاينة. يصل كل مدعو رابطاً شخصياً، ويدخل المشاركون دون حساب.':'تُرسل من بريدك في Gmail بعد المعاينة إلى المنسّق والميسّر الرئيسي والملاحظين كما في «فريق الدفعة». يصل كلاً منهم رابط حسابه فقط، ويدخل بحساب Google المرتبط بالبريد نفسه.'}</p>
   <h3>1. ${PM?'المدعوون':'المستلمون'}</h3>${PM?'':`<div class="row">${rcs.map(([k,l,n])=>`<button class="btn sm ${rc[k]?'on':''}" data-a="invRc" data-k="${k}">${rc[k]?'✓ ':''}${l} (${n})</button>`).join('')}</div>`}
   ${rc.ppl?`<details style="margin-top:8px" ${INV.po?'open':''}><summary class="small">اختيار المشاركين (${pplE.filter(p=>!INV.ex[(p.email||'').trim().toLowerCase()]).length} من ${pplE.length})</summary><div class="invpl">${pplE.map(p=>{const e=(p.email||'').trim().toLowerCase();return `<label class="small"><input type="checkbox" data-a="invEx" data-e="${esc(e)}" ${INV.ex[e]?'':'checked'}> ${esc(p.name||e)} <span class="mute" dir="ltr">${esc(e)}</span></label>`}).join('')||'<span class="small mute">لا يوجد مشاركون مسجّلون ببريد بعد.</span>'}</div>
@@ -2451,9 +2453,11 @@ async function invSend(){if(!MCP||INVBUSY)return;const L=invMsgs().filter(m=>INV
   for(const m of L2){if(m.xtra&&!INVTK[m.to]){INVS[m.to]='x';INVE[m.to]=lastErr;continue}INVS[m.to]='..';render();try{const rr=await MCP.callTool('Gmail','send_message',{to:[m.to],subject:m.subject,body:m.body,html:mailHTML(m.subject,m.body,m.k),...(m.att?{attachments:[GUIDE]}:{})});if(rr&&rr.payload&&rr.payload.queued){INVS[m.to]='..';INVQ=1}else{INVS[m.to]='ok';ok++}}catch(e){INVS[m.to]='x';INVE[m.to]=lastErr=String((e&&(e.message||e.code))||e||'');
     if(e&&(e.code==='server_not_connected'||e.code==='needs_reauth'||e.code==='not_granted'||e.code==='not_in_manifest'||e.code==='blocked_by_policy')){toast(e.code==='needs_reauth'?'انتهى إذن Gmail، اضغط «أرسل» مجدداً للسماح':'لم يُمنح إذن الإرسال من Gmail');break}}}
   INVBUSY=false;if(INVQ){const nq=L2.filter(m=>INVS[m.to]==='..').length;INVQ=0;logA(`أرسل ${nq} دعوات بالبريد`);toast('ننقلك إلى Google للسماح بالإرسال من Gmail، ثم تُرسل الرسائل تلقائياً عند عودتك');render();return}if(ok)logA(`أرسل ${ok} دعوات بالبريد`);toast(ok?`أُرسلت ${ok} دعوات`:'لم تُرسل أي دعوة'+(lastErr?': '+lastErr.slice(0,140):''));render()}
-function teamBox(){const per=(TEAM&&TEAM.per)||0;const L=((TEAM&&TEAM.list)||[]).filter(o=>!(o&&o.x));const sl=teamSlots();
-  return `<div class="card" style="margin-top:14px"><h2>5. فريق الدفعة: المنسّق والميسّر والملاحظون</h2><p class="small mute">أدخل بيانات المنسّق والميسّر الرئيسي، واختر عدد المجموعات لكل ملاحظ، ثم أدخل بياناته. يرى الملاحظ مجموعاته مباشرة حين يختار اسمه في حساب الملاحظ. هذه البيانات لا يراها إلا فريق البرنامج.</p>
-   <div class="seg">${[[0,'دون تخصيص'],[1,'ملاحظ لكل مجموعة'],[2,'لكل مجموعتين'],[3,'لكل 3 مجموعات']].map(([k,l])=>`<button class="${per===k?'on':''}" data-a="teamPer" data-v="${k}">${l}</button>`).join('')}</div>
+function teamBox(){const per=(TEAM&&TEAM.per)||0;const L=((TEAM&&TEAM.list)||[]).filter(o=>!(o&&o.x));const sl=teamSlots();const oo=obsOn();
+  return `<div class="card" style="margin-top:14px"><h2>5. فريق الدفعة: المنسّق والميسّر${oo?' والملاحظون':''}</h2>
+   <label style="margin-top:4px">الملاحظة في هذه الدفعة</label><div class="seg">${[[true,'بملاحظ'],[false,'دون ملاحظ']].map(([k,l])=>`<button class="${oo===k?'on':''}" data-a="obsOnSet" data-v="${k?1:0}">${l}</button>`).join('')}</div>
+   <p class="small mute" style="margin:6px 0 10px">${oo?'يرصد الملاحظ مجموعاته أثناء الرحلة، ويراجع تقارير أعضائها ويعتمدها.':'يُحسب مستوى كل جدارة من مؤشرات المنصة وتقييم أعضاء المجموعة، ويراجع الميسّر تقارير الأداء وخطط التحسين ويعتمدها من «مراجعة التقارير».'} هذه البيانات لا يراها إلا فريق البرنامج.</p>
+   ${oo?'<p class="small mute" style="margin:0 0 6px">اختر عدد المجموعات لكل ملاحظ، ثم أدخل بياناته. يرى الملاحظ مجموعاته مباشرة حين يختار اسمه في حساب الملاحظ.</p>':''}<div class="seg" ${oo?'':'hidden'}>${[[0,'دون تخصيص'],[1,'ملاحظ لكل مجموعة'],[2,'لكل مجموعتين'],[3,'لكل 3 مجموعات']].map(([k,l])=>`<button class="${per===k?'on':''}" data-a="teamPer" data-v="${k}">${l}</button>`).join('')}</div>
    ${`<form id="teamF" style="margin-top:10px"><div class="pp" style="border-color:var(--warn)"><b>المنسّق</b> <span class="small mute">· يتابع المؤشرات العامة وسير المجموعات من حساب المنسّق</span>${pickBox('c','coord')}${tmActs('coord')}<div class="g3"><div><label for="cn">الاسم</label><input data-keep="1" id="cn" value="${esc(TEAM&&TEAM.coord&&TEAM.coord.name)}"></div><div><label for="cp">رقم الجوال</label><input data-keep="1" id="cp" type="tel" dir="ltr" value="${esc(TEAM&&TEAM.coord&&TEAM.coord.phone)}"></div><div><label for="ce">البريد الإلكتروني</label><input data-keep="1" id="ce" type="email" dir="ltr" value="${esc(TEAM&&TEAM.coord&&TEAM.coord.email)}"></div></div></div><div class="pp" style="border-color:var(--teal)"><b>الميسّر الرئيسي</b> <span class="small mute">· يدير غرفة القيادة يوم الورشة، ولا يرى بيانات التواصل للمشاركين</span>${pickBox('f','fac')}${tmActs('fac')}<div class="g3"><div><label for="fn">الاسم</label><input data-keep="1" id="fn" value="${esc(TEAM&&TEAM.fac&&TEAM.fac.name)}"></div><div><label for="fp">رقم الجوال</label><input data-keep="1" id="fp" type="tel" dir="ltr" value="${esc(TEAM&&TEAM.fac&&TEAM.fac.phone)}"></div><div><label for="fe">البريد الإلكتروني</label><input data-keep="1" id="fe" type="email" dir="ltr" value="${esc(TEAM&&TEAM.fac&&TEAM.fac.email)}"></div></div></div>${sl.map((t,i)=>{const o=L[i]||{};return `<div class="pp"><b>الملاحظ ${i+1} · ${t.length>1?'المجموعات '+t.join(' و'):'المجموعة '+t[0]}</b>${pickBox(i,'obs')}${tmActs('o'+((TEAM&&TEAM.list)||[]).indexOf(o))}<div class="g3"><div><label for="tn${i}">الاسم</label><input data-keep="1" id="tn${i}" value="${esc(o.name)}"></div><div><label for="tp${i}">رقم الجوال</label><input data-keep="1" id="tp${i}" type="tel" dir="ltr" value="${esc(o.phone)}"></div><div><label for="te${i}">البريد الإلكتروني</label><input data-keep="1" id="te${i}" type="email" dir="ltr" value="${esc(o.email)}"></div></div></div>`}).join('')}<button class="btn teal" style="margin-top:8px">حفظ فريق الدفعة</button></form>`}${tmExtra()}</div>`}
 /* فريق سابق: من عُيّن في دفعات أخرى، يُختار بضغطة دون إعادة الكتابة. لا صلاحية له إلا بعد تعيينه وحفظ الفريق */
 let ROSTER=null,TPICK=null;const RLN={coord:'منسّق',fac:'ميسّر',obs:'ملاحظ'};
@@ -2546,7 +2550,7 @@ function readiness(){const C=route.C,n=+CFG.tables||0,o=OPN(),N=PEOPLE.length,sc
   add('أ. تجهيز الدفعة',{ok:!!(tm.coord&&tm.coord.name),t:'تعيين المنسّق',d:tm.coord&&tm.coord.name?esc(tm.coord.name):'لم يُعيَّن بعد',x:'المنسّق يتابع المؤشرات العامة من حساب المنسّق.',acts:ex([['adt','grp','عيّن المنسّق']])});
   add('أ. تجهيز الدفعة',{ok:!!(tm.fac&&tm.fac.name),t:'تعيين الميسّر الرئيسي',d:tm.fac&&tm.fac.name?esc(tm.fac.name):'لم يُعيَّن بعد',x:'الميسّر يدير غرفة القيادة يوم الورشة.',acts:ex([['adt','grp','عيّن الميسّر']])});
   const sl=teamSlots().length,named=(tm.list||[]).filter(x=>x&&x.name).length;
-  add('أ. تجهيز الدفعة',{ok:!!(sl&&named>=sl),t:'تعيين الملاحظين',d:!tm.per?'لم يُختر توزيع الملاحظين على المجموعات':`${named} من ${sl} ملاحظين`,x:'يرى كل ملاحظ مجموعاته فقط، ويقيّم أعضاءها.',acts:ex([['adt','grp','عيّن الملاحظين']])});
+  if(obsOn())add('أ. تجهيز الدفعة',{ok:!!(sl&&named>=sl),t:'تعيين الملاحظين',d:!tm.per?'لم يُختر توزيع الملاحظين على المجموعات':`${named} من ${sl} ملاحظين`,x:'يرى كل ملاحظ مجموعاته فقط، ويقيّم أعضاءها.',acts:ex([['adt','grp','عيّن الملاحظين']])});
   const sentInv=(ALOG||[]).some(x=>/دعوات|بالبريد/.test(x.what||''));
   add('أ. تجهيز الدفعة',{ok:sentInv,opt:true,t:'دعوة الفريق بالبريد',d:sentInv?'أُرسلت رسائل بالبريد':'أرسل بطاقة الدفعة للمنسّق والميسّر والملاحظين',x:'يدخلون بحساب Google المرتبط بالبريد المسجّل لهم في «فريق الدفعة».',acts:ex([['msgInv','','الرسائل بالبريد']])});
   /* ب. التسجيل والقبلي */
@@ -2572,11 +2576,11 @@ function readiness(){const C=route.C,n=+CFG.tables||0,o=OPN(),N=PEOPLE.length,sc
   add('ج. يوم الورشة',{ok:!!bk,t:'نسخة احتياطية من بيانات اليوم',d:bk?'آخر نسخة · '+tAt(bk):'لم تُنزَّل بعد',x:'نزّل نسخة بعد كل يوم ورشة.',acts:ex([['backup','','نزّل النسخة']])});
   /* د. ما بعد الورشة */
   const pl=PEOPLE.filter(p=>PC[p.id]?.role).length,appr=Object.values(OREP).filter(x=>x.status==='approved').length;
-  add('د. ما بعد الورشة',{ok:!!pl&&appr>=pl,t:'اعتماد تقارير الملاحظين',d:`معتمدة ${appr} من ${pl}`,x:'يكتب الملاحظ تقرير كل مشارك ويعتمده من حساب الملاحظ.',acts:ex([['nav','#o-'+C,'حساب الملاحظ'],['msgNtf','','إشعار الملاحظين']])});
+  add('د. ما بعد الورشة',obsOn()?{ok:!!pl&&appr>=pl,t:'اعتماد تقارير الملاحظين',d:`معتمدة ${appr} من ${pl}`,x:'يراجع الملاحظ تقرير الأداء وخطة التحسين لكل مشارك ويعتمده من حساب الملاحظ، خلال يومي عمل.',acts:ex([['nav','#o-'+C,'حساب الملاحظ'],['msgNtf','','إشعار الملاحظين']])}:{ok:!!pl&&appr>=pl,t:'مراجعة التقارير واعتمادها',d:`معتمدة ${appr} من ${pl}`,x:'يراجع الميسّر تقرير الأداء وخطة التحسين لكل مشارك ويعتمده من «مراجعة التقارير»، خلال يومي عمل.',acts:ex([['nav','#o-'+C,'مراجعة التقارير']])});
   {const pl2=PEOPLE.filter(p=>PC[p.id]?.role),pd2=pl2.filter(p=>PC[p.id]?.peer||PC[p.id]?.peerNA).length;if(pl2.length)add('ج. يوم الورشة',{ok:pd2===pl2.length,t:'تقييم أعضاء المجموعات',d:`أرسله ${pd2} من ${pl2.length}`,x:'بعد الجولة السابعة وقبل «أبرز المواقف والأحداث». شرط للتقييم الذاتي البعدي وللشهادة.',acts:ex([['nav','#f-'+C,'غرفة القيادة']])})}
   const post=PEOPLE.filter(p=>PC[p.id]?.post).length;
   add('د. ما بعد الورشة',{ok:!!o.post&&!!pl&&post>=pl,t:'فتح التقييم الذاتي البعدي وإكماله',d:o.post?`أكمله ${post} من ${pl}`:'مغلق',x:'يكمله المشارك بعد المحاكاة مباشرة، وهو شرط للشهادة.',acts:o.post?ex([['msgNtf','','إشعار تذكير']]):ex([['openTg','post','افتح التقييم الذاتي البعدي']])});
-  add('د. ما بعد الورشة',{ok:!!o.report,t:'فتح التقارير الفردية للمشاركين',d:o.report?'التقارير متاحة للمشاركين':'مغلقة',x:'يرى كل مشارك تقريره المعتمد فقط.',acts:o.report?[]:ex([['openTg','report','افتح التقارير']])});
+  add('د. ما بعد الورشة',{ok:!!o.report,t:'فتح تقارير الأداء وخطط التحسين للمشاركين',d:o.report?'التقارير متاحة للمشاركين':'مغلقة',x:'يرى كل مشارك تقريره المعتمد فقط.',acts:o.report?[]:ex([['openTg','report','افتح التقارير']])});
   const due=sc.d?(()=>{const d=new Date(sc.d+'T00:00:00');d.setMonth(d.getMonth()+6);return d.toLocaleDateString('en-CA')})():'';const today=new Date().toLocaleDateString('en-CA');
   add('د. ما بعد الورشة',{ok:!!o.follow,wait:due&&today<due&&!o.follow,t:'استبيان المتابعة والتقييم بعد 6 أشهر',d:o.follow?`مفتوح · أكمله ${PEOPLE.filter(p=>PC[p.id]?.follow).length} من ${post}`:due?`موعده المقترح ${due}${today<due?'':' · حان موعده'}`:'يُحدَّد بعد تحديد موعد الورشة',x:'متابعة وتقييم لما طبّقه المشاركون في عملهم بعد العودة إليه.',acts:o.follow?ex([['msgNtf','','إشعار تذكير']]):ex([['openTg','follow','افتح الاستبيان'],['msgNtf','','إشعار المشاركين']])});
   const fol=PEOPLE.filter(p=>PC[p.id]?.follow).length;
@@ -2821,8 +2825,8 @@ const AUTON=[
  {k:'day_open',w:'ppl',t:'بدء يوم الورشة',d:'عند فتح يوم الورشة',m:x=>`بدأ يوم الورشة. ادخل إلى مجموعتك من «رحلتي».`},
  {k:'post_open',w:'ppl',t:'فتح التقييم الذاتي البعدي',d:'عند فتحه، لمن شارك ولم يكمله',m:x=>`التقييم الذاتي البعدي مفتوح الآن. أكمله لتستحق شهادة البرنامج.`},
  {k:'post_rem',w:'ppl',t:'تذكير بإكمال البعدي',d:'بعد يومين من فتحه، لمن لم يكمل',m:x=>`تذكير: لم تكمل التقييم الذاتي البعدي بعد، وهو شرط لاستحقاق الشهادة.`},
- {k:'report_open',w:'ppl',t:'جاهزية التقرير الفردي',d:'عند فتح التقارير، لمن اعتُمد تقريره',m:x=>`تقريرك الفردي جاهز. اطّلع عليه من «رحلتي».`},
- {k:'fol_open',w:'ppl',t:'فتح استبيان المتابعة والتقييم',d:'عند فتحه بعد 6 أشهر، لمن أكمل البعدي',m:x=>`مرّت أشهر على رحلتك في «${x.nm}». استبيان المتابعة والتقييم مفتوح الآن، ويستغرق دقائق، ويساعدنا على قياس أثر البرنامج.`},
+ {k:'report_open',w:'ppl',t:'جاهزية تقرير الأداء وخطة التحسين',d:'عند فتح التقارير، لمن اعتُمد تقريره',m:x=>`تقرير الأداء وخطة التحسين جاهز. اطّلع عليه من «رحلتي».`},
+ {k:'fol_open',w:'ppl',t:'فتح استبيان المتابعة والتقييم',d:'عند فتحه بعد 6 أشهر، لمن أكمل البعدي',m:x=>`مرّت أشهر على رحلتك في «${x.nm}». استبيان المتابعة والتقييم مفتوح الآن، ويستغرق دقائق، ويساعدنا على المتابعة والتقييم.`},
  {k:'fol_rem',w:'ppl',t:'تذكير باستبيان المتابعة والتقييم',d:'بعد أسبوع من فتحه، لمن لم يكمل',m:x=>`تذكير: استبيان المتابعة والتقييم ما زال مفتوحاً، ورأيك يهمنا.`},
  {k:'t_day_before',w:'team',t:'تذكير الفريق بموعد الورشة',d:'قبل الورشة بيوم: للمنسّق والميسّر والملاحظين',m:x=>`تذكير: ورشة «${x.nm}» غداً ${x.date}${x.from?' من '+x.from+' إلى '+x.to:''} · ${x.mode}. راجع حسابك قبل الموعد.`},
  {k:'t_pre_low',w:'team',t:'تنبيه ضعف إكمال القبلي',d:'قبل الورشة بيومين إذا كان الإكمال أقل من 80%: للمنسّق والميسّر',m:x=>`تنبيه: أكمل التقييم الذاتي القبلي ${x.pct}% فقط من المسجّلين قبل الورشة بيومين.`},
@@ -2891,7 +2895,7 @@ function stgBox(){const o=OPN();const N=PEOPLE.length;const cnt=k=>PEOPLE.filter
    {k:'pre',n:'التقييم الذاتي القبلي',d:'تسجيل المشاركين وإكمال التقييم الذاتي القبلي قبل يوم الورشة.',done:cnt('pre'),of:N,m:[[N,'مسجّلون'],[cnt('pre'),'أكملوا القبلي'],[N-cnt('pre'),'لم يكملوا بعد']].concat(pend?[[pend,'بانتظار القبول']]:[])},
    {k:'day',n:'يوم الورشة',d:'دخول المجموعات وخوض جولات المحاكاة السبع.',done:inG,of:cnt('pre')||N,m:[[+CFG.tables||0,'مجموعات'],[inG,'دخلوا المجموعات'],[onN,'متواجدون الآن'],[(cnt('pre')||N)-inG,'لم يدخلوا بعد']]},
    {k:'post',n:'التقييم الذاتي البعدي',d:'يكمل المشاركون التقييم الذاتي البعدي بعد انتهاء المحاكاة.',done:cnt('post'),of:inG||N,m:[[inG,'شاركوا في الورشة'],[cnt('post'),'أكملوا البعدي'],[(inG||N)-cnt('post'),'لم يكملوا بعد']]},
-   {k:'report',n:'التقارير',d:'يرى المشارك تقريره الفردي بعد اعتماد الملاحظ.',done:appr,of:N,m:[[appr,'تقارير معتمدة'],[drf,'مسودات'],[Math.max(0,N-appr-drf),'لم تبدأ']]},
+   {k:'report',n:'التقارير',d:'يرى المشارك تقرير أدائه وخطة تحسينه بعد اعتماد الملاحظ.',done:appr,of:N,m:[[appr,'تقارير معتمدة'],[drf,'مسودات'],[Math.max(0,N-appr-drf),'لم تبدأ']]},
    {k:'follow',n:'المتابعة والتقييم',d:'استبيان المتابعة والتقييم بعد ستة أشهر من الورشة: ماذا طبّق المشاركون في عملهم.',done:cnt('follow'),of:cnt('post')||N,m:[[cnt('post'),'أكملوا البعدي'],[cnt('follow'),'أكملوا المتابعة']]}];
   return `<div class="card"><h2 style="margin-top:0">إدارة المراحل</h2><p class="small mute" style="margin:0">افتح كل مرحلة في موعدها ليراها المشاركون. بعد فتح المرحلة تظهر مؤشراتها هنا.</p>${flowBox()}</div>
   <div class="stgl">${ST.map((x,i)=>{const on=!!o[x.k],p=pc(x.done,x.of),prev=ST[i-1],prevOn=prev?!!o[prev.k]:true,pp=prev?pc(prev.done,prev.of):100;
@@ -2908,7 +2912,7 @@ function adminView(){SH2=new Set(Object.values(PC||{}).filter(x=>x&&x.seat===2).
   const beh=FOLLOW.map((f,i)=>avg(PEOPLE.map(p=>PC[p.id]?.follow?.beh?.[i]).filter(v=>v!=null)));
   const cnt=k=>PEOPLE.filter(p=>PC[p.id]?.[k]).length;
   const link=CFG.link||'';
-  const H=head('حساب المدير',`${CFG.tables} مجموعات · ${MODEN[cMode()]}`,`<div class="row"><button class="btn sm teal" data-a="intFor">طلبات الاهتمام لهذه الدفعة</button><button class="btn sm" data-a="nav" data-h="#f-${C}">حساب الميسّر</button><button class="btn sm" data-a="nav" data-h="#o-${C}">حساب الملاحظ</button><button class="btn sm" data-a="renC">تعديل اسم الدفعة</button><button class="btn sm" data-a="loadPC">تحديث</button></div>`)+(RENC?`<form class="card row" id="renF" style="margin-top:10px;align-items:end"><div style="flex:1;min-width:200px"><label for="renN">اسم الدفعة</label><input id="renN" maxlength="80" required value="${esc(CFG.name||'')}"></div><button class="btn pri">حفظ الاسم</button><button type="button" class="btn" data-a="renX">إلغاء</button></form>`:'');
+  const H=head('حساب المدير',`${CFG.tables} مجموعات · ${MODEN[cMode()]}`,`<div class="row"><button class="btn sm teal" data-a="intFor">طلبات الاهتمام لهذه الدفعة</button><button class="btn sm" data-a="nav" data-h="#f-${C}">حساب الميسّر</button><button class="btn sm" data-a="nav" data-h="#o-${C}">${obsOn()?'حساب الملاحظ':'مراجعة التقارير'}</button><button class="btn sm" data-a="renC">تعديل اسم الدفعة</button><button class="btn sm" data-a="loadPC">تحديث</button></div>`)+(RENC?`<form class="card row" id="renF" style="margin-top:10px;align-items:end"><div style="flex:1;min-width:200px"><label for="renN">اسم الدفعة</label><input id="renN" maxlength="80" required value="${esc(CFG.name||'')}"></div><button class="btn pri">حفظ الاسم</button><button type="button" class="btn" data-a="renX">إلغاء</button></form>`:'');
   
   const P_grp=`<div class="card" style="margin-top:14px"><h2>2. المجموعات ورابط المنصة</h2>
     <form class="row" id="tblF"><label for="tblN" style="margin:0">عدد المجموعات</label><input id="tblN" type="number" min="1" max="9" value="${CFG.tables}" style="width:80px"><button class="btn sm">حفظ العدد</button></form><div class="row" style="margin-top:8px">${resetArm?`<button class="btn sm pri" data-a="resetT">تأكيد إعادة ضبط مجموعة ${resetArm}</button>`:`<select id="rsT" aria-label="مجموعة" style="width:auto">${Array.from({length:CFG.tables},(_,i)=>`<option>${i+1}</option>`).join('')}</select><button class="btn sm" data-a="armReset">إعادة ضبط مجموعة</button>`}</div>
@@ -3024,7 +3028,7 @@ function facView(){
   if(!CFG)return head('حساب الميسّر')+`<p class="mute">جارٍ تحميل الدفعة ${esc(route.C)}…</p>`;
   if(openRep)return repEditor();
   const f=TEAM&&TEAM.fac;
-  return head('حساب الميسّر',`${f&&f.name?'الميسّر الرئيسي: '+esc(f.name):''}`,`<div class="row"><button class="btn sm" data-a="nav" data-h="#o-${route.C}">حساب الملاحظ</button><button class="btn sm teal" data-a="nav" data-h="#k-${route.C}">حساب المنسّق</button></div>`)+
+  return head('حساب الميسّر',`${f&&f.name?'الميسّر الرئيسي: '+esc(f.name):''}`,`<div class="row"><button class="btn sm" data-a="nav" data-h="#o-${route.C}">${obsOn()?'حساب الملاحظ':'مراجعة التقارير'}</button><button class="btn sm teal" data-a="nav" data-h="#k-${route.C}">حساب المنسّق</button></div>`)+
    facDayCard()+facRolesBox()+(CFG.trial?`<div class="card" style="border:2px dashed var(--warn);margin-bottom:14px"><b>دفعة تجريبية</b><p class="small">لتجربة يوم كامل بعدد قليل من الفريق: املأ الأدوار الشاغرة بمشاركين تجريبيين. قراراتهم تُحسب «بقاء» عند إغلاق الجولة، ويمكن للفريق اللعب بالأدوار الباقية من أجهزة مختلفة.</p><button class="btn" data-a="botFill">املأ الأدوار الشاغرة بمشاركين تجريبيين</button></div>`:'')+ctrlBox()+presPanel(Array.from({length:CFG.tables||0},(_,i)=>i+1))+aiFacPanel()+moveBox()+msgHub(Array.from({length:CFG.tables||0},(_,i)=>i+1));
 }
 function moveBox(){const opts=[];for(let T=1;T<=(CFG.tables||0);T++)Object.entries(AS2[T]||{}).forEach(([r,se])=>opts.push(`<option value="${esc(se.uid)}|${T}|${r}">${esc(se.name||'')} · مجموعة ${T} · ${RM[r]?.n||''}</option>`));
@@ -3043,7 +3047,7 @@ function peerAgg(u){const L=PEERL.filter(d=>d.r&&d.r[u]&&d.u!==u),me=PEERL.find(
   const add=L.map(d=>(d.add||{})[u]).filter(Boolean),tip=L.map(d=>(d.tip||{})[u]).filter(Boolean);
   return {n,avg:n>=2?avg:null,self:me&&me.self||null,nom,add,tip}}
 function peerHTML(p,edit){if(!p||(!p.n&&!p.self))return '';const w=['','نادراً','أحياناً','كثيراً','باستمرار'];const add=(p.add||[]).filter((x,i)=>!(p.hide||{})['a'+i]),tip=(p.tip||[]).filter((x,i)=>!(p.hide||{})['t'+i]);
-  return `<h3>ما رآه أعضاء مجموعتك</h3>${p.avg?`<p class="small mute">متوسط تقييم ${p.n} من أعضاء مجموعتك في المجموعة، مقارنة بتقييمك لنفسك (من 4).</p><table class="t" style="width:100%"><thead><tr><th>الجدارة</th><th>أعضاء مجموعتك</th><th>أنت</th></tr></thead><tbody>${CORE.map((c,i)=>`<tr><td>${esc(CM[c]?.n||c)}</td><td><b>${p.avg[i]??'—'}</b>${p.avg[i]?' <span class="small mute">'+w[Math.round(p.avg[i])]+'</span>':''}</td><td>${p.self?p.self[i]:'—'}</td></tr>`).join('')}</tbody></table>`:`<p class="small mute">${p.n?'قيّمك عضو واحد، فلا يُعرض المتوسط حفاظاً على سرية المقيّم.':'لم يقيّمك أعضاء مجموعتك بعد.'}</p>`}
+  return `<h3>ما رآه أعضاء مجموعتك</h3>${p.avg?`<p class="small mute">متوسط تقييم ${p.n} من أعضاء مجموعتك، مقارنة بتقييمك لنفسك (من 4).</p><table class="t" style="width:100%"><thead><tr><th>الجدارة</th><th>أعضاء مجموعتك</th><th>أنت</th></tr></thead><tbody>${CORE.map((c,i)=>`<tr><td>${esc(CM[c]?.n||c)}</td><td><b>${p.avg[i]??'—'}</b>${p.avg[i]?' <span class="small mute">'+w[Math.round(p.avg[i])]+'</span>':''}</td><td>${p.self?p.self[i]:'—'}</td></tr>`).join('')}</tbody></table>`:`<p class="small mute">${p.n?'قيّمك عضو واحد، فلا يُعرض المتوسط حفاظاً على سرية المقيّم.':'لم يقيّمك أعضاء مجموعتك بعد.'}</p>`}
    ${(p.nom||[]).some(x=>x)?`<p>${CORE.map((c,i)=>p.nom[i]?`رشّحك ${p.nom[i]===1?'عضو':p.nom[i]+' من أعضاء مجموعتك'} في «${esc(CM[c]?.n||c)}»`:'').filter(Boolean).join('، ')}.</p>`:''}
    ${add.length?`<p><b>ما أضفته للفريق بكلمات أعضاء مجموعتك:</b></p><ul>${add.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${tip.length?`<p><b>نصائح أعضاء مجموعتك للمرة القادمة:</b></p><ul>${tip.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
    ${edit?`<div class="small mute">لإخفاء كلمة غير لائقة قبل الاعتماد: ${[...(p.add||[]).map((x,i)=>['a'+i,x]),...(p.tip||[]).map((x,i)=>['t'+i,x])].map(([k,x])=>`<button type="button" class="btn sm" data-a="pfHide" data-k="${k}">${(p.hide||{})[k]?'إظهار':'إخفاء'}: ${esc(x.slice(0,30))}</button>`).join(' ')}</div>`:''}`}
@@ -3146,7 +3150,7 @@ async function onClick(e,b,a,d){
   if(a==='teamOvr'){if(CONF)return saveTeam(CONF.next,true);return}
   if(a==='teamOvrX'){CONF=null;return render()}
   if(a==='setMode'){try{await db.doc('cfg/'+route.C).update({mode:d.v,gm:{}});logA('غيّر طريقة التقديم إلى '+MODEN[d.v])}catch(x){toast('تعذّر الحفظ')}return}
-  if(a==='invPrev')return render();if(a==='invRc'){INV.rc[d.k]=!INV.rc[d.k];return render()}if(a==='invType'){INV.type=d.k;return render()}if(a==='intFor'){if(!OWNER)return;ICOH=route.C;IBACK=route.C;return go('#i')}if(a==='invF'){INV.f[d.k]=!INV.f[d.k];return render()}if(a==='invEx'){INV.ex[d.e]=!INV.ex[d.e];return render()}
+  if(a==='invPrev')return render();if(a==='invRc'){INV.rc[d.k]=!INV.rc[d.k];return render()}if(a==='invType'){INV.type=d.k;return render()}if(a==='obsOnSet'){if(!OWNER)return;const v=d.v==='1';db.doc('cfg/'+route.C).update({obsOn:v}).then(()=>{logA(v?'جعل الدفعة بملاحظ':'جعل الدفعة دون ملاحظ');toast('حُفظ')}).catch(()=>toast('تعذّر الحفظ'));return}if(a==='intFor'){if(!OWNER)return;ICOH=route.C;IBACK=route.C;return go('#i')}if(a==='invF'){INV.f[d.k]=!INV.f[d.k];return render()}if(a==='invEx'){INV.ex[d.e]=!INV.ex[d.e];return render()}
   if(a==='invSend')return invSend();
   if(a==='cdel1'){if(!OWNER)return;CDEL={id:d.k,step:1};render();return delInfo(d.k)}
   if(a==='cdel2'){if(CDEL&&CDEL.id===d.k){CDEL.step=2;render();setTimeout(()=>$('cdelIn')&&$('cdelIn').focus(),50)}return}
@@ -3221,7 +3225,7 @@ async function onClick(e,b,a,d){
   if(a==='tab'){mapTab=d.v;return render()}
   if(a==='flashX'){flashSeen=G&&G.flash?(G.flash.t||G.flash.r):0;return render()}
   if(a==='pickT'){route.pick=!route.pick;route.show=null;return render()}
-  if(a==='dlRep'){try{const html=`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>التقرير الفردي</title><style>body{font-family:Arial,sans-serif;max-width:760px;margin:30px auto;line-height:1.7;color:#222}h2,h3{color:#0E778A}.pp{border:1px solid #ddd;border-radius:8px;padding:8px;margin:8px 0}.small,.mute{color:#666;font-size:13px}</style><body>${reportHTML(REP.d,ME.name)}</body></html>`;await DL.save({filename:'التقرير الفردي - قافلة الربع الخالي.html',data:html})}catch(x){if(x&&x.code!=='declined')toast('تعذّر التنزيل')}return}
+  if(a==='dlRep'){try{const html=`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>تقرير الأداء وخطة التحسين</title><style>body{font-family:Arial,sans-serif;max-width:760px;margin:30px auto;line-height:1.7;color:#222}h2,h3{color:#0E778A}.pp{border:1px solid #ddd;border-radius:8px;padding:8px;margin:8px 0}.small,.mute{color:#666;font-size:13px}</style><body>${reportHTML(REP.d,ME.name)}</body></html>`;await DL.save({filename:'تقرير الأداء وخطة التحسين - قافلة الربع الخالي.html',data:html})}catch(x){if(x&&x.code!=='declined')toast('تعذّر التنزيل')}return}
   // اللعبة
   if(a==='claim')return claim(d.id);
   if(a==='reveal'){reveal=!reveal;return render()}
@@ -3339,7 +3343,7 @@ document.addEventListener('submit',async e=>{
   if(f.id==='joinF'){const raw=($('codeIn').value||'').trim();const mm=raw.match(/([A-Za-z0-9]{5})\s*-\s*([0-9a-fA-F]{32})/);if(mm){location.hash='#c-'+mm[1].toUpperCase()+'-'+mm[2].toLowerCase();return}
     const v=raw.toUpperCase().replace(/^.*#C-/,'').replace(/[^A-Z0-9]/g,'').slice(0,5);if(v.length===5)go('#c-'+v);else toast('أدخل رمز الدفعة (5 أحرف) أو رمز الدعوة من البريد');return}
   if(f.id==='newC'&&!OWNER){toast('إنشاء الدفعات لمدير البرنامج فقط');return}
-  if(f.id==='newC'){const n=Math.max(1,Math.min(9,+$('cTables').value||3));const C=newCode();try{await db.doc('cfg/'+C).set({name:($('cName').value||'دفعة جديدة').slice(0,80),tables:n,open:{},opt:[],created:Date.now(),by:uid,mode:sdef('mode'),admit:sdef('admit'),assign:sdef('assign'),share:sdef('share'),roleMode:sdef('roleMode'),flow:sdef('flow'),gsep:sdef('gsep'),dur:{a:+sdef('durA'),b:+sdef('durB')}});for(let T=1;T<=n;T++)await db.doc(`cohorts/${C}/tables/${T}`).set(newGameState());go('#a-'+C)}catch(x){toast('تعذّر إنشاء الدفعة')}return}
+  if(f.id==='newC'){const n=Math.max(1,Math.min(9,+$('cTables').value||3));const C=newCode();try{await db.doc('cfg/'+C).set({name:($('cName').value||'دفعة جديدة').slice(0,80),tables:n,obsOn:false,open:{},opt:[],created:Date.now(),by:uid,mode:sdef('mode'),admit:sdef('admit'),assign:sdef('assign'),share:sdef('share'),roleMode:sdef('roleMode'),flow:sdef('flow'),gsep:sdef('gsep'),dur:{a:+sdef('durA'),b:+sdef('durB')}});for(let T=1;T<=n;T++)await db.doc(`cohorts/${C}/tables/${T}`).set(newGameState());go('#a-'+C)}catch(x){toast('تعذّر إنشاء الدفعة')}return}
   if(f.id==='openC'){const v=($('oCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const sv=e.submitter&&e.submitter.value;const k=sv==='obs'?'#o-':sv==='fac'?'#f-':sv==='coord'?'#k-':'#a-';if(v.length===5)go(k+v);else toast('أدخل رمزاً من 5 أحرف');return}
   if(f.id==='profF')return saveProfile();
   if(f.id==='schF'){const v=id=>(($(id)||{}).value||'').trim();const sc={d:v('scD'),f:v('scF')||'09:00',t:v('scT')||'15:00'};if(sc.d&&mins(sc.f)>=mins(sc.t)){toast('وقت النهاية يجب أن يكون بعد البداية');return}const gm={},room={};const meet=v('scM'),venue=v('scV');if(meet&&!/^https:\/\//.test(meet)){toast('رابط الاجتماع يجب أن يبدأ بـ https://');return}for(let T=1;T<=(CFG.tables||0);T++){if($('gm'+T))gm[T]=$('gm'+T).value;const r=v('rm'+T);if(r&&!/^https:\/\//.test(r)){toast('رابط الغرفة '+T+' يجب أن يبدأ بـ https://');return}if(r)room[T]=r}
