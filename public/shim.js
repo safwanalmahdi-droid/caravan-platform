@@ -329,7 +329,7 @@
     const cs = await fs.collection('cfg').get();
     await Promise.all(cs.docs.map(async d => {
       const t = await fs.doc(`obs/${d.id}/cfg/team`).get(); if (!t.exists) return; const T = t.data();
-      T.coord && add(T.coord.email, d.id); T.fac && add(T.fac.email, d.id); (T.list || []).forEach(o => o && add(o.email, d.id));
+      T.coord && add(T.coord.email, d.id); T.fac && add(T.fac.email, d.id); (T.list || []).forEach(o => o && add(o.email, d.id)); (T.facx || []).forEach(o => o && add(o.email, d.id)); (T.coordx || []).forEach(o => o && add(o.email, d.id));
     }));
     const have = await fs.collection('staff').get(); const b = fs.batch();
     have.docs.forEach(d => { if (!want.has(d.id)) b.delete(d.ref); });
