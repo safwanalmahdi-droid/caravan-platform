@@ -997,10 +997,14 @@ async function boot(){
 
 /* ================= الرسم العام ================= */
 function shell(inner){return inner}
+/* في الجولات: حرف الدور بعد اسمه أينما ورد (قائد القافلة (ق) …) */
+const RTAGX=new RegExp('('+ROLES.map(r=>r.n).join('|')+')(?!\\s*\\()','g');
+function roleTag(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentElement.tagName)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});const L=[];let n;while(n=w.nextNode())if(RTAGX.test(n.nodeValue)){RTAGX.lastIndex=0;L.push(n)}
+  L.forEach(t=>{t.nodeValue=t.nodeValue.replace(RTAGX,m=>{const r=ROLES.find(x=>x.n===m);return r?`${m} (${r.i})`:m})})}
 function render(chatOnly){
   const app=$('app');
   const ci=$('chatIn');const focused=ci&&document.activeElement===ci;if(ci)draft=ci.value;
-  if(chatOnly&&$('msgs')&&(route.k==='table'||route.k==='local')){const t=document.createElement('div');t.innerHTML=chatBox();$('msgs').replaceWith(t.querySelector('#msgs'));const m=$('msgs');if(m)m.scrollTop=m.scrollHeight;return}
+  if(chatOnly&&$('msgs')&&(route.k==='table'||route.k==='local')){const t=document.createElement('div');t.innerHTML=chatBox();$('msgs').replaceWith(t.querySelector('#msgs'));const m=$('msgs');roleTag(m);if(m)m.scrollTop=m.scrollHeight;return}
   // الحفاظ على حقل ملاحظة الملاحظ أثناء الكتابة
   const ae=document.activeElement;const keep=ae&&ae.id&&ae.dataset&&ae.dataset.keep?{id:ae.id,s:ae.selectionStart}:null;
   let h='';
@@ -1017,7 +1021,7 @@ function render(chatOnly){
   else if(route.k==='fac')h=admin?facView():noAdmin();
   else if(route.k==='admin')h=OWNER?adminView():noOwner();
   else if(route.k==='coord')h=admin?coordView():noAdmin();
-  app.innerHTML=h+(route.k==='table'?rightsLine():footBand())+fab();try{rtoSync()}catch(x){}
+  app.innerHTML=h+(route.k==='table'?rightsLine():footBand())+fab();try{rtoSync()}catch(x){}if(route.k==='table'||route.k==='local'){roleTag(app);roleTag($('rto'))}
   if(focused&&$('chatIn')){$('chatIn').focus();$('chatIn').setSelectionRange(draft.length,draft.length)}
   document.querySelectorAll('[data-keep]').forEach(el=>{if(el.id in KEEP)el.value=KEEP[el.id]});
   if(keep&&$(keep.id)){const e=$(keep.id);e.focus();try{e.setSelectionRange(keep.s,keep.s)}catch(x){}}
