@@ -63,6 +63,15 @@ service cloud.firestore {
       allow list, delete: if isOwner();
       allow create, update: if isOwner() || (signed() && id.matches('^[A-Z0-9]{5}_' + uid() + '$') && request.resource.data.u == uid());
     }
+    // المراسلة الخاصة بين أعضاء المجموعة: يقرؤها طرفاها وفريق الدفعة، ولا تُعدَّل ولا تُحذف
+    match /dm/{id} {
+      allow read: if signed() && (uid() in resource.data.pair || teamFor(resource.data.C));
+      allow create: if signed() && request.resource.data.from == uid()
+        && request.resource.data.pair is list && request.resource.data.pair.size() == 2
+        && uid() in request.resource.data.pair && request.resource.data.to in request.resource.data.pair
+        && request.resource.data.x is string && request.resource.data.x.size() <= 400
+        && inCohort(request.resource.data.C);
+    }
     // تقييم الزملاء: يكتب المشارك تقييمه لزملائه في مجموعته، ولا يقرؤه غيره إلا فريق الدفعة
     match /peer/{id} {
       allow get: if signed() && id.matches('^[A-Z0-9]{5}_[0-9]+_' + uid() + '$');

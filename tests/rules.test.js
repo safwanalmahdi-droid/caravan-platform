@@ -192,6 +192,20 @@ test('منع المشاركة المتكررة: البصمات وطلبات ال
   await assertSucceeds(getDoc(doc(p2, `rejoin/${C}_u_p2`)));
 });
 
+test('المراسلة الخاصة: يقرؤها طرفاها وفريق الدفعة فقط', async () => {
+  const p1 = as.p1(), p2 = as.p2(), f = as.fac(), s = as.stranger();
+  const ref = doc(p1, 'dm/m1');
+  await assertSucceeds(setDoc(ref, { C, T: 1, pair: ['p1', 'px'], from: 'p1', to: 'px', x: 'مرحباً' }));
+  await assertFails(setDoc(doc(p1, 'dm/m2'), { C, T: 1, pair: ['p2', 'px'], from: 'p2', to: 'px', x: 'x' }));
+  await assertFails(setDoc(doc(p1, 'dm/m3'), { C, T: 1, pair: ['p1', 'px'], from: 'p1', to: 'px', x: 'x'.repeat(401) }));
+  await assertSucceeds(getDocs(query(collection(p1, 'dm'), where('pair', 'array-contains', 'p1'))));
+  await assertFails(getDoc(doc(p2, 'dm/m1')));
+  await assertFails(getDocs(collection(p2, 'dm')));
+  await assertSucceeds(getDocs(query(collection(f, 'dm'), where('C', '==', C))));
+  await assertFails(getDocs(query(collection(s, 'dm'), where('C', '==', C))));
+  await assertFails(updateDoc(doc(p1, 'dm/m1'), { x: 'تعديل' }));
+});
+
 test('تقييم الزملاء: يكتبه المشارك لنفسه، ولا يقرؤه زملاؤه، ويقرؤه فريق الدفعة', async () => {
   const p1 = as.p1(), p2 = as.p2(), f = as.fac(), s = as.stranger();
   await assertSucceeds(setDoc(doc(p1, `peer/${C}_1_p1`), { C, T: 1, u: 'p1', r: { doc: { c1: 3 } } }));
