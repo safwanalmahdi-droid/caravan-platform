@@ -16,7 +16,8 @@
   // المشارك: دخول مجهول تلقائي (يُحفظ في المتصفح). الفريق: دخول بحساب Google.
   // على الجوال: الدخول بإعادة التوجيه (النوافذ المنبثقة غير موثوقة هناك)
   const MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  const gProvider = scopes => { const p = new firebase.auth.GoogleAuthProvider(); (scopes || []).forEach(s => p.addScope(s)); p.setCustomParameters({ prompt: 'select_account' }); return p; };
+  // عند طلب إذن Gmail لحساب داخل فعلاً: يُختار الحساب نفسه تلقائياً (login_hint) حتى لا يُختار حساب آخر بالخطأ
+const gProvider = (scopes, hint) => { const p = new firebase.auth.GoogleAuthProvider(); (scopes || []).forEach(s => p.addScope(s)); p.setCustomParameters(hint ? { login_hint: hint } : { prompt: 'select_account' }); return p; };
   let GTOKEN = null, GTOKEN_EXP = 0;               // رمز Gmail المؤقت (ساعة)
   // يُحفظ رمز Google فقط إن طُلب معه إذن Gmail (رمز الدخول العادي لا يكفي للإرسال)
   const keepTok = r => { let want = false; try { want = sessionStorage.getItem('gwant') === '1'; sessionStorage.removeItem('gwant'); } catch (e) {} if (want && r && r.credential && r.credential.accessToken) { GTOKEN = r.credential.accessToken; GTOKEN_EXP = Date.now() + 50 * 60e3; try { sessionStorage.setItem('gtok', JSON.stringify([GTOKEN, GTOKEN_EXP])); } catch (e) {} } };
@@ -40,7 +41,7 @@
   }));
   async function viaRedirect(scopes) {
     try { if (scopes && scopes.length) sessionStorage.setItem('gwant', '1'); } catch (e) {}
-    const u = auth.currentUser, p = gProvider(scopes);
+    const u = auth.currentUser, p = gProvider(scopes, u && !u.isAnonymous && scopes && scopes.length ? u.email : '');
     // دخول الفريق يستبدل الهوية المجهولة مباشرة (لا ربط)، وإذن Gmail يُطلب للحساب نفسه
     if (u && !u.isAnonymous && scopes && scopes.length) await u.reauthenticateWithRedirect(p);
     else await auth.signInWithRedirect(p);
@@ -49,7 +50,7 @@
   async function googleSignIn(scopes) {
     if (MOBILE) return viaRedirect(scopes);
     try { if (scopes && scopes.length) sessionStorage.setItem('gwant', '1'); } catch (e) {}
-    const u = auth.currentUser, p = gProvider(scopes);
+    const u = auth.currentUser, p = gProvider(scopes, u && !u.isAnonymous && scopes && scopes.length ? u.email : '');
     let r;
     try {
       if (u && !u.isAnonymous && scopes && scopes.length) r = await u.reauthenticateWithPopup(p);
@@ -205,7 +206,9 @@
     const u = auth.currentUser;
     if (!u || u.isAnonymous) throw { code: 'not_granted', message: 'سجّل الدخول بحساب Google أولاً' };
     try { await googleSignIn(['https://www.googleapis.com/auth/gmail.send']); }
-    catch (e) { throw { code: 'not_granted', message: (e && e.message) || 'لم يُمنح إذن الإرسال' }; }
+    catch (e) {
+      if (e && e.code === 'auth/user-mismatch') throw { code: 'not_granted', message: 'اخترتَ في نافذة Google حساباً غير الحساب الذي دخلت به المنصة. أعد الإرسال واختر الحساب نفسه: ' + (u.email || '') };
+      throw { code: 'not_granted', message: (e && e.message) || 'لم يُمنح إذن الإرسال' }; }
     if (!GTOKEN) throw { code: 'needs_reauth', message: 'لم يصل إذن Gmail' };
     return GTOKEN;
   }
