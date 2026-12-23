@@ -47,6 +47,13 @@ service cloud.firestore {
       }
     }
 
+    // ---------- بصمات المشاركة السابقة (تجزئة البريد والجوال، بلا بيانات صريحة) ----------
+    match /seen/{h} {
+      allow get: if signed();
+      allow list, update, delete: if isOwner();
+      allow create: if signed() && (request.resource.data.u == uid() || isOwner());
+    }
+
     // ---------- إعدادات الدفعات ----------
     match /cfg/{C} {
       allow get: if signed();
@@ -56,6 +63,17 @@ service cloud.firestore {
         allow get: if self(u) || teamFor(C);
         allow list: if teamFor(C);
         allow write: if teamFor(C);
+      }
+      // طلبات المشاركة المتكررة (يكتبها المشارك المعتذَر له، ويراها مدير البرنامج)
+      match /dupreq/{u} {
+        allow get: if self(u) || isOwner();
+        allow list, delete: if isOwner();
+        allow create, update: if self(u) || isOwner();
+      }
+      // السماح بإعادة المشاركة: مدير البرنامج وحده
+      match /rejoin/{h} {
+        allow get: if signed();
+        allow list, write: if isOwner();
       }
       match /asg/{u} {
         allow get: if self(u) || teamFor(C);

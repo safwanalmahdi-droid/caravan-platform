@@ -230,12 +230,32 @@
     if (MOBILE && !(GTOKEN && Date.now() < GTOKEN_EXP)) { queueMail(m); return { payload: { queued: true } }; }
     return gmailSendNow(m);
   }
-  async function gmailSendNow({ to, cc, bcc, subject, body }) {
+  // مرفقات من ملفات المنصة نفسها فقط (مسار نسبي يبدأ بـ /guides/)
+  const ATT = new Map();
+  async function attData(u) {
+    if (!/^\/guides\/[a-z0-9-]+\.pdf$/.test(u)) throw { code: 'tool_error', message: 'مرفق غير مسموح' };
+    if (ATT.has(u)) return ATT.get(u);
+    const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw { code: 'tool_error', message: 'تعذّر تحميل المرفق' };
+    const a = new Uint8Array(await r.arrayBuffer()); let bin = ''; for (let i = 0; i < a.length; i += 32768) bin += String.fromCharCode.apply(null, a.subarray(i, i + 32768));
+    const d = btoa(bin); ATT.set(u, d); return d;
+  }
+  async function gmailSendNow({ to, cc, bcc, subject, body, attachments }) {
     const tok = await gmailToken();
     const list = v => (Array.isArray(v) ? v : v ? [v] : []).join(', ');
     const lines = ['To: ' + list(to)]; if (cc && list(cc)) lines.push('Cc: ' + list(cc)); if (bcc && list(bcc)) lines.push('Bcc: ' + list(bcc));
-    lines.push('Subject: ' + hdr(subject || ''), 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(body || '').replace(/.{76}/g, '$&\r\n'));
-    const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: b64u(lines.join('\r\n')) }) });
+    const att = Array.isArray(attachments) ? attachments.filter(x => x && x.url) : [];
+    let r;
+    if (att.length) {
+      const B = 'caravan_' + Math.random().toString(36).slice(2);
+      lines.push('Subject: ' + hdr(subject || ''), 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary="' + B + '"', '', '--' + B, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(body || '').replace(/.{76}/g, '$&\r\n'));
+      for (const x of att) { const d = await attData(x.url); const fn = String(x.name || 'file.pdf');
+        lines.push('--' + B, 'Content-Type: application/pdf; name="' + hdr(fn) + '"', "Content-Disposition: attachment; filename=\"" + hdr(fn) + "\"; filename*=UTF-8''" + encodeURIComponent(fn), 'Content-Transfer-Encoding: base64', '', d.replace(/.{76}/g, '$&\r\n')); }
+      lines.push('--' + B + '--', '');
+      r = await fetch('https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'message/rfc822' }, body: lines.join('\r\n') });
+    } else {
+      lines.push('Subject: ' + hdr(subject || ''), 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(body || '').replace(/.{76}/g, '$&\r\n'));
+      r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: b64u(lines.join('\r\n')) }) });
+    }
     if (r.status === 401 || r.status === 403) { const t = await r.text(); GTOKEN = null; try { sessionStorage.removeItem('gtok'); } catch (e) {}
       if (/accessNotConfigured|has not been used|is disabled/i.test(t)) throw { code: 'tool_error', message: 'Gmail API غير مفعّلة في مشروع Google Cloud' };
       throw { code: 'needs_reauth', message: 'يلزم إذن الإرسال من Gmail: اضغط «أرسل» مجدداً' }; }

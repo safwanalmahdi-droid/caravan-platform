@@ -172,3 +172,20 @@ test('إعدادات المنصة: يقرؤها من يحتاجها ويغيّر
   await assertSucceeds(setDoc(doc(su, 'confh/h1'), { doc: 'pub', before: {}, after: {}, by: OWNER, t: 1 }));
   await assertSucceeds(getDocs(collection(su, 'confh')));
 });
+
+test('منع المشاركة المتكررة: البصمات وطلبات الإعادة والسماح', async () => {
+  const p2 = as.p2(), o = as.owner(), f = as.fac();
+  await assertSucceeds(setDoc(doc(p2, 'seen/h1'), { u: 'p2', C, t: 1 }));
+  await assertFails(setDoc(doc(p2, 'seen/h2'), { u: 'p1', C, t: 1 }));
+  await assertSucceeds(getDoc(doc(as.p1(), 'seen/h1')));
+  await assertFails(updateDoc(doc(p2, 'seen/h1'), { C: C2 }));
+  await assertFails(getDocs(collection(p2, 'seen')));
+  await assertSucceeds(setDoc(doc(p2, `cfg/${C}/dupreq/p2`), { name: 'x', prev: C2 }));
+  await assertFails(setDoc(doc(p2, `cfg/${C}/dupreq/p1`), { name: 'x' }));
+  await assertFails(getDocs(collection(f, `cfg/${C}/dupreq`)));
+  await assertSucceeds(getDocs(collection(o, `cfg/${C}/dupreq`)));
+  await assertFails(setDoc(doc(f, `cfg/${C}/rejoin/u_p2`), { t: 1 }));
+  await assertFails(setDoc(doc(p2, `cfg/${C}/rejoin/u_p2`), { t: 1 }));
+  await assertSucceeds(setDoc(doc(o, `cfg/${C}/rejoin/u_p2`), { t: 1 }));
+  await assertSucceeds(getDoc(doc(p2, `cfg/${C}/rejoin/u_p2`)));
+});
