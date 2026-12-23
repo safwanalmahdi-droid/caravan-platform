@@ -201,11 +201,14 @@ const gProvider = (scopes, hint) => { const p = new firebase.auth.GoogleAuthProv
   const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const b64 = s => btoa(unescape(encodeURIComponent(s)));
   const hdr = s => (/^[\x20-\x7e]*$/.test(s) ? s : '=?UTF-8?B?' + b64(s) + '?=');
+  // إذن واحد يكفي للإرسال من Gmail ولإضافة موعد الورشة إلى تقويم Google
+  const GSCOPES = ['https://www.googleapis.com/auth/gmail.send', 'https://www.googleapis.com/auth/calendar.events'];
+  const dropTok = () => { GTOKEN = null; GTOKEN_EXP = 0; try { sessionStorage.removeItem('gtok'); } catch (e) {} };
   async function gmailToken() {
     if (GTOKEN && Date.now() < GTOKEN_EXP) return GTOKEN;
     const u = auth.currentUser;
     if (!u || u.isAnonymous) throw { code: 'not_granted', message: 'سجّل الدخول بحساب Google أولاً' };
-    try { await googleSignIn(['https://www.googleapis.com/auth/gmail.send']); }
+    try { await googleSignIn(GSCOPES); }
     catch (e) {
       if (e && e.code === 'auth/user-mismatch') throw { code: 'not_granted', message: 'اخترتَ في نافذة Google حساباً غير الحساب الذي دخلت به المنصة. أعد الإرسال واختر الحساب نفسه: ' + (u.email || '') };
       throw { code: 'not_granted', message: (e && e.message) || 'لم يُمنح إذن الإرسال' }; }
@@ -303,8 +306,43 @@ const gProvider = (scopes, hint) => { const p = new firebase.auth.GoogleAuthProv
     }
     throw { code: 'tool_error', message: 'أداة غير مدعومة: ' + tool };
   }
+  // تقويم Google: حدث واحد لكل دفعة، يُدعى إليه المشاركون المقبولون والفريق والإدارة (لا يرى المدعوون بعضهم)
+  async function calFetch(url, opt, again) {
+    const tok = await gmailToken();
+    const r = await fetch(url, { ...opt, headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' } });
+    if (r.status === 401 || (r.status === 403 && !again && /insufficient|scope/i.test(await r.clone().text()))) {
+      dropTok(); if (again || (opt && opt.silent)) throw { code: 'needs_reauth', message: 'يلزم إذن التقويم' };
+      return calFetch(url, opt, true);
+    }
+    if (r.status === 403) { const t = await r.text(); if (/accessNotConfigured|has not been used|disabled/i.test(t)) throw { code: 'tool_error', message: 'واجهة Google Calendar غير مفعّلة في مشروع Firebase. فعّلها من Google Cloud ثم أعد المحاولة.' }; throw { code: 'tool_error', message: 'Calendar 403 ' + t.slice(0, 200) }; }
+    return r;
+  }
+  async function calendar(tool, input) {
+    if (tool !== 'upsert_event') throw { code: 'tool_error', message: 'أداة غير مدعومة: ' + tool };
+    if (input.silent && !(GTOKEN && Date.now() < GTOKEN_EXP)) throw { code: 'needs_reauth', message: 'لا إذن تقويم بعد' };
+    const base = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+    const want = [...new Set((input.attendees || []).map(e => String(e).trim().toLowerCase()).filter(e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)))];
+    const body = { summary: input.summary, description: input.description || '', location: input.location || '',
+      start: { dateTime: input.start, timeZone: input.timeZone || 'Asia/Riyadh' }, end: { dateTime: input.end, timeZone: input.timeZone || 'Asia/Riyadh' },
+      guestsCanSeeOtherGuests: false, guestsCanInviteOthers: false, reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 1440 }, { method: 'popup', minutes: 60 }] } };
+    let ev = null;
+    if (input.id) { const g = await calFetch(base + '/' + encodeURIComponent(input.id), { method: 'GET', silent: input.silent }); if (g.ok) { ev = await g.json(); if (ev.status === 'cancelled') ev = null; } }
+    let r;
+    if (ev) {
+      const had = new Map((ev.attendees || []).map(a => [String(a.email).toLowerCase(), a]));
+      body.attendees = want.map(e => had.get(e) || { email: e });
+      r = await calFetch(base + '/' + encodeURIComponent(ev.id) + '?sendUpdates=all', { method: 'PATCH', body: JSON.stringify(body), silent: input.silent });
+    } else {
+      body.attendees = want.map(e => ({ email: e }));
+      r = await calFetch(base + '?sendUpdates=all', { method: 'POST', body: JSON.stringify(body), silent: input.silent });
+    }
+    if (!r.ok) throw { code: 'tool_error', message: 'Calendar ' + r.status + ' ' + (await r.text()).slice(0, 200) };
+    const j = await r.json();
+    return { payload: { id: j.id, htmlLink: j.htmlLink, attendees: (j.attendees || []).length } };
+  }
   const mcp = {
     callTool: async (server, tool, input) => {
+      if (server === 'Calendar') return calendar(tool, input || {});
       if (server === 'Gmail' && tool === 'send_message') return gmailSend(input || {});
       if (server === 'Jotform') return jotform(tool, input || {});
       throw { code: 'server_not_connected', message: server };

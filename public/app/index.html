@@ -964,13 +964,13 @@ function load(){
   if(route.k==='table'||route.k==='part'||route.k==='obs'||route.k==='admin'||route.k==='fac')newsSub();
   ntfSub();
   if(['admin','fac','coord','obs'].includes(route.k)&&admin)setTimeout(()=>autoRun(true),6000);
-  if((route.k==='obs'||route.k==='admin'||route.k==='fac')&&admin&&db)subs.push(db.doc(`obs/${route.C}/cfg/team`).onSnapshot(s=>{TEAM=s.exists?s.data():null;render()},()=>{}));
+  if((route.k==='obs'||route.k==='admin'||route.k==='fac')&&admin&&db)subs.push(db.doc(`obs/${route.C}/cfg/team`).onSnapshot(s=>{TEAM=s.exists?s.data():null;render();if(OWNER&&route.k==='admin')calSoon()},()=>{}));
   if((route.k==='obs'||route.k==='fac')&&admin){subs.push(db.collection(`obs/${C}/r`).onSnapshot(q=>{OBS={};q.docs.forEach(d=>{const v=d.data(),l=OBSP[d.id];OBS[d.id]=l&&(l.at||0)>(v.at||0)?l:v});Object.keys(OBSP).forEach(u=>{if(!OBS[u])OBS[u]=OBSP[u]});render()},err));subs.push(db.collection(`obs/${C}/rep`).onSnapshot(q=>{OREP={};q.docs.forEach(d=>OREP[d.id]=d.data());render()},err))}
   if(route.k==='admin'&&admin){
     logSub();subs.push(db.collection(`cfg/${C}/asg`).onSnapshot(q=>{ASGM={};q.docs.forEach(d=>ASGM[d.id]=d.data());pcMerge();render()},()=>{}));admBoardSub&&setTimeout(()=>admBoardSub(),300);
-    subs.push(db.collection('people').where('cohorts','array-contains',C).onSnapshot(q=>{PEOPLE=q.docs.map(d=>({id:d.id,...d.data()}));loadPC();render();setTimeout(intAuto,200)},err));if(OWNER)intSub();
+    subs.push(db.collection('people').where('cohorts','array-contains',C).onSnapshot(q=>{PEOPLE=q.docs.map(d=>({id:d.id,...d.data()}));loadPC();render();setTimeout(intAuto,200);if(OWNER)calSoon()},err));if(OWNER)intSub();
     if(OWNER)subs.push(db.collection('dupreq').onSnapshot(q=>{DUPR=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.C===C);render()},()=>{}));
-    subs.push(db.collection(`cfg/${C}/adm`).onSnapshot(q=>{ADM={};q.docs.forEach(d=>ADM[d.id]=d.data());render()},()=>{}));
+    subs.push(db.collection(`cfg/${C}/adm`).onSnapshot(q=>{ADM={};q.docs.forEach(d=>ADM[d.id]=d.data());render();if(OWNER)calSoon()},()=>{}));
     subs.push(db.collection(`obs/${C}/rep`).onSnapshot(q=>{OREP={};q.docs.forEach(d=>OREP[d.id]=d.data());render()},err));
     subs.push(db.collection(`obs/${C}/r`).onSnapshot(q=>{OBS={};q.docs.forEach(d=>{const v=d.data(),l=OBSP[d.id];OBS[d.id]=l&&(l.at||0)>(v.at||0)?l:v});Object.keys(OBSP).forEach(u=>{if(!OBS[u])OBS[u]=OBSP[u]});render()},err));
   }
@@ -2163,13 +2163,38 @@ const MODEN={in:'حضوري',online:'عن بُعد',mixed:'مختلطة (غير 
 const cMode=()=>{const m=CFG&&CFG.mode||'in';return m==='mixed'?'in':m};
 const urlOk=u=>/^https:\/\//.test(u||'')?u:'';
 function modeLine(){const m=cMode();return m==='online'?'عن بُعد'+(urlOk(CFG.meet)?' · رابط الاجتماع: '+CFG.meet:' · يصلكم رابط الاجتماع من فريق البرنامج'):'حضوري'+(CFG.venue?' · المكان: '+CFG.venue:'')}
+/* ===== موعد الورشة في تقويم Google للجميع =====
+   حدث واحد لكل دفعة في تقويم من أنشأه (مدير البرنامج أو المشرف العام)، يُدعى إليه المشاركون المقبولون
+   والفريق والإدارة، ويُحدَّث تلقائياً كلما قُبل مشارك أو تغيّر الفريق أو الموعد. لا يرى المدعوون بعضهم. */
+let CALBUSY=false,CALERR='',MGRL=null;
+async function mgrEmails(){if(MGRL)return MGRL;let L=[...((window.CARAVAN&&window.CARAVAN.owners)||[])];try{(await db.collection('mgrs').get()).docs.forEach(d=>L.push(d.id))}catch(e){}try{const g=await db.doc('obs/_mgr').get();if(g.exists)L.push(...((g.data()||{}).emails||[]))}catch(e){}MGRL=[...new Set(L.map(x=>String(x).trim().toLowerCase()).filter(emOk))];return MGRL}
+function calTeam(){const t=TEAM||{},L=[];const add=o=>{if(o&&emOk(o.email))L.push(o.email.trim().toLowerCase())};add(t.coord);add(t.fac);(t.coordx||[]).forEach(add);(t.facx||[]).forEach(add);(t.list||[]).forEach(add);return L}
+function calPpl(){const ap=(CFG.admit||'open')==='approval';return PEOPLE.filter(p=>(!ap||ADM[p.id])&&emOk(p.email)).map(p=>p.email.trim().toLowerCase())}
+function calEvent(all){const sc=CFG.sched||{},nm=CFG.name||route.C,on=cMode()==='online';
+  return {summary:`قافلة الربع الخالي · يوم الورشة · ${nm}`,start:`${sc.d}T${sc.f||'09:00'}:00`,end:`${sc.d}T${sc.t||'15:00'}:00`,timeZone:'Asia/Riyadh',
+    location:on?(urlOk(CFG.meet)||'عن بُعد'):(CFG.venue||''),
+    description:[`«قافلة الربع الخالي» نشاط المحاكاة الافتراضي للقيادات.`,`الطريقة: ${modeLine()}`,'',`المشاركون: ادخلوا المنصة يوم الورشة من رابطكم الشخصي الذي وصلكم في بريد الدعوة، ومن الجهاز والمتصفح نفسيهما.`,`فريق البرنامج: ${(window.CARAVAN&&window.CARAVAN.url)||'https://caravan-rub.web.app/app/'}#team`,'',`رمز الدفعة: ${route.C}`].join('\n'),attendees:all}}
+async function calSync(manual){const C=route.C,sc=CFG&&CFG.sched||{};if(CALBUSY||!OWNER||!MCP||!C||!sc.d)return;const cal=CFG.cal||{};
+  if(cal.id&&cal.by&&cal.by!==MYEMAIL){if(manual)toast('موعد هذه الدفعة في تقويم '+cal.by+'، ويُحدَّث من حسابه');return}
+  const all=[...new Set([...calPpl(),...calTeam(),...(await mgrEmails())])];const ev=calEvent(all);const sig=hex(await sha(JSON.stringify([ev.start,ev.end,ev.location,ev.summary,all.sort()]))).slice(0,24);
+  if(!manual&&(!cal.id||cal.sig===sig))return;
+  CALBUSY=true;CALERR='';if(manual)render();
+  try{const r=await MCP.callTool('Calendar','upsert_event',{...ev,id:cal.id||'',silent:!manual});const p=r.payload||{};
+    await db.doc('cfg/'+C).update({cal:{id:p.id,by:MYEMAIL,sig,n:all.length,t:Date.now(),link:p.htmlLink||''}});if(manual){logA('أضاف موعد الورشة إلى تقويم Google');toast(`أُضيف الموعد إلى تقويم ${all.length} شخصاً`)}}
+  catch(e){if(manual||e.code!=='needs_reauth')CALERR=(e&&e.message)||'تعذّرت المزامنة'}finally{CALBUSY=false;render()}}
+let CALT=null;function calSoon(){clearTimeout(CALT);CALT=setTimeout(()=>calSync(false).catch(()=>{}),2500)}
+function calBox(){if(!OWNER)return '';const sc=CFG.sched||{},cal=CFG.cal||{};
+  const st=!sc.d?'احفظ تاريخ الورشة أولاً.':cal.id?`في التقويم: ${cal.n||0} مدعواً · آخر تحديث ${new Date(cal.t).toLocaleString('ar-SA-u-nu-latn',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})}${cal.by&&cal.by!==MYEMAIL?' · يديره '+esc(cal.by):''}`:'لم يُضف إلى التقويم بعد.';
+  return `<div class="pp" style="margin-top:12px"><b>تقويم Google</b><p class="small mute" style="margin:4px 0">يُضاف موعد الورشة إلى تقويم المشاركين المقبولين والفريق والمشرف العام ومدراء البرنامج، وتصلهم دعوة التقويم على بريدهم. لا يرى المدعوون بعضهم. وبعد الإضافة الأولى يُحدَّث تلقائياً كلما قُبل مشارك أو تغيّر الفريق أو الموعد.</p>
+   <p class="small" style="margin:4px 0">${st}</p>${CALERR?`<p class="small" style="color:var(--bad);margin:4px 0">${esc(CALERR)}</p>`:''}
+   ${sc.d?`<button type="button" class="btn sm ${cal.id?'':'teal'}" data-a="calSync" ${CALBUSY?'disabled':''}>${CALBUSY?'جارٍ…':cal.id?'تحديث التقويم الآن':'أضف الموعد إلى تقويم الجميع'}</button>`:''}</div>`}
 function schedBox(){const sc=CFG.sched||{},m=CFG.mode||'in',n=CFG.tables||0;
   return `<div class="card" style="margin-top:14px"><h2>1. موعد الورشة وطريقة التقديم</h2><p class="small mute">يُستخدم الموعد لاكتشاف تعارض الميسّر أو الملاحظ مع دفعة أخرى في الوقت نفسه. المساء والصباح لا يتعارضان.</p>
   <form id="schF"><div class="g3"><div><label for="scD">تاريخ الورشة</label><input id="scD" data-keep="1" type="date" value="${esc(sc.d||'')}"></div><div><label for="scF">من</label><input id="scF" data-keep="1" type="time" value="${esc(sc.f||'09:00')}"></div><div><label for="scT">إلى</label><input id="scT" data-keep="1" type="time" value="${esc(sc.t||'15:00')}"></div></div>
   <label style="margin-top:10px">طريقة التقديم</label><div class="seg">${['in','online'].map(k=>`<button type="button" class="${m===k?'on':''}" data-a="setMode" data-v="${k}">${MODEN[k]}</button>`).join('')}</div><p class="small mute" style="margin:6px 0 0">تُنفَّذ الدفعة كاملةً بطريقة واحدة: كلها حضورياً في القاعة، أو كلها عن بُعد. اللقاء القبلي ولقاء المتابعة عن بُعد في الطريقتين.</p>${m==='mixed'?'<p class="small" style="color:var(--acc);margin:6px 0 0">هذه الدفعة محفوظة بطريقة «مختلطة» التي لم تعد معتمدة. اختر حضوري أو عن بُعد.</p>':''}
   ${m==='online'?`<label for="scM" style="margin-top:10px">رابط الاجتماع الرئيسي (Zoom أو Microsoft Teams)</label><input id="scM" data-keep="1" dir="ltr" placeholder="https://zoom.us/j/..." value="${esc(CFG.meet||'')}">`:`<label for="scV" style="margin-top:10px">مكان الورشة (القاعة والعنوان)</label><input id="scV" data-keep="1" maxlength="160" placeholder="مثال: قاعة التدريب 2، المبنى 24، الظهران" value="${esc(CFG.venue||'')}">`}
   ${m==='online'?`<details style="margin-top:10px"><summary class="small">روابط غرف مستقلة للمجموعات (اختياري)</summary><p class="small mute">في Zoom وTeams تكون الغرف الفرعية داخل الاجتماع الرئيسي ويوزّع المنسق المشاركين عليها، فاترك هذه الخانات فارغة. استخدمها فقط إن كان لكل مجموعة اجتماع مستقل.</p><div class="scroll"><table class="t"><thead><tr><th>المجموعة</th><th>رابط الغرفة</th></tr></thead><tbody>${Array.from({length:n},(_,i)=>{const T=i+1,gm=grpMode(T);return `<tr><td><b>${T}</b></td><td><input id="rm${T}" data-keep="1" dir="ltr" placeholder="https://zoom.us/j/..." value="${esc(((CFG.room||{})[T])||'')}" ${gm==='in'&&m==='mixed'?'':''}></td></tr>`}).join('')}</tbody></table></div><p class="small mute">يظهر رابط غرفة المجموعة لأعضائها في صفحة رحلتهم وشاشة الجولة.</p></details>`:''}
-  <button class="btn teal" style="margin-top:10px">حفظ الموعد وطريقة التقديم</button></form></div>`}
+  <button class="btn teal" style="margin-top:10px">حفظ الموعد وطريقة التقديم</button></form>${calBox()}</div>`}
 const INVF=[['when','الموعد'],['how','طريقة التقديم'],['link','رابط الحساب أو التسجيل'],['code','رمز الدفعة'],['room','رابط غرفة المجموعة'],['access','تنبيه صلاحية الدخول للفريق'],['admit','تنبيه القبول بعد الموافقة']];
 const emOk=x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x||'');
 const invExtra=()=>[...new Set(((KEEP.invP||'').match(/[^\s@,;:<>()"'«»]+@[^\s@,;:<>()"'«»]+\.[A-Za-z]{2,}/g)||[]).map(x=>x.trim().toLowerCase()).filter(emOk))];
@@ -2904,6 +2929,7 @@ async function onClick(e,b,a,d){
   if(a==='dupOk'||a==='dupNo'){const x=DUPR.find(z=>z.id===d.u);if(!x)return;const C=route.C;try{if(a==='dupOk'){const ks=await seenKeys(x.email,x.phone);for(const k of ['u_'+x.u,...ks])await db.doc(`rejoin/${C}_${k}`).set({by:MYEMAIL,t:Date.now()});await db.doc(`dupreq/${x.id}`).update({ok:true,by:MYEMAIL});logA('سمح بإعادة مشاركة '+(x.name||''));toast('سُمح له. سيُكمل تسجيله حين يحاول مرة أخرى')}else{await db.doc(`dupreq/${x.id}`).delete();toast('بقي الاعتذار')}}catch(e){toast('تعذّر الحفظ')}return}
   if(a==='sndTg'){SND.on=!SND.on;try{localStorage.setItem('sndOff',SND.on?'0':'1')}catch(x){}sndUnlock();if(SND.on)setTimeout(chime,50);return render()}
   if(a==='rtoX'){rtoClose();return}
+  if(a==='calSync'){return calSync(true)}
   if(a==='asgMode'){if(d.f==='flow'&&!OWNER)return;try{await db.doc('cfg/'+route.C).update({[d.f]:d.v})}catch(x){toast('تعذّر الحفظ')}return}
   if(a==='autoAsg')return autoAssign();
   if(a==='asQuit'){AS=null;return render()}
@@ -3056,7 +3082,7 @@ document.addEventListener('submit',async e=>{
   if(f.id==='openC'){const v=($('oCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');const sv=e.submitter&&e.submitter.value;const k=sv==='obs'?'#o-':sv==='fac'?'#f-':sv==='coord'?'#k-':'#a-';if(v.length===5)go(k+v);else toast('أدخل رمزاً من 5 أحرف');return}
   if(f.id==='profF')return saveProfile();
   if(f.id==='schF'){const v=id=>(($(id)||{}).value||'').trim();const sc={d:v('scD'),f:v('scF')||'09:00',t:v('scT')||'15:00'};if(sc.d&&mins(sc.f)>=mins(sc.t)){toast('وقت النهاية يجب أن يكون بعد البداية');return}const gm={},room={};const meet=v('scM'),venue=v('scV');if(meet&&!/^https:\/\//.test(meet)){toast('رابط الاجتماع يجب أن يبدأ بـ https://');return}for(let T=1;T<=(CFG.tables||0);T++){if($('gm'+T))gm[T]=$('gm'+T).value;const r=v('rm'+T);if(r&&!/^https:\/\//.test(r)){toast('رابط الغرفة '+T+' يجب أن يبدأ بـ https://');return}if(r)room[T]=r}
-    try{await db.doc('cfg/'+route.C).update({sched:sc,gm,room,...(cMode()==='online'?{meet}:{venue})});logA('حدّث موعد الورشة وطريقة التقديم');toast('حُفظ');const cf=await findConflicts(TEAM||{},sc);if(cf.length){CONF={cf,next:{per:(TEAM&&TEAM.per)||0,list:(TEAM&&TEAM.list)||[],fac:(TEAM&&TEAM.fac)||null}};render()}}catch(x){toast('تعذّر الحفظ')}return}
+    try{await db.doc('cfg/'+route.C).update({sched:sc,gm,room,...(cMode()==='online'?{meet}:{venue})});logA('حدّث موعد الورشة وطريقة التقديم');toast('حُفظ');if((CFG.cal||{}).id)setTimeout(()=>calSync(false),1200);const cf=await findConflicts(TEAM||{},sc);if(cf.length){CONF={cf,next:{per:(TEAM&&TEAM.per)||0,list:(TEAM&&TEAM.list)||[],fac:(TEAM&&TEAM.fac)||null}};render()}}catch(x){toast('تعذّر الحفظ')}return}
   if(f.id==='nmF'){try{localStorage.setItem('teamName',($('tmName').value||'').trim().slice(0,60))}catch(x){}toast('حُفظ اسمك');return render()}
   if(f.id==='moveF'){const [u,fT,fR]=($('mvWho').value||'').split('|');const T=+$('mvTo').value;if(!u||!T)return;if(+fT===T){toast('المشارك في هذه المجموعة أصلاً');return}return moveP(u,T,+fT,fR)}
   if(f.id==='dayF'){const a=Math.max(3,Math.min(30,+$('durA').value||10)),b=Math.max(3,Math.min(30,+$('durB').value||8));try{await db.doc('cfg/'+route.C).update({dur:{a,b}});toast('حُفظت مدة الجولات')}catch(x){toast('تعذّر الحفظ')}return}
