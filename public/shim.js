@@ -237,6 +237,8 @@ const gProvider = (scopes, hint) => { const p = new firebase.auth.GoogleAuthProv
   }
   authReady.then(() => setTimeout(flushQueue, 800));
   async function gmailSend(m) {
+    // إرسال في الخلفية (التذكيرات الآلية): لا يطلب إذناً ولا ينقل الصفحة، ويُرسل فقط إن كان الإذن قائماً
+    if (m && m.bg && !(GTOKEN && Date.now() < GTOKEN_EXP)) throw { code: 'needs_reauth', message: 'لا إذن قائم للإرسال في الخلفية' };
     if (MOBILE && !(GTOKEN && Date.now() < GTOKEN_EXP)) { queueMail(m); return { payload: { queued: true } }; }
     return gmailSendNow(m);
   }
