@@ -789,7 +789,7 @@ function consOf(ans){let ok=0,all=0;CONS.forEach((c,ci)=>{const a=(ans||{})['c'+
 
 /* ================= الحالة ================= */
 let MYEMAIL='',MYCOH=null,MYNAME='',OWNER=false,MCP=null,db=null,U=null,SM=null,DL=null,uid=null,admin=false,connected=false;
-let route={k:'home'},subs=[];
+let route=(()=>{try{return parse()}catch(e){return {k:'home'}}})(),subs=[];
 let CFG=null,ME=null,MYC=null,REP=null,meLoaded=false;const KEEP={};const openSet=new Set();
 // اللعبة
 let G=null,seats={},moves={},chat=[],props={},EV=[],me=null,lo={},alloc={},draft='',draftMove=null,draftWater=false,loadedT=false;
