@@ -63,6 +63,14 @@ service cloud.firestore {
       allow list, delete: if isOwner();
       allow create, update: if isOwner() || (signed() && id.matches('^[A-Z0-9]{5}_' + uid() + '$') && request.resource.data.u == uid());
     }
+    // تقييم الزملاء: يكتب المشارك تقييمه لزملائه في مجموعته، ولا يقرؤه غيره إلا فريق الدفعة
+    match /peer/{id} {
+      allow get: if signed() && id.matches('^[A-Z0-9]{5}_[0-9]+_' + uid() + '$');
+      allow read: if teamFor(resource.data.C);
+      allow create, update: if signed() && request.resource.data.u == uid()
+        && id == request.resource.data.C + '_' + string(request.resource.data.T) + '_' + uid()
+        && inCohort(request.resource.data.C);
+    }
     match /rejoin/{id} {
       allow get: if signed();
       allow list, write: if isOwner();

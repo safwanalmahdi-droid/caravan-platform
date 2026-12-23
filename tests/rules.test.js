@@ -192,6 +192,19 @@ test('منع المشاركة المتكررة: البصمات وطلبات ال
   await assertSucceeds(getDoc(doc(p2, `rejoin/${C}_u_p2`)));
 });
 
+test('تقييم الزملاء: يكتبه المشارك لنفسه، ولا يقرؤه زملاؤه، ويقرؤه فريق الدفعة', async () => {
+  const p1 = as.p1(), p2 = as.p2(), f = as.fac(), s = as.stranger();
+  await assertSucceeds(setDoc(doc(p1, `peer/${C}_1_p1`), { C, T: 1, u: 'p1', r: { doc: { c1: 3 } } }));
+  await assertFails(setDoc(doc(p1, `peer/${C}_1_p2`), { C, T: 1, u: 'p2' }));
+  await assertFails(setDoc(doc(p2, `peer/${C}_1_p2`), { C, T: 1, u: 'p2' }));
+  await assertSucceeds(getDoc(doc(p1, `peer/${C}_1_p1`)));
+  await assertFails(getDoc(doc(p2, `peer/${C}_1_p1`)));
+  await assertSucceeds(getDoc(doc(f, `peer/${C}_1_p1`)));
+  await assertSucceeds(getDocs(query(collection(f, 'peer'), where('C', '==', C))));
+  await assertFails(getDocs(query(collection(s, 'peer'), where('C', '==', C))));
+  await assertFails(getDocs(collection(p1, 'peer')));
+});
+
 test('الزائر: يطّلع على الدفعات والإعدادات والأرقام المجمّعة، ولا يقرأ الأشخاص ولا يكتب', async () => {
   await env.withSecurityRulesDisabled(async ctx => {
     const db = ctx.firestore();

@@ -188,7 +188,8 @@ html.fz1 body{zoom:1.12}html.fz2 body{zoom:1.25}
 .trail .step{background:transparent;border:none;padding:8px 6px}
 .trail .step .n{width:44px;height:44px;background:#c1bba8;color:#fff;position:relative;z-index:1;box-shadow:0 0 0 4px var(--card)}
 .trail .step .n svg{width:22px;height:22px}
-.trail .step.done .n{background:var(--ok)}.trail .sn{font:800 17px 'IBM Plex Sans Arabic',sans-serif}.pjv{position:fixed;inset:0;z-index:1200;background:rgba(20,14,8,.66);display:grid;place-items:center;padding:16px}.pjvb{background:var(--card);border-radius:16px;padding:14px;width:min(920px,100%);max-height:94vh;overflow:auto}.vwrap{position:relative;aspect-ratio:16/9;margin-top:10px;background:#000;border-radius:10px;overflow:hidden}.vwrap iframe,.vwrap>div{position:absolute;inset:0;width:100%;height:100%;border:0}
+.trail .step.done .n{background:var(--ok)}.trail .sn{font:800 17px 'IBM Plex Sans Arabic',sans-serif}.pqm{display:grid;gap:8px}.pqr{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px}.pqn{display:flex;gap:8px;align-items:center}.pqn small{display:block;color:var(--mute)}.pqo{display:flex;flex-wrap:wrap;gap:6px}.pq{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:8px 12px;min-height:40px;font:600 14px 'IBM Plex Sans Arabic',sans-serif;cursor:pointer}.pq.on{background:var(--teal);border-color:var(--teal);color:#fff}.pqq{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:12px}.pqq b{display:block;margin-bottom:6px}@media(max-width:600px){.pqr{grid-template-columns:minmax(0,1fr)}}
+.pjv{position:fixed;inset:0;z-index:1200;background:rgba(20,14,8,.66);display:grid;place-items:center;padding:16px}.pjvb{background:var(--card);border-radius:16px;padding:14px;width:min(920px,100%);max-height:94vh;overflow:auto}.vwrap{position:relative;aspect-ratio:16/9;margin-top:10px;background:#000;border-radius:10px;overflow:hidden}.vwrap iframe,.vwrap>div{position:absolute;inset:0;width:100%;height:100%;border:0}
 .pjph{display:flex;align-items:center;gap:10px;margin:16px 0 4px;padding:9px 12px;border-radius:12px;font-size:16px;border:1px solid var(--line);background:light-dark(#faf6ee,#221a12);position:relative;z-index:1}.pjph .rpi{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;flex:none;background:var(--line);color:var(--mute)}.pjph .rps{font-size:13px;font-weight:600;color:var(--mute)}.pjph.done{border:2px solid #2f8a4c;background:light-dark(#e6f4ea,#14301f)}.pjph.done .rpi{background:#2f8a4c;color:#fff}.pjph.done .rps{color:#2f8a4c}.pjph.now{border:2px solid var(--acc)}.pjph.now .rpi{background:var(--acc);color:#fff}.trail .step.now .n{background:var(--acc);box-shadow:0 0 0 4px var(--card),0 0 0 9px rgba(184,54,30,.25)}
 .trail .step{grid-template-columns:48px minmax(0,1fr) auto}
 .wz{display:flex;gap:6px;margin:4px 0 4px}.wz span{flex:1;height:8px;border-radius:4px;background:var(--soft)}.wz span.d{background:var(--ok)}.wz span.c{background:var(--acc)}
@@ -1873,9 +1874,35 @@ function chatBox(){
    <form class="row" id="chatF"><input id="chatIn" style="flex:1" placeholder="اكتب رسالة للفريق" maxlength="400" value="${esc(draft)}" aria-label="رسالة"><button class="btn teal">إرسال</button></form></div>`;
 }
 function logBox(){return `<div class="card log"><h2>سجل الرحلة</h2>${G.log.length?G.log.map(l=>`<h3>الجولة ${l.r} · ${WN[l.w]}</h3>${l.lines.map(s=>`<p>${esc(s)}</p>`).join('')}`).join(''):'<p class="small mute">ستظهر هنا نتائج كل جولة.</p>'}</div>`}
+/* ===== تقييم الزملاء: بعد انتهاء الرحلة وقبل «مواقف تحت المجهر» ===== */
+const PEERQ=[['شارك الفريق معلومة لديه في وقت أفادنا','شاركتُ الفريق معلومة لديّ في وقت أفادنا','من الزميل الذي شارك معلومات أفادت الفريق أكثر من غيره؟'],['جعلني أشعر بالارتياح لأقول رأيي أو أخالف','جعلتُ زملائي يشعرون بالارتياح ليقولوا رأيهم أو يخالفوا','من الزميل الذي جعل النقاش آمناً للجميع؟'],['ساعد الفريق على الوصول إلى قرار حين كانت المعلومات ناقصة','ساعدتُ الفريق على الوصول إلى قرار حين كانت المعلومات ناقصة','من الزميل الذي ساعد الفريق على الحسم وسط الغموض؟'],['بحث عن حل يخدم هدف الفريق وأهداف أعضائه معاً','بحثتُ عن حل يخدم هدف الفريق وأهداف أعضائه معاً','من الزميل الذي جمع بين هدف الفريق وأهداف أعضائه؟']];
+const PEERS=[[1,'نادراً'],[2,'أحياناً'],[3,'كثيراً'],[4,'باستمرار'],[0,'لم ألاحظ ذلك']];
+let PEER=null,PEERK='';
+const peerId=()=>`${route.C}_${route.T}_${uid}`;
+function peerMates(){return Object.entries(seats||{}).filter(([k,x])=>x&&x.uid&&x.uid!==uid&&!x.bot).map(([k,x])=>{const r=k.replace(/_2$/,'');return {u:x.uid,k,r,n:x.name||'',l:(RM[r]?RM[r].n+' ('+RM[r].i+')':'')+(k.endsWith('_2')?' 2':'')}})}
+function peerLoad(){const k=peerId();if(PEERK===k||!db||local.on)return;PEERK=k;let dr=null;try{dr=JSON.parse(localStorage.getItem('peerD_'+k)||'null')}catch(e){}
+  PEER={st:0,r:{},nom:{},add:{},tip:{},self:{},...(dr||{}),done:false,busy:true};db.doc('peer/'+k).get().then(d=>{PEER.busy=false;if(d.exists){PEER.done=true;PEER.t=d.data().t}render()}).catch(()=>{PEER.busy=false;render()})}
+function peerSave(){try{const x={...PEER};delete x.busy;delete x.done;localStorage.setItem('peerD_'+PEERK,JSON.stringify(x))}catch(e){}}
+function peerBox(){if(local.on||!route.C||!G||!G.over||!me)return '';peerLoad();if(!PEER||PEER.busy)return '';const M=peerMates();if(!M.length)return '';
+  if(PEER.done)return G.rev?'':`<div class="card" style="margin-bottom:12px;border:2px solid var(--ok)"><b>شكراً لك، حُفظ تقييمك لزملائك</b><p class="small mute" style="margin:4px 0 0">ينتظر الميسّر بقية المجموعات ليعرض «مواقف تحت المجهر».</p></div>`;
+  const st=PEER.st,N=PEERQ.length;const steps=[...PEERQ.map((q,i)=>'زملائي · '+(i+1)),'ترشيحات','كلمة لزملائي','تقييمي لنفسي'];
+  const opt=(on,a,extra,l)=>`<button type="button" class="pq ${on?'on':''}" data-a="${a}" ${extra}>${l}</button>`;let body='';
+  if(st<N){const c=CORE[st];body=`<p class="small" style="margin:0;color:var(--teal);font-weight:700">${esc((CM[c]||{}).n||'')}</p><h3 style="margin:4px 0 10px">${PEERQ[st][0]}</h3><p class="small mute" style="margin:0 0 8px">كم مرة لاحظت ذلك عند كل زميل في رحلتكم؟</p>
+    <div class="pqm">${M.map(m=>{const v=((PEER.r[m.u]||{})[c]);return `<div class="pqr"><div class="pqn"><span class="dot em">${roleArt(m.r,30)}</span><span><b>${esc(m.l)}</b><small>${esc(m.n)}</small></span></div><div class="pqo">${PEERS.map(([k,l])=>opt(v===k,'pqSet',`data-u="${esc(m.u)}" data-c="${c}" data-v="${k}"`,l)).join('')}</div></div>`}).join('')}</div>`}
+  else if(st===N){body=`<h3 style="margin:0 0 4px">ترشيحات (اختياري)</h3><p class="small mute" style="margin:0 0 8px">اختر زميلاً واحداً لكل سؤال، أو «لا أحد بعينه».</p>${CORE.map((c,i)=>`<div class="pqq"><b>${PEERQ[i][2]}</b><div class="pqo">${M.map(m=>opt(PEER.nom[c]===m.u,'pqNom',`data-c="${c}" data-u="${esc(m.u)}"`,esc(m.l))).join('')}${opt(PEER.nom[c]==='-','pqNom',`data-c="${c}" data-u="-"`,'لا أحد بعينه')}</div></div>`).join('')}`}
+  else if(st===N+1){body=`<h3 style="margin:0 0 4px">كلمة لزملائي (اختياري)</h3><p class="small mute" style="margin:0 0 8px">تصل لزميلك دون اسمك، ضمن تقريره.</p>${M.map(m=>`<div class="pqq"><b>${esc(m.l)} · ${esc(m.n)}</b><label for="pa_${esc(m.u)}" class="small">شيء واحد أضافه للفريق</label><input id="pa_${esc(m.u)}" data-keep="1" maxlength="200" value="${esc(KEEP['pa_'+m.u]??PEER.add[m.u]??'')}"><label for="pt_${esc(m.u)}" class="small">نصيحة واحدة تفيده في المرة القادمة</label><input id="pt_${esc(m.u)}" data-keep="1" maxlength="200" value="${esc(KEEP['pt_'+m.u]??PEER.tip[m.u]??'')}"></div>`).join('')}`}
+  else{body=`<h3 style="margin:0 0 4px">تقييمي لنفسي</h3><p class="small mute" style="margin:0 0 8px">العبارات نفسها عنك. تُقارن في تقريرك بما رآه زملاؤك.</p>${CORE.map((c,i)=>`<div class="pqq"><b>${PEERQ[i][1]}</b><div class="pqo">${PEERS.slice(0,4).map(([k,l])=>opt(PEER.self[c]===k,'pqSelf',`data-c="${c}" data-v="${k}"`,l)).join('')}</div></div>`).join('')}`}
+  const last=st===N+2;
+  return `<div class="card peer" style="margin-bottom:12px;border:2px solid var(--teal)"><div class="row" style="justify-content:space-between"><h2 style="margin:0;border:0;padding:0">تقييم زملائي في الرحلة</h2><span class="small mute">${st+1} من ${steps.length} · نحو 3 دقائق</span></div><p class="small mute" style="margin:6px 0 10px">قبل أن يعرض الميسّر «مواقف تحت المجهر»: قيّم ما لاحظته من زملائك أثناء الرحلة. لا يرى أحد تقييمك باسمك، ويصل لكل زميل متوسط تقييمات المجموعة فقط.</p><div class="sbar" style="margin-bottom:12px"><i style="width:${Math.round(st/(steps.length-1)*100)}%"></i></div>${body}
+   <div class="row" style="margin-top:12px;justify-content:space-between">${st>0?'<button class="btn" data-a="pqPrev">السابق</button>':'<span></span>'}${last?'<button class="btn pri" data-a="pqSend">أرسل التقييم</button>':'<button class="btn pri" data-a="pqNext">التالي</button>'}</div></div>`}
+async function peerSend(){const M=peerMates();const keep=()=>M.forEach(m=>{const a=$('pa_'+m.u),t=$('pt_'+m.u);if(a)PEER.add[m.u]=a.value.trim().slice(0,200);if(t)PEER.tip[m.u]=t.value.trim().slice(0,200)});keep();
+  if(CORE.some(c=>!PEER.self[c]))return toast('أكمل تقييمك لنفسك في العبارات الأربع');
+  const r={};M.forEach(m=>{r[m.u]={k:m.k,s:CORE.map(c=>(PEER.r[m.u]||{})[c]??0)}});
+  try{await db.doc('peer/'+peerId()).set({C:route.C,T:+route.T,u:uid,k:me,gen:G.gen||'',r,nom:CORE.map(c=>PEER.nom[c]||''),add:PEER.add,tip:PEER.tip,self:CORE.map(c=>PEER.self[c]),t:Date.now()});PEER.done=true;try{localStorage.removeItem('peerD_'+PEERK)}catch(e){}toast('شكراً لك، حُفظ تقييمك');logE&&logE('peer',{n:M.length})}catch(e){toast('تعذّر الحفظ، أعد المحاولة')}render()}
 function endBox(){
+  const pb=peerBox();if(pb&&!(PEER&&PEER.done)&&!G.rev)return pb;
   const pl=!local.on&&G.rev&&route.C&&OPN(true).post&&!(MYC&&MYC.post)?`<div class="card tcard" style="margin-bottom:12px"><div><small>الخطوة التالية</small><b>التقييم الذاتي البعدي</b><span class="small mute">نحو 10 دقائق، ثم خطتك لثلاثين يوماً.</span></div><button class="btn pri big" data-a="nav" data-h="#c-${route.C}">ابدأ التقييم الذاتي البعدي</button></div>`:'';if(pl&&!OVW&&db&&uid){OVW=1;db.doc(`people/${uid}/c/${route.C}`).update({over:true}).catch(()=>{})}
-  return pl+endBox0()}
+  return (pb||'')+pl+endBox0()}
 function endBox0(){
   if(!local.on&&!G.rev)return `<div class="card" style="border:2px solid var(--warn)"><h2>وصلت رحلتكم إلى نهايتها</h2><p>ينتظر الميسّر انتهاء بقية المجموعات ليعرض «مواقف تحت المجهر» والنتيجة للجميع في لحظة واحدة. استعرضوا معاً ما حدث في رحلتكم إلى ذلك الحين.</p></div>`;
   const {it,total}=scoreOf(G);const g=G;
@@ -2147,7 +2174,7 @@ function repData(){
   const comps=CORE;
   return {role:RM[r].n,team:g?{score:scoreOf(g).total,arrived:scoreOf(g).tops,evacuated:scoreOf(g).outs,arrivedSelf:g.m[r].top,evacuatedSelf:g.m[r].out}:null,
     competencies:comps.map(k=>({code:k,name:CM[k].n,definition:CM[k].d,observerLevel:(o.lv||{})[k]||null,autoSuggestion:A.L?A.L[k]||null:null,autoEvidence:A.E?A.E[k]||'':'',observedBehaviors:(o.chips||[]).filter(z=>z.c===k).map(z=>`${z.s==='+'?'إيجابي':'فرصة'}: ${z.x} (الجولة ${z.r})`),recommendation:CM[k].rec})),
-    observerNotes:(o.notes||[]).map(n=>`الجولة ${n.r}: ${n.x}`),eventDecisions:g?evlFor(g,r):[],
+    observerNotes:(o.notes||[]).map(n=>`الجولة ${n.r}: ${n.x}`),peerFeedback:(()=>{const p=peerAgg(u);return {raters:p.n,peerAverage:p.avg?Object.fromEntries(CORE.map((c,i)=>[c,p.avg[i]])):null,selfRating:p.self?Object.fromEntries(CORE.map((c,i)=>[c,p.self[i]])):null,nominations:Object.fromEntries(CORE.map((c,i)=>[c,p.nom[i]])),praise:p.add,tips:p.tip,scale:'1 نادراً، 2 أحياناً، 3 كثيراً، 4 باستمرار'}})(),eventDecisions:g?evlFor(g,r):[],
     participant:{job:(PEOPLE.find(x=>x.id===u)||{}).title||null,org:(PEOPLE.find(x=>x.id===u)||{}).org||null,experience:(PEOPLE.find(x=>x.id===u)||{}).exp||null},selfAssessmentQuality:{pre:c&&c.pre&&c.pre.meta||null,post:c&&c.post&&c.post.meta||null,note:'cons = نسبة اتساق الإجابات في الأزواج المتشابهة، neu = مرات الحياد، to = الفقرات التي انتهى وقتها'},
     timeInSimulation:presOf(u).tm?fmtT(presOf(u).tm):null,cohortAverageTime:(()=>{const v=Object.values(ON).map(x=>x.tm||0).filter(Boolean);return v.length?fmtT(v.reduce((a,b)=>a+b,0)/v.length):null})(),
     selfAssessmentPre:c&&c.pre?c.pre.sc:null,selfAssessmentPost:c&&c.post?c.post.sc:null,developmentPlan:c&&c.post?c.post.plan:null};
@@ -2163,6 +2190,7 @@ async function draftReport(){
 - المستوى المعتمد لكل جدارة هو observerLevel. إن كان فارغاً فاجعل level قيمة null واكتب في evidence أن المستوى بانتظار اعتماد الملاحظ.
 - التقييم الذاتي (من 12 لكل جدارة) يقيس أولويات نسبية لا مستوى. قارن بين القبلي والبعدي إن وُجدا، وقارنه بملاحظة الملاحظ بحذر.
 - استخدم recommendation لكل جدارة أساساً لتوصيات فرص التطوير، وكيّفها.
+- استخدم peerFeedback (تقييم الزملاء من 4 بمقياس التكرار) مصدراً لكل جدارة مع ملاحظات الملاحظ، وأشر إلى الفرق بين تقييم الزملاء وتقييمه لنفسه إن كان واضحاً. لا تقتبس نصائح الزملاء حرفياً.
 - إن وُجدت eventDecisions فاذكر في overview أو evidence جملة عن تفاهمه في قرارات الأحداث: هل قرّر بعد اتفاق، وهل التزم بما اتُّفق عليه، وما الذي ترتّب. وصِفها سلوكاً لا حكماً.
 أعد JSON فقط بهذا الشكل:
 {"overview":"ثلاث جمل","comps":[{"code":"ج1","level":3,"evidence":"جملتان"}],"strengths":["...","..."],"opps":[{"text":"...","rec":"..."},{"text":"...","rec":"..."}],"selfView":"جملتان عن التقييم الذاتي","planComment":"جملة أو جملتان عن خطة التطوير"}
@@ -2182,16 +2210,17 @@ function repEditor(){
   const AI=RD&&RD.ai;const ta=(id,v,rows=3,av)=>{const has=AI&&av!=null;const cur=(id in KEEP)?KEEP[id]:v;const ed=has&&String(cur||'').trim()!==String(av||'').trim();return `<textarea id="${id}" data-keep="1" rows="${rows}" ${has?`data-ai="${esc(av)}" class="${ed?'ed':'aiv'}"`:''}>${esc(v)}</textarea>`};
   return head('التقرير الفردي',`${esc(name||'')} · ${RM[r].n}${st==='approved'?' · معتمد':''}`,`<button class="btn" data-a="closeRep">رجوع للوحة</button>`)+
   (!openRep.p?'<p class="mute">جارٍ تحميل البيانات…</p>':
+  ((()=>{peerSub();const p=peerAgg(openRep.u);p.hide=PFH[openRep.u]||{};return p.n||p.self?`<div class="card" style="margin-bottom:10px">${peerHTML(p,true)}</div>`:''})())+
+  ((()=>{const t=OT[openRep.T];const L=t&&t.G?evlFor(t.G,r):[];return L.length?`<div class="card" style="margin-bottom:10px"><b>قرارات الأحداث (قراءة آلية تدخل في المسودة)</b><ul class="small" style="margin:6px 0 0">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''})())+(
   !RD?`<div class="card"><p>تُكتب المسودة من المؤشرات الآلية وتقييمك وملاحظاتك والتقييم الذاتي القبلي والبعدي وخطة التطوير. ثم تراجعها وتعتمدها.</p>${CORE.some(k=>!((OBS[u]||{}).lv||{})[k])?'<p class="small" style="color:var(--warn)">لم تحدد مستوى كل الجدارات الأساسية بعد. المستويات الفارغة ستظهر بانتظار اعتمادك.</p>':''}<div class="row"><button class="btn pri" data-a="draft">${SM?'اكتب المسودة بالذكاء الاصطناعي':'ابدأ الكتابة يدوياً'}</button>${SM?'<button class="btn" data-a="manual">كتابة يدوية</button>':''}</div></div>`:
   RD.busy?'<div class="card"><p>جارٍ كتابة المسودة…</p></div>':
-  ((()=>{const t=OT[openRep.T];const L=t&&t.G?evlFor(t.G,r):[];return L.length?`<div class="card" style="margin-bottom:10px"><b>قرارات الأحداث (قراءة آلية تدخل في المسودة)</b><ul class="small" style="margin:6px 0 0">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''})())+
   `<form class="card" id="repF">${AI?'<div class="dlg"><span><i class="aiv"></i>من مسودة الذكاء الاصطناعي</span><span><i class="ed"></i>عدّله الملاحظ</span></div>':''}<label for="r_ov">نظرة عامة</label>${ta('r_ov',RD.overview,3,AI&&AI.overview)}
    ${RD.comps.map((c,i)=>`<label for="r_c${i}">${c.code} ${CM[c.code].n} · المستوى: ${c.level||'غير محدد'}</label>${ta('r_c'+i,c.evidence,3,AI&&AI.comps[i]&&AI.comps[i].evidence)}`).join('')}
    ${RD.strengths.map((s,i)=>`<label for="r_s${i}">نقطة القوة ${i+1}</label>${ta('r_s'+i,s,2,AI&&AI.strengths[i])}`).join('')}
    ${RD.opps.map((o,i)=>`<label for="r_o${i}">فرصة التطوير ${i+1}</label>${ta('r_o'+i,o.text,2,AI&&AI.opps[i]&&AI.opps[i].text)}<label for="r_r${i}">التوصية</label>${ta('r_r'+i,o.rec,2,AI&&AI.opps[i]&&AI.opps[i].rec)}`).join('')}
    <label for="r_sv">التقييم الذاتي قبل وبعد</label>${ta('r_sv',RD.selfView,2,AI&&AI.selfView)}
    <label for="r_pc">تعليق على خطة التطوير</label>${ta('r_pc',RD.planComment,2,AI&&AI.planComment)}
-   <div class="row" style="margin-top:12px"><button class="btn" data-a="saveRep" data-s="draft" type="button">حفظ مسودة</button><button class="btn pri" data-a="saveRep" data-s="approved" type="button">اعتماد التقرير</button>${SM?'<button class="btn" data-a="draft" type="button">إعادة الكتابة الآلية</button>':''}</div></form>`);
+   <div class="row" style="margin-top:12px"><button class="btn" data-a="saveRep" data-s="draft" type="button">حفظ مسودة</button><button class="btn pri" data-a="saveRep" data-s="approved" type="button">اعتماد التقرير</button>${SM?'<button class="btn" data-a="draft" type="button">إعادة الكتابة الآلية</button>':''}</div></form>`));
 }
 function readRepForm(){
   const v=id=>($(id)?.value||'').trim();
@@ -2204,7 +2233,7 @@ async function saveRep(status){
   const rec={d:RD,status,by:uid,at:Date.now(),name:openRep.p.name||''};
   try{
     await db.doc(`obs/${route.C}/rep/${u}`).set(rec);
-    if(status==='approved'){const pd=clone(RD);delete pd.ai;await db.doc(`people/${u}/rep/${route.C}`).set({d:pd,at:Date.now()})}
+    if(status==='approved'){const pd=clone(RD);delete pd.ai;{const p=peerAgg(u);const h=PFH[u]||{};pd.pf={n:p.n,avg:p.avg,self:p.self,nom:p.nom,add:p.add.filter((x,i)=>!h['a'+i]),tip:p.tip.filter((x,i)=>!h['t'+i])}}await db.doc(`people/${u}/rep/${route.C}`).set({d:pd,at:Date.now()})}
     toast(status==='approved'?'اعتُمد التقرير':'حُفظت المسودة');
   }catch(e){toast('تعذّر الحفظ')}
 }
@@ -2218,6 +2247,7 @@ function reportHTML(d,name){
   <h3>نقاط القوة</h3><ul>${(d.strengths||[]).filter(Boolean).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
   <h3>فرص التطوير</h3><ul>${(d.opps||[]).filter(o=>o.text).map(o=>`<li>${esc(o.text)}<br><span class="small"><b>جرّب:</b> ${esc(o.rec)}</span></li>`).join('')}</ul>
   <h3>تقييمك الذاتي</h3><p>${esc(d.selfView)}</p>
+  ${peerHTML(d.pf)}
   ${d.plan?`<h3>خطة التطوير لثلاثين يوماً</h3><ul>${PLANQ.map((q,i)=>d.plan[i]?`<li><b>${q}:</b> ${esc(d.plan[i])}</li>`:'').join('')}</ul>`:''}
   <p>${esc(d.planComment)}</p><p class="small mute">تقرير تطويري خاص بك، أعدّه الملاحظ بالاستعانة بمؤشرات المنصة.</p></div>`;
 }
@@ -2986,10 +3016,22 @@ async function moveP(u,T,fromT,fromR){const C=route.C;logA(`نقل ${pName(u)} �
   const oT=fromT||cur.table,oR=fromR||cur.role;
   if(oT&&oR){const sr=db.doc(`cohorts/${C}/tables/${oT}/seats/${oR}`);const ss=await sr.get();if(ss.exists&&ss.data().uid===u)await sr.delete()}
   const nd={...cur,table:T,aT:T,role:null};await db.doc(`people/${u}/c/${C}`).set(nd);if(PC[u])PC[u]=nd;toast('نُقل المشارك إلى مجموعة '+T)}catch(x){toast('تعذّر النقل')}}
-function ctrlBox(){const n=CFG.tables||0;const o=CFG.open||{};const rows=[];let waiting=0,running=0,toReveal=0;
+let PEERC=null,PEERL=[],PEERSUBC='',PFH={};function peerSub(){if(!db||!route.C||PEERSUBC===route.C||!admin)return;PEERSUBC=route.C;try{db.collection('peer').where('C','==',route.C).onSnapshot(q=>{PEERC={};PEERL=q.docs.map(d=>d.data());PEERL.forEach(x=>{PEERC[x.T]=(PEERC[x.T]||0)+1});render()},()=>{})}catch(e){}}
+/* تجميع تقييم الزملاء لمشارك: متوسطات دون أسماء المقيّمين */
+function peerAgg(u){const L=PEERL.filter(d=>d.r&&d.r[u]&&d.u!==u),me=PEERL.find(d=>d.u===u);const n=L.length;
+  const avg=CORE.map((c,i)=>{const v=L.map(d=>(d.r[u].s||[])[i]).filter(x=>x>0);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:null});
+  const nom=CORE.map((c,i)=>L.filter(d=>(d.nom||[])[i]===u).length);
+  const add=L.map(d=>(d.add||{})[u]).filter(Boolean),tip=L.map(d=>(d.tip||{})[u]).filter(Boolean);
+  return {n,avg:n>=2?avg:null,self:me&&me.self||null,nom,add,tip}}
+function peerHTML(p,edit){if(!p||(!p.n&&!p.self))return '';const w=['','نادراً','أحياناً','كثيراً','باستمرار'];const add=(p.add||[]).filter((x,i)=>!(p.hide||{})['a'+i]),tip=(p.tip||[]).filter((x,i)=>!(p.hide||{})['t'+i]);
+  return `<h3>ما رآه زملاؤك</h3>${p.avg?`<p class="small mute">متوسط تقييم ${p.n} من زملائك في المجموعة، مقارنة بتقييمك لنفسك (من 4).</p><table class="t" style="width:100%"><thead><tr><th>الجدارة</th><th>زملاؤك</th><th>أنت</th></tr></thead><tbody>${CORE.map((c,i)=>`<tr><td>${esc(CM[c]?.n||c)}</td><td><b>${p.avg[i]??'—'}</b>${p.avg[i]?' <span class="small mute">'+w[Math.round(p.avg[i])]+'</span>':''}</td><td>${p.self?p.self[i]:'—'}</td></tr>`).join('')}</tbody></table>`:`<p class="small mute">${p.n?'قيّمك زميل واحد، فلا يُعرض المتوسط حفاظاً على سرية المقيّم.':'لم يقيّمك زملاؤك بعد.'}</p>`}
+   ${(p.nom||[]).some(x=>x)?`<p>${CORE.map((c,i)=>p.nom[i]?`رشّحك ${p.nom[i]===1?'زميل':p.nom[i]+' من زملائك'} في «${esc(CM[c]?.n||c)}»`:'').filter(Boolean).join('، ')}.</p>`:''}
+   ${add.length?`<p><b>ما أضفته للفريق بكلمات زملائك:</b></p><ul>${add.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${tip.length?`<p><b>نصائح زملائك للمرة القادمة:</b></p><ul>${tip.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+   ${edit?`<div class="small mute">لإخفاء كلمة غير لائقة قبل الاعتماد: ${[...(p.add||[]).map((x,i)=>['a'+i,x]),...(p.tip||[]).map((x,i)=>['t'+i,x])].map(([k,x])=>`<button type="button" class="btn sm" data-a="pfHide" data-k="${k}">${(p.hide||{})[k]?'إظهار':'إخفاء'}: ${esc(x.slice(0,30))}</button>`).join(' ')}</div>`:''}`}
+function ctrlBox(){peerSub();const n=CFG.tables||0;const o=CFG.open||{};const rows=[];let waiting=0,running=0,toReveal=0;
   for(let T=1;T<=n;T++){const s=tStat(T);if(!s){rows.push(`<tr><td><b>${T}</b></td><td colspan="5" class="mute">غير مجهّزة</td></tr>`);continue}const g=s.g;const st=g.over?{k:'done'}:rtState(g);
     if(!g.over&&st.k==='wait')waiting++;if(!g.over&&(st.k==='run'||st.k==='over'))running++;if(g.over&&!g.rev)toReveal++;
-    const lbl=g.over?(g.rev?'<span class="tag ok">انتهت · عُرضت المواقف</span>':'<span class="tag warn">انتهت · بانتظار عرض المواقف</span>'):st.k==='wait'?'<span class="tag">بانتظار البدء</span>':st.k==='sched'?`<span class="tag">${st.txt}</span>`:st.k==='run'?`<span class="tag ok">جارية · ${mmss(rLeft(g))}</span>`:'<span class="tag bad">انتهى الوقت</span>';
+    const pn=Object.values(AS2[T]||{}).filter(x=>x&&x.uid&&!x.bot).length,pc=(PEERC||{})[T]||0;const lbl=g.over?(g.rev?'<span class="tag ok">انتهت · عُرضت المواقف</span>':`<span class="tag warn">انتهت · بانتظار عرض المواقف</span><br><span class="small" style="color:${pc>=pn&&pn?'var(--ok)':'var(--warn)'}">تقييم الزملاء: ${pc} من ${pn}</span>`):st.k==='wait'?'<span class="tag">بانتظار البدء</span>':st.k==='sched'?`<span class="tag">${st.txt}</span>`:st.k==='run'?`<span class="tag ok">جارية · ${mmss(rLeft(g))}</span>`:'<span class="tag bad">انتهى الوقت</span>';
     let btn=g.over?(g.rev?'':`<button class="btn sm teal" data-a="revT" data-t="${T}">اعرض «مواقف تحت المجهر»</button>`):(st.k==='wait'||st.k==='sched')?`<button class="btn sm teal" data-a="startT" data-t="${T}">ابدأ الجولة ${g.round}</button>`:`<button class="btn sm pri" data-a="closeT" data-t="${T}">أغلق الجولة ${g.round}</button>`;
      if(g.undo&&g.undo.g&&!g.rev)btn+=UNDOT===T?` <button class="btn sm" style="color:var(--bad)" data-a="undoT2" data-t="${T}">تأكيد التراجع عن الجولة ${g.undo.r}</button> <button class="btn sm" data-a="undoTX">إلغاء</button>`:` <button class="btn sm" data-a="undoT" data-t="${T}" title="يعيد المجموعة إلى ما قبل إغلاق الجولة ${g.undo.r}، بقرارات أعضائها كما كانت">تراجع عن إغلاق الجولة ${g.undo.r}</button>`;
     rows.push(`<tr class="${st.k==='over'?'late':''}"><td><b>${T}</b>${CFG.mode&&CFG.mode!=='in'?`<br><span class="small mute">${MODEN[grpMode(T)]}</span>${grpMode(T)==='online'&&roomOf(T)?` <a class="small" href="${roomOf(T)}" target="_blank" rel="noopener">الغرفة</a>`:''}`:''}</td><td>${g.over?'—':g.round+' / 7'}</td><td>${lbl}</td><td>${g.over?'—':`<span style="color:${s.dec<s.act?'var(--warn)':'var(--ok)'}">${s.dec}/${s.act}</span>`}</td><td>${g.over?'—':`<span style="color:${s.vot<s.act?'var(--bad)':'var(--ok)'}">${s.vot}/${s.act}</span>`}${s.E&&!g.over?` · حدث: ${s.ed?'<span style="color:var(--ok)">حُسم</span>':'<span style="color:var(--bad)">لم يُحسم</span>'}`:''}</td><td>${(()=>{const gp=grpPres(T);return gp.L.length?`<span style="color:${gp.off.length?'var(--bad)':'var(--ok)'};font-weight:700">${gp.on}/${gp.L.length}</span>`:'—'})()}</td><td>${btn}</td></tr>`)}
@@ -3119,6 +3161,14 @@ async function onClick(e,b,a,d){
   if(a==='fq'){AS.fol.o1=$('fo1')?.value||'';AS.fol.o2=$('fo2')?.value||'';AS.fol[+d.i]=+d.v;return render()}
   if(a==='showRes'){route.show=d.k;route.pick=false;return render()}
   if(a==='showRep'){route.show='rep';route.pick=false;if(db&&uid&&route.C&&!(MYC&&MYC.repSeen))db.doc(`people/${uid}/c/${route.C}`).set({repSeen:true},{merge:true}).catch(()=>{});return render()}
+  if(a==='pqSet'){PEER.r[d.u]={...(PEER.r[d.u]||{}),[d.c]:+d.v};peerSave();return render()}
+  if(a==='pqNom'){PEER.nom[d.c]=d.u;peerSave();return render()}
+  if(a==='pqSelf'){PEER.self[d.c]=+d.v;peerSave();return render()}
+  if(a==='pqPrev'||a==='pqNext'){const M=peerMates();M.forEach(m=>{const x=$('pa_'+m.u),t=$('pt_'+m.u);if(x)PEER.add[m.u]=x.value.trim().slice(0,200);if(t)PEER.tip[m.u]=t.value.trim().slice(0,200)});
+    if(a==='pqNext'&&PEER.st<PEERQ.length){const c=CORE[PEER.st];const miss=M.filter(m=>(PEER.r[m.u]||{})[c]==null);if(miss.length)return toast('اختر لكل زميل، ولو «لم ألاحظ ذلك»: '+miss.map(m=>m.l).join('، '))}
+    PEER.st=Math.max(0,Math.min(PEERQ.length+2,PEER.st+(a==='pqNext'?1:-1)));peerSave();const el=document.querySelector('.card.peer');if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),50);return render()}
+  if(a==='pqSend')return peerSend();
+  if(a==='pfHide'&&openRep){const u=openRep.u;PFH[u]={...(PFH[u]||{}),[d.k]:!(PFH[u]||{})[d.k]};return render()}
   if(a==='gdOpen'){try{window.open(GUIDE.url,'_blank','noopener')}catch(x){}if(db&&uid&&route.C&&!(MYC&&MYC.gd))db.doc(`people/${uid}/c/${route.C}`).set({gd:true},{merge:true}).catch(()=>{});return}
   if(a==='pjVid')return pjVidOpen();if(a==='pjvX')return pjVidClose();
   if(a==='pjvOk'){if(db&&uid&&route.C)db.doc(`people/${uid}/c/${route.C}`).set({pmW:{t:Date.now(),self:true},pmWp:100},{merge:true}).then(()=>toast('سُجّلت مشاهدتك للتسجيل')).catch(()=>toast('تعذّر الحفظ'));return pjVidClose()}
