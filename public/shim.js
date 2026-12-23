@@ -84,9 +84,12 @@
     if (em) {
       // المشرف العام: ثابت في الإعدادات. مدير البرنامج: يضيفه المشرف العام في mgrs/{email}
       sup = owner = (APP.owners || []).map(s => s.toLowerCase()).includes(em);
-      if (!owner) { try { owner = (await fs.doc('mgrs/' + em).get()).exists; } catch (e) {} }
-      if (!owner) { try { const g = await fs.doc('obs/_mgr').get(); owner = g.exists && ((g.data() || {}).emails || []).map(x => String(x).toLowerCase().trim()).includes(em); } catch (e) {} }
-      if (!owner) { try { team = (await fs.doc('staff/' + em).get()).exists; } catch (e) {} }
+      if (!owner) {   // القراءات الثلاث معاً لتقصير وقت الدخول
+        const g = d => d.get().catch(() => null);
+        const [m, o, st] = await Promise.all([g(fs.doc('mgrs/' + em)), g(fs.doc('obs/_mgr')), g(fs.doc('staff/' + em))]);
+        owner = !!(m && m.exists) || !!(o && o.exists && ((o.data() || {}).emails || []).map(x => String(x).toLowerCase().trim()).includes(em));
+        team = !!(st && st.exists);
+      }
     }
     ROLE = { owner, sup, team: owner || team, email: em };
     return ROLE;

@@ -109,6 +109,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}.t td,.t th{padding:6
 .evrem{display:block;border:2px solid var(--teal);background:light-dark(#e6f4f2,#14302e);border-radius:12px;padding:8px 12px;margin:8px 0}.evrem b{display:block}.evrem span{display:block;font-size:14.5px}.evrem.warn{border-color:var(--warn);background:light-dark(#fff6e0,#3a2e12)}
 @media (prefers-reduced-motion:reduce){.rtob,.rtoev,.evs .evsb,.evs .evsf,.evs .sd{animation:none!important}.rtoev{opacity:1}}
 .about{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:light-dark(#fbf3e2,#2a2118);border:1px solid var(--line)}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--teal);animation:spin .8s linear infinite;flex:none}@keyframes spin{to{transform:rotate(360deg)}}
 .flash{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;border-radius:16px;padding:14px 16px;margin-bottom:14px;border:2px solid var(--teal);background:light-dark(#e6f4f2,#14302e)}.flash.bad{border-color:var(--acc);background:light-dark(#fdeee9,#3a1c14)}.flash b{font:700 20px 'IBM Plex Sans Arabic',sans-serif;display:block;margin-bottom:4px}.flash p{margin:2px 0;font-size:15px}
 .bell{position:relative;min-width:48px;padding:0 10px;display:inline-grid;place-items:center}.bdg{position:absolute;top:-6px;left:-6px;min-width:22px;height:22px;border-radius:11px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 5px}
 .npanel{margin-bottom:14px;max-height:420px;overflow:auto}.ni{border-bottom:1px solid var(--line);padding:8px 4px}.ni small{color:var(--mute);font-size:12.5px}.ni.new{background:light-dark(#fff4e0,#3a2b12);border-radius:8px}.ni.chal small{color:var(--acc);font-weight:700}.ni.news small{color:var(--teal);font-weight:700}
@@ -1188,9 +1189,9 @@ function teamLogin(){
   return `${topBar()}<div class="card" style="max-width:600px;margin:20px auto 0">
    <h1 style="margin:0 0 10px;font-size:clamp(26px,5vw,34px);line-height:1.2">دخول فريق البرنامج</h1>
    <p>لمدير البرنامج والمنسّق والميسّر والملاحظ. ادخل بحساب Google المسجّل لك في فريق الدفعة.</p>
-   ${MYEMAIL?`<p>أنت داخل بحساب <b dir="ltr">${esc(MYEMAIL)}</b>، وهذا الحساب ليس ضمن فريق العمل. إن كنت من الفريق فاطلب من مدير البرنامج إضافة هذا البريد، أو ادخل بحساب آخر.</p><button class="btn" data-a="gLogout">الخروج والدخول بحساب آخر</button>`
+   ${!connected?`<div class="row" style="gap:10px;align-items:center;margin:6px 0"><span class="spin" aria-hidden="true"></span><b>جارٍ التحقق من حسابك…</b></div><p class="small mute" style="margin:0">لحظات، ثم تنتقل إلى حسابك إن كنت داخلاً من قبل.</p>`:MYEMAIL?`<p>أنت داخل بحساب <b dir="ltr">${esc(MYEMAIL)}</b>، وهذا الحساب ليس ضمن فريق العمل. إن كنت من الفريق فاطلب من مدير البرنامج إضافة هذا البريد، أو ادخل بحساب آخر.</p><button class="btn" data-a="gLogout">الخروج والدخول بحساب آخر</button>`
     :`<button class="btn pri" data-a="gLogin">الدخول بحساب Google</button>`}
-   <p class="small mute" style="margin-top:16px">${connected?(db?'':'تعذّر الاتصال بالمنصة، أعد تحميل الصفحة.'):'جارٍ الاتصال…'}</p>
+   <p class="small mute" style="margin-top:16px">${connected?(db?'':'تعذّر الاتصال بالمنصة، أعد تحميل الصفحة.'):''}</p>
   </div>
   <p style="text-align:center;margin-top:14px"><button class="btn sm" data-a="nav" data-h="#home">دخول المشارك</button></p>`;
 }
