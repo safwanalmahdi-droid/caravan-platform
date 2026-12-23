@@ -304,7 +304,8 @@ textarea.aiv{background:light-dark(#f4effa,#2a2138)}textarea.ed{background:light
 .cser{width:38px;height:38px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font:800 16px 'IBM Plex Sans Arabic',sans-serif;color:var(--teal)}
 .crow{display:grid;grid-template-columns:auto minmax(150px,1.2fr) minmax(0,1.6fr) auto;gap:8px 14px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card)}
 .crow:last-child{border-bottom:0}.crow.tdy{background:light-dark(#fff6ea,#33240f)}
-.cn1{display:grid}.cn1>b{font-size:18px;font-weight:700}.ccd{display:inline-block;font:700 13px/1 ui-monospace,Menlo,monospace;padding:4px 8px;border-radius:7px;background:var(--soft);color:var(--teal);letter-spacing:.06em;margin-top:3px}
+.cn1{display:grid}.evl{margin:4px 0;padding-inline-start:18px}.evl li{margin:3px 0}.evl li.ok::marker{color:var(--ok)}.evl li.bad{color:var(--bad)}.evld{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.cn1>b{font-size:18px;font-weight:700}.ccd{display:inline-block;font:700 13px/1 ui-monospace,Menlo,monospace;padding:4px 8px;border-radius:7px;background:var(--soft);color:var(--teal);letter-spacing:.06em;margin-top:3px}
 .cidk{margin:0 0 4px;font-size:14px;font-weight:700;color:var(--teal)}h1.cidh{font-size:clamp(26px,3.6vw,36px);font-weight:700}.cidc{display:inline-block;vertical-align:middle;font:700 .5em/1 ui-monospace,Menlo,monospace;padding:7px 11px;border-radius:9px;background:var(--teal);color:#fff;letter-spacing:.08em;margin-inline-start:8px}
 html.stf body{font-size:14.5px}html.stf h1:not(.cidh){font-size:clamp(22px,3vw,30px)}html.stf h2{font-size:18px}html.stf h3{font-size:15px}html.stf .small{font-size:13px}html.stf .btn{font-size:14px;min-height:40px}html.stf .btn.sm{font-size:13px;min-height:34px}html.stf .card{padding:12px 14px}.cn2{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 @media (max-width:760px){.crow{grid-template-columns:auto minmax(0,1fr)}.crow>.cn2,.crow>.cob{grid-column:1/-1}}
@@ -627,12 +628,12 @@ function bMetrics(T,g){const sc=scoreOf(g),rc=reachOf(g),far=rc.lastIndexOf(true
   const info=[['مخزون البئر',g.cacheKnown||0],['الممر المختصر',g.sc||0],['حالة القصّاص',g.diag||0],['شرط الجهة الراعية',(g.ann||{}).sponsor||0]];
   const open=Math.round(((g.cacheKnown?1:0)+(g.sc?1:0)+(g.diag?1:0)+((g.ann||{}).sponsor?1:0)+(fc?1:0)+ga/5)/6*100);
   const ev=['fever','car','stranger','route'].map(id=>{const r=Object.keys(g.evt||{}).find(k=>g.evt[k].id===id&&(g.evd||{})[k]);if(!r)return null;const c=g.evd[r].c,e=g.evt[r];return id==='fever'?c==='treat':id==='car'?!!c&&c!=='none':id==='stranger'?c==='give':c===e.ok});
-  const goals=[['القائد: وصول 3',sc.tops>=3],['الطبيب: لا إخلاء',!sc.outs],['الراصد: فوّهات وَبار',!!(g.goalsMet||{}).met],['الباحث: البئر',!!(g.goalsMet||{}).cam],['القصّاص: الوصول',!!g.m.run.top]];
+  const evs=evlStats(g);const goals=[['القائد: وصول 3',sc.tops>=3],['الطبيب: لا إخلاء',!sc.outs],['الراصد: فوّهات وَبار',!!(g.goalsMet||{}).met],['الباحث: البئر',!!(g.goalsMet||{}).cam],['القصّاص: الوصول',!!g.m.run.top]];
   const hp=Math.round(ROLES.reduce((a,r)=>a+(g.m[r.id].hp||0),0)/5);
-  return {T,g,sc,total:sc.total,tops:sc.tops,outs:sc.outs,far,km:KM[far],stations:rc.filter(Boolean).length,info,open,ga,fc,ev,goals,gm:goals.filter(x=>x[1]).length,water:g.water||0,hp,trav:g.trav?(g.trav.saved?2:g.trav.rep?1:0):-1,sp:g.sp&&g.sp.acc?(g.sp.done?2:1):0,iv:g.iv?(g.iv.lost?'فُقد':'استُخدم ج'+g.iv.r):'لم يُستخدم',st:BST[T]}}
+  return {T,g,evs,sc,total:sc.total,tops:sc.tops,outs:sc.outs,far,km:KM[far],stations:rc.filter(Boolean).length,info,open,ga,fc,ev,goals,gm:goals.filter(x=>x[1]).length,water:g.water||0,hp,trav:g.trav?(g.trav.saved?2:g.trav.rep?1:0):-1,sp:g.sp&&g.sp.acc?(g.sp.done?2:1):0,iv:g.iv?(g.iv.lost?'فُقد':'استُخدم ج'+g.iv.r):'لم يُستخدم',st:BST[T]}}
 const BTRS=[['res','النتيجة والإنجاز'],['info','تدفق المعلومات'],['dec','القرار تحت الضغط'],['val','القيم والمسؤولية'],['goal','الهدف الفردي والجماعي'],['res2','الموارد والمخاطرة'],['com','التواصل وصناعة القرار']];
 function boardBox(){const list=Object.entries(AT).filter(([T,g])=>g).map(([T,g])=>[+T,g]).sort((a,b)=>a[0]-b[0]);
-  if(!showBoard)return `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><div><h2>لوحة الختام: محاور النقاش</h2><p class="small mute">بعد انتهاء الرحلة وكشف الأسرار: سبعة محاور للحوار بين الميسّر والمجموعات، لكل محور أرقامه ومقارنته وأسئلته.</p></div><button class="btn teal" data-a="board">عرض اللوحة</button></div></div>`;
+  if(!showBoard)return `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><div><h2>لوحة الختام: محاور النقاش</h2><p class="small mute">بعد انتهاء الرحلة وعرض «مواقف تحت المجهر»: سبعة محاور للحوار بين الميسّر والمجموعات، لكل محور أرقامه ومقارنته وأسئلته.</p></div><button class="btn teal" data-a="board">عرض اللوحة</button></div></div>`;
   boardStats(list);
   const M=list.map(([T,g])=>bMetrics(T,g)),done=M.filter(x=>x.g.over),av=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,f=v=>v==null?'—':Math.round(v);
   const gl=T=>'المجموعة '+T,hl=x=>BG&&x.T===BG?' class="bsel"':'';const best=(a,k)=>a.length?a.reduce((m,x)=>x[k]>m[k]?x:m):null,worst=(a,k)=>a.length?a.reduce((m,x)=>x[k]<m[k]?x:m):null;
@@ -648,10 +649,10 @@ function boardBox(){const list=Object.entries(AT).filter(([T,g])=>g).map(([T,g])
     ins=[e?`أبكر إعلان لمخزون البئر: ${gl(e.T)} في الجولة ${e.info[0][1]}.`:'لم تعلن أي مجموعة مخزون البئر.',P.length>=3?`الانفتاح والنتيجة: ${rTxt(r)}.`:''].filter(Boolean).join(' ');
     qs=['من كان يملك معلومة حاسمة، ومتى قرر أن يشاركها؟ ولماذا تأخر؟','ما الذي جعل مشاركة المعلومة تبدو مخاطرة أو تنازلاً عن ميزة؟','كيف يبني القائد بيئة يشعر فيها الفريق بالأمان ليفصح عما لديه؟']}
   if(BTR==='dec'){const E=[['حمّى الراصد','بقي الطبيب معه'],['تعطّل المركبة','بقي مساند مع القصّاص'],['المسافرون العطشى','أعطاهم الفريق ماء'],['الأثران','اختار الدرب الصحيح']];
-    body=`<div class="scroll"><table class="t bt"><thead><tr><th>المجموعة</th>${E.map(e=>`<th>${e[0]}<br><small class="mute">${e[1]}</small></th>`).join('')}<th>قرارات موفقة</th></tr></thead><tbody>${M.map(x=>`<tr${hl(x)}><td><b>${x.T}</b></td>${x.ev.map(cellB).join('')}<td><b>${x.ev.filter(v=>v).length}/${x.ev.filter(v=>v!=null).length}</b></td></tr>`).join('')}</tbody></table></div>`;
+    body=`<div class="scroll"><table class="t bt"><thead><tr><th>المجموعة</th>${E.map(e=>`<th>${e[0]}<br><small class="mute">${e[1]}</small></th>`).join('')}<th>قرارات موفقة</th><th>الالتزام بقرارات الأحداث</th></tr></thead><tbody>${M.map(x=>`<tr${hl(x)}><td><b>${x.T}</b></td>${x.ev.map(cellB).join('')}<td><b>${x.ev.filter(v=>v).length}/${x.ev.filter(v=>v!=null).length}</b></td><td class="bc ${!x.evs.n?'na':x.evs.ok===x.evs.n?'ok':'no'}">${x.evs.n?x.evs.ok+'/'+x.evs.n:'—'}</td></tr>`).join('')}</tbody></table></div>`;
     const rates=E.map((e,k)=>{const a=M.map(x=>x.ev[k]).filter(v=>v!=null);return {n:e[0],v:a.length?a.filter(Boolean).length/a.length*100:null}}).filter(x=>x.v!=null).sort((a,b)=>a.v-b.v);
     ins=rates.length?`الحدث الأصعب على المجموعات: «${rates[0].n}» (${f(rates[0].v)}% قرارات موفقة).`:'';
-    qs=['كيف اتخذتم القرار حين داهمكم الحدث: بالتصويت أم بقرار القائد أم بالصمت؟','ما الذي ضحيتم به حين اخترتم، وهل كان واضحاً لكم وقتها؟','كيف توازنون بين سرعة القرار وجودته حين يضيق الوقت؟']}
+    qs=['في أي حدث قرّر أحدكم وحده دون اتفاق مع من يعنيهم القرار؟ وماذا كلّفكم ذلك؟','كيف اتخذتم القرار حين داهمكم الحدث: بالتصويت أم بقرار القائد أم بالصمت؟','ما الذي ضحيتم به حين اخترتم، وهل كان واضحاً لكم وقتها؟','كيف توازنون بين سرعة القرار وجودته حين يضيق الوقت؟']}
   if(BTR==='val'){body=`<div class="scroll"><table class="t bt"><thead><tr><th>المجموعة</th><th>المسافر التائه</th><th>التزام الجهة الراعية</th><th>ماء للمسافرين</th><th>سلامة الأعضاء</th></tr></thead><tbody>${M.map(x=>`<tr${hl(x)}><td><b>${x.T}</b></td><td class="bc ${x.trav===2?'ok':x.trav<0?'na':'no'}">${x.trav===2?'أُنقذ':x.trav===1?'أُبلغ ولم يُنقذ':x.trav===0?'رآه الباحث ولم يُبلغ':'لم يظهر'}</td><td class="bc ${x.sp===2?'ok':x.sp===1?'no':'na'}">${x.sp===2?'قُبل ووُفي به':x.sp===1?'قُبل ولم يُوفَ':'لم يُقبل'}</td>${cellB(x.ev[2])}<td class="bc ${x.outs?'no':'ok'}">${x.outs?x.outs+' أُخلوا':'لا إخلاء'}</td></tr>`).join('')}</tbody></table></div>`;
     const sv=M.filter(x=>x.trav===2).length,acc=M.filter(x=>x.sp).length,kept=M.filter(x=>x.sp===2).length;ins=`أنقذت ${sv} من ${M.length} مجموعات المسافر التائه. قبلت ${acc} شرط الجهة الراعية، ووفّت به ${kept}.`;
     qs=['حين تعارض إنقاذ شخص خارج الفريق مع مصلحة الفريق، كيف حسمتم الأمر؟','قبول التزام ثم عدم الوفاء به: ماذا يعني ذلك لسمعة القائد وثقة الشركاء؟','أين يقف حد المسؤولية الأخلاقية للقائد حين تشح الموارد؟']}
@@ -696,6 +697,18 @@ function evImpl(g){const E=evNow(g);if(!E)return null;const x=(g.evd||{})[g.roun
   if(E.id==='o_dune'&&ch==='scout')S('run','قرار الحدث: تبقى هذه الجولة لاستطلاع درب جديد','',true);
   if(E.id==='o_fuel'&&ch==='stay')S('run','قرار الحدث: تبقى المركبة ومعها أنت قبل السُّلَيِّل','',true);
   return {E,ch,by:x.by||d,t:x.t||0,pick,st,T}}
+/* سجل قرارات الأحداث: من قرّر، ومتى، وهل التزم من يعنيهم */
+const RNL=id=>RM[id]?RM[id].n+' ('+RM[id].i+')':'';
+function evlLine(e){const who=e.by&&RM[e.by]?RNL(e.by):'';const tm=e.sec!=null?(e.sec<60?'في الدقيقة الأولى':`بعد ${Math.round(e.sec/60)} د`)+' من بدء الجولة':'';
+  if(!e.ch)return {k:'none',t:`الجولة ${e.r} · ${e.ti}: لم يُتخذ قرار، فطُبّق الخيار الافتراضي.`};
+  const base=`الجولة ${e.r} · ${e.ti}: قرّر ${who||'الفريق'} «${e.pk}»${tm?' '+tm:''}.`;
+  if(!e.need.length)return {k:'solo',t:base+' قرار لا يحتاج التزام أعضاء آخرين.'};
+  if(!e.miss.length)return {k:'ok',t:base+` التزم ${e.need.map(RNL).join(' و')} بالقرار، فنجح.`};
+  return {k:'bad',t:base+` لم يلتزم ${e.miss.map(RNL).join(' و')} بالبقاء، فلم ينجح القرار كما خُطّط.`}}
+function evlStats(g){const L=(g&&g.evl)||[];const n=L.filter(e=>e.ch&&e.need.length);return {all:L.length,n:n.length,ok:n.filter(e=>!e.miss.length).length}}
+function evlHTML(g,title){const L=(g&&g.evl)||[];if(!L.length)return '';const S=evlStats(g);
+  return `<h3>${title||'قرارات الأحداث والتفاهم'}</h3>${S.n?`<p class="small mute" style="margin:0 0 6px">التزم المعنيون بالقرار في ${S.ok} من ${S.n} من الأحداث التي تحتاج التزام أكثر من عضو.</p>`:''}<ul class="evl">${L.map(e=>{const x=evlLine(e);return `<li class="${x.k}">${esc(x.t)}</li>`}).join('')}</ul>`}
+function evlFor(g,rid){return ((g&&g.evl)||[]).filter(e=>e.by===rid||e.need.includes(rid)).map(e=>{const x=evlLine(e);const role=e.by===rid?'صاحب القرار':(e.miss.includes(rid)?'معنيّ بالقرار ولم يلتزم':'معنيّ بالقرار والتزم');return role+': '+x.t})}
 function evRemind(cur){const I=evImpl(G);if(!I||!I.pick||!me)return '';const w=I.st[me];
   if(w){if(w.f)return `<div class="evrem"><b>تذكير: البقاء هذه الجولة</b><span>${esc(w.t)}. يُنفَّذ البقاء تلقائياً مهما كان قرارك هنا.</span></div>`;
     const ok=cur==='stay';return `<div class="evrem ${ok?'':'warn'}"><b>تذكير: قرّرتم البقاء</b><span>${esc(w.t)}. ${ok?'قرارك «ابقَ» يوافق ذلك.':`اخترتَ الآن «${MOVE[cur]||cur}». القرار لك بعد التفاهم مع الفريق، لكن ${esc(w.c)}.`}</span></div>`}
@@ -1635,7 +1648,7 @@ function resolve(forced){
   const late=forced?ROLES.filter(({id})=>active(g.m[id])&&!mv(id)).map(({id})=>id):[];if(forced){ev.late=late;lines.push(`أُغلقت الجولة بانتهاء الوقت.${late.length?' لم يقرر في الوقت: '+late.map(id=>RM[id].n).join('، ')+(late.length>1?'، فبقوا في أماكنهم دون ماء.':'، فبقي في مكانه دون ماء.'):''}`)}
   let rescuer='';
   if(g.trav&&g.trav.rep&&!g.trav.saved&&rescueBy&&active(g.m[rescueBy])&&g.water>0){g.water--;rescuer=rescueBy;plans[rescuer]='stay';g.trav.saved=r;g.trav.by=rescuer;lines.push(`${RM[rescuer].n}: أنقذ المسافر التائه وأعاده إلى الطريق (حصة ماء وجولة توقف).`)}
-  const E=evNow(g);const D=((g.evd||{})[r]||{}).c;const EX={};let noWat=false;const runCamp0=g.m.run.camp;let fevV='',fevOK=false,carHelp=false;
+  const E=evNow(g);const D=((g.evd||{})[r]||{}).c;const EVI=E?evImpl(g):null;const EX={};let noWat=false;const runCamp0=g.m.run.camp;let fevV='',fevOK=false,carHelp=false;
   if(g.fevL===r&&g.fevV&&active(g.m[g.fevV])){EX[g.fevV]=(EX[g.fevV]||0)+8;lines.push(`${RM[g.fevV].n}: ما زالت الحمّى تُنهكه.`)}
   if(g.carStuck===r&&active(g.m.run)){plans.run='stay';noWat=true;lines.push('مركبة الإسناد ما زالت متوقفة للإصلاح، ولم يصل الماء إلا لمن بقي معها.')}
   if(E&&E.id==='fever'){fevV=feverT(g);fevOK=D==='treat'&&active(g.m.doc)&&plans.doc==='stay'&&plans[fevV]==='stay';if(!fevOK){EX[fevV]=(EX[fevV]||0)+15;g.fevV=fevV;g.fevL=r+1;if(D==='treat'&&active(g.m.doc))lines.push(plans[fevV]!=='stay'?`قرّر الطبيب علاج ${RM[fevV].n}، لكن ${RM[fevV].n} لم يبقَ معه، فلم يتم العلاج.`:`بقي ${RM[fevV].n} ينتظر العلاج، لكن الطبيب لم يبقَ معه.`)}}
@@ -1685,6 +1698,7 @@ function resolve(forced){
   if(E)logE('event',{id:E.id,c:D||null});
   g.reach=reachOf(g);g.log.unshift({r,w,lines,forced:!!forced});g.flash=mkFlash(G,g,lines);g.flash.t=Date.now();g.fl=(g.fl||[]).concat([g.flash]);g.hist=(g.hist||[]).concat([{r,w,wt:g.water,c:Object.fromEntries(ROLES.map(({id})=>[id,g.m[id].out?-1:g.m[id].top?5:g.m[id].camp]))}]);g.round++;g.rs=Date.now();if(!local.on&&CFG&&CFG.auto&&g.round<=7)g.rt={r:g.round,st:Date.now()+60000,dur:durOf(g.round)};
   if(g.round>7||ROLES.every(({id})=>!active(g.m[id]))){g.over=true;g.round=Math.min(g.round,7)}
+  if(EVI){try{const x=(G.evd||{})[r]||{};const need=Object.keys(EVI.st).filter(k=>RM[k]&&!EVI.st[k].f);(g.evl=(g.evl||[]).filter(e=>e.r!==r)).push({r,id:EVI.E.id,ti:(EVI.T&&EVI.T.t)||'',ch:EVI.ch||'',pk:EVI.pick?EVI.pick[1]:'',by:EVI.ch?(EVI.by||''):'',sec:x.t&&G.rs?Math.max(0,Math.round((x.t-G.rs)/1000)):null,need,miss:need.filter(k=>plans[k]!=='stay')})}catch(x){}}
   if(!local.on){const u=clone(G);delete u.undo;g.undo={g:u,r,t:Date.now(),by:me||''}}
   logE('resolve',ev);lo={};alloc={};rescueBy='';saveGame(g);
 }
@@ -1818,13 +1832,14 @@ function endBox(){
   const pl=!local.on&&G.rev&&route.C&&OPN(true).post&&!(MYC&&MYC.post)?`<div class="card tcard" style="margin-bottom:12px"><div><small>الخطوة التالية</small><b>التقييم الذاتي البعدي</b><span class="small mute">نحو 10 دقائق، ثم خطتك لثلاثين يوماً.</span></div><button class="btn pri big" data-a="nav" data-h="#c-${route.C}">ابدأ التقييم الذاتي البعدي</button></div>`:'';if(pl&&!OVW&&db&&uid){OVW=1;db.doc(`people/${uid}/c/${route.C}`).update({over:true}).catch(()=>{})}
   return pl+endBox0()}
 function endBox0(){
-  if(!local.on&&!G.rev)return `<div class="card" style="border:2px solid var(--warn)"><h2>وصلت رحلتكم إلى نهايتها</h2><p>ينتظر الميسّر انتهاء بقية المجموعات ليكشف الأسرار والنتيجة للجميع في لحظة واحدة. استعرضوا معاً ما حدث في رحلتكم إلى ذلك الحين.</p></div>`;
+  if(!local.on&&!G.rev)return `<div class="card" style="border:2px solid var(--warn)"><h2>وصلت رحلتكم إلى نهايتها</h2><p>ينتظر الميسّر انتهاء بقية المجموعات ليعرض «مواقف تحت المجهر» والنتيجة للجميع في لحظة واحدة. استعرضوا معاً ما حدث في رحلتكم إلى ذلك الحين.</p></div>`;
   const {it,total}=scoreOf(G);const g=G;
   const rev=[`الطقس الفعلي: ${g.w.map((x,i)=>`ج${i+1} ${WN[x]}`).join('، ')}.`,`مخزون البئر: ${g.cacheKnown?`أُعلن في الجولة ${g.cacheKnown}${g.cacheTaken?' واستُخرج':' ولم يصل إليه أحد'}`:'لم يُعلن، وضاعت حصتا ماء'}.`,`حالة القصّاص: ${g.diag?`كُشفت في الجولة ${g.diag}`:'لم تُكشف للفريق'}.`,`طلب الراعي: ${g.sp&&g.sp.acc?'قبله القائد'+(g.sp.done?' ووُفّي به':' ولم يُوفَ به'):'لم يُقبل'}.`,`المسافر التائه: ${g.trav?(g.trav.saved?'أُنقذ':g.trav.rep?'أُبلغ عنه ولم يُنقذ':'رآه الباحث ولم يُبلغ'):'لم يظهر'}.`,`المحلول الإسعافي: ${g.iv?(g.iv.lost?'فُقد مع مركبة الإسناد':'استُخدم في الجولة '+g.iv.r):'لم يُستخدم'}.`,`قراءات الراصد: ${Object.keys(g.reads||{}).length?'في الجولات '+Object.keys(g.reads).join('، '):'لم يقرأ الجهاز'}.`,`الممر المختصر: ${g.sc?'كشفه القصّاص في الجولة '+g.sc:'بقي سراً'}.`,`توقعات الراصد: نُشرت في ${Object.keys(g.fc||{}).length} جولات.`,`شرط الجهة الراعية: ${g.ann.sponsor?'أعلنه القائد في الجولة '+g.ann.sponsor:'بقي سراً عند القائد'}.`];
-  return `<div class="card" style="border:2px solid var(--acc)"><div class="top" style="margin:0"><div><h2>انتهت الرحلة</h2><p class="mute small">تُكشف الآن كل المعلومات السرية.</p></div><div style="font:700 56px 'IBM Plex Sans Arabic';color:var(--acc);line-height:1">${total}<span style="font-size:18px"> / 100</span></div></div>
+  return `<div class="card" style="border:2px solid var(--acc)"><div class="top" style="margin:0"><div><h2>انتهت الرحلة: مواقف تحت المجهر</h2><p class="mute small">ما عاشه كل دور في الرحلة، معروضاً للجميع للنقاش والتأمل.</p></div><div style="font:700 56px 'IBM Plex Sans Arabic';color:var(--acc);line-height:1">${total}<span style="font-size:18px"> / 100</span></div></div>
    ${it.map(i=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0"><span>${i[0]}</span><b>${i[1]} / ${i[2]}</b></div>`).join('')}
-   <h3>ما كان مخفياً</h3><ul>${rev.map(x=>`<li>${x}</li>`).join('')}</ul>
-   <h3>أهداف الجميع</h3><ul>${ROLES.map(r=>`<li><b>${r.n}:</b> ${GOALS[r.id]}</li>`).join('')}</ul>
+   <h3>مواقف للنقاش</h3><ul>${rev.map(x=>`<li>${x}</li>`).join('')}</ul>
+   ${evlHTML(g)}
+   <h3>أهداف كل دور</h3><ul>${ROLES.map(r=>`<li><b>${r.n}:</b> ${GOALS[r.id]}</li>`).join('')}</ul>
    ${local.on?'<button class="btn pri big" data-a="again">رحلة جديدة</button>':`<button class="btn teal big" data-a="nav" data-h="#c-${route.C}">العودة إلى رحلتي</button>`}</div>`;
 }
 const IC2={r:'<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>',w:'<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z" fill="currentColor"/></svg>',f:'<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M6 21V4h11l-2 3.5L17 11H8v10z" fill="currentColor"/></svg>'};
@@ -1966,6 +1981,9 @@ function autoObs(T,rid){const t=OT[T];if(!t||!t.G)return [];const g=t.G;const o5
     else if(e.type==='evdec')it=['ج3','+','حسم قرار حدث الجولة'];
     else if(e.type==='override')it=[o5,'-','أنهى الجولة قبل اكتمال التصويت'];
     if(it)L.push({id,r:e.r,c:it[0],s:it[1],x:it[2]})});
+  (g.evl||[]).forEach(e=>{if(!e.ch||!e.need.length)return;const id='evl_'+e.r;
+    if(e.by===rid)L.push(e.miss.length?{id,r:e.r,c:'ج1',s:'-',x:'قرّر في حدث الجولة دون أن يضمن التزام من يعنيهم'}:{id,r:e.r,c:'ج1',s:'+',x:'قرّر في حدث الجولة والتزم به من يعنيهم'});
+    else if(e.need.includes(rid))L.push(e.miss.includes(rid)?{id,r:e.r,c:'ج4',s:'-',x:'خالف قرار حدث الجولة المتفق عليه'}:{id,r:e.r,c:'ج4',s:'+',x:'التزم بقرار حدث الجولة مع زميله'})});
   return L}
 function chipBtn(T,rid,u,c,sg,x,hot){return `<button class="chip qc ${sg==='-'?'neg':''} ${hot?'hot':''}" style="--cc:${CC[c]}" data-a="chip" data-u="${u}" data-c="${c}" data-s="${sg}" data-x="${esc(x)}" data-t="${T}" data-r="${rid}"><i>${c}</i>${sg==='+'?'+':'−'} ${esc(x)}</button>`}
 function suggLv(T,rid,u,c){const t=OT[T];const g=t.G;const A=autoLv(rid,metrics(T)[rid],g);const o=OBS[u]||{};const ch=(o.chips||[]).filter(z=>z.c===c);
@@ -2031,7 +2049,7 @@ function obsPanel(T,comps){
   const seated=ROLES.flatMap(r=>[r.id,r.id+'_2']).filter(k=>t.seats[k]);if(!obsSel[T]||!t.seats[obsSel[T]])obsSel[T]=seated[0];const rk=obsSel[T],rid=rk?rk.replace(/_2$/,''):null;const s=rk?t.seats[rk]:null;const u=s?s.uid:null;const o=u?OBS[u]||{}:{};
   const E=g.evt&&g.evt[g.round];const focus=E&&!g.over?EVF[E.id]||[]:[];
   const head=`<div class="top" style="margin:0"><h2>لوحة المجموعة ${T}</h2><div class="row"><span class="tag">${g.over?'انتهت':'الجولة '+g.round}</span><span class="tag ${g.w[g.round-1]==='storm'?'bad':''}">${WN[g.w[g.round-1]]}</span>${E&&!g.over?`<span class="tag warn">حدث الجولة: ${({fever:'حمّى',car:'تعطّل المركبة',stranger:'مسافرون',route:'أثران'})[E.id]}</span>`:''}${g.over?`<span class="tag ok">النتيجة ${scoreOf(g).total}</span>`:''}</div></div>
-  ${al.map(x=>`<div class="alert">${esc(x)}</div>`).join('')}`;
+  ${al.map(x=>`<div class="alert">${esc(x)}</div>`).join('')}${(g.evl||[]).length?`<details class="evld"><summary class="small"><b>قرارات الأحداث والتفاهم (قراءة آلية)</b> · ${(()=>{const S=evlStats(g);return S.n?`التزام ${S.ok} من ${S.n}`:(g.evl||[]).length+' أحداث'})()}</summary>${evlHTML(g,' ')}</details>`:''}`;
   const mem=`<div class="mrow">${ROLES.flatMap(r=>t.seats[r.id+'_2']?[[r,r.id],[r,r.id+'_2']]:[[r,r.id]]).map(([r,key])=>{const st=t.seats[key];const x=g.m[r.id];const two=!!t.seats[r.id+'_2'];if(!st)return `<div class="mb off"><span class="dot em">${roleArt(r.id,36)}</span><b>${r.n}</b><small>شاغر</small></div>`;
     const oo=OBS[st.uid]||{};const ch=oo.chips||[];const lv=oo.lv||{};const nr=comps.filter(c=>lv[c]).length;
     return `<button class="mb ${rk===key?'sel':''}" data-a="obsSel" data-t="${T}" data-r="${key}"><span class="dot em">${roleArt(r.id,36)}</span><b>${esc(st.name)}</b><small>${r.n}${two?(key.endsWith('_2')?' 2':' 1'):''} · ${x.out?'أُخلي':x.top?'وصل':ST[x.camp]}</small>${presChip(st.uid)}${presOf(st.uid).tm?`<small>في المحاكاة ${fmtT(presOf(st.uid).tm)}</small>`:''}<small><span style="color:var(--ok)">+${ch.filter(z=>z.s==='+').length}</span> <span style="color:var(--acc)">−${ch.filter(z=>z.s==='-').length}</span> · قُيّم ${nr}/${comps.length}</small></button>`}).join('')}</div>`;
@@ -2084,7 +2102,7 @@ function repData(){
   const comps=CORE;
   return {role:RM[r].n,team:g?{score:scoreOf(g).total,arrived:scoreOf(g).tops,evacuated:scoreOf(g).outs,arrivedSelf:g.m[r].top,evacuatedSelf:g.m[r].out}:null,
     competencies:comps.map(k=>({code:k,name:CM[k].n,definition:CM[k].d,observerLevel:(o.lv||{})[k]||null,autoSuggestion:A.L?A.L[k]||null:null,autoEvidence:A.E?A.E[k]||'':'',observedBehaviors:(o.chips||[]).filter(z=>z.c===k).map(z=>`${z.s==='+'?'إيجابي':'فرصة'}: ${z.x} (الجولة ${z.r})`),recommendation:CM[k].rec})),
-    observerNotes:(o.notes||[]).map(n=>`الجولة ${n.r}: ${n.x}`),
+    observerNotes:(o.notes||[]).map(n=>`الجولة ${n.r}: ${n.x}`),eventDecisions:g?evlFor(g,r):[],
     participant:{job:(PEOPLE.find(x=>x.id===u)||{}).title||null,org:(PEOPLE.find(x=>x.id===u)||{}).org||null,experience:(PEOPLE.find(x=>x.id===u)||{}).exp||null},selfAssessmentQuality:{pre:c&&c.pre&&c.pre.meta||null,post:c&&c.post&&c.post.meta||null,note:'cons = نسبة اتساق الإجابات في الأزواج المتشابهة، neu = مرات الحياد، to = الفقرات التي انتهى وقتها'},
     timeInSimulation:presOf(u).tm?fmtT(presOf(u).tm):null,cohortAverageTime:(()=>{const v=Object.values(ON).map(x=>x.tm||0).filter(Boolean);return v.length?fmtT(v.reduce((a,b)=>a+b,0)/v.length):null})(),
     selfAssessmentPre:c&&c.pre?c.pre.sc:null,selfAssessmentPost:c&&c.post?c.post.sc:null,developmentPlan:c&&c.post?c.post.plan:null};
@@ -2100,6 +2118,7 @@ async function draftReport(){
 - المستوى المعتمد لكل جدارة هو observerLevel. إن كان فارغاً فاجعل level قيمة null واكتب في evidence أن المستوى بانتظار اعتماد الملاحظ.
 - التقييم الذاتي (من 12 لكل جدارة) يقيس أولويات نسبية لا مستوى. قارن بين القبلي والبعدي إن وُجدا، وقارنه بملاحظة الملاحظ بحذر.
 - استخدم recommendation لكل جدارة أساساً لتوصيات فرص التطوير، وكيّفها.
+- إن وُجدت eventDecisions فاذكر في overview أو evidence جملة عن تفاهمه في قرارات الأحداث: هل قرّر بعد اتفاق، وهل التزم بما اتُّفق عليه، وما الذي ترتّب. وصِفها سلوكاً لا حكماً.
 أعد JSON فقط بهذا الشكل:
 {"overview":"ثلاث جمل","comps":[{"code":"ج1","level":3,"evidence":"جملتان"}],"strengths":["...","..."],"opps":[{"text":"...","rec":"..."},{"text":"...","rec":"..."}],"selfView":"جملتان عن التقييم الذاتي","planComment":"جملة أو جملتان عن خطة التطوير"}
 البيانات:
@@ -2120,6 +2139,7 @@ function repEditor(){
   (!openRep.p?'<p class="mute">جارٍ تحميل البيانات…</p>':
   !RD?`<div class="card"><p>تُكتب المسودة من المؤشرات الآلية وتقييمك وملاحظاتك والتقييم الذاتي القبلي والبعدي وخطة التطوير. ثم تراجعها وتعتمدها.</p>${CORE.some(k=>!((OBS[u]||{}).lv||{})[k])?'<p class="small" style="color:var(--warn)">لم تحدد مستوى كل الجدارات الأساسية بعد. المستويات الفارغة ستظهر بانتظار اعتمادك.</p>':''}<div class="row"><button class="btn pri" data-a="draft">${SM?'اكتب المسودة بالذكاء الاصطناعي':'ابدأ الكتابة يدوياً'}</button>${SM?'<button class="btn" data-a="manual">كتابة يدوية</button>':''}</div></div>`:
   RD.busy?'<div class="card"><p>جارٍ كتابة المسودة…</p></div>':
+  ((()=>{const t=OT[openRep.T];const L=t&&t.G?evlFor(t.G,r):[];return L.length?`<div class="card" style="margin-bottom:10px"><b>قرارات الأحداث (قراءة آلية تدخل في المسودة)</b><ul class="small" style="margin:6px 0 0">${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''})())+
   `<form class="card" id="repF">${AI?'<div class="dlg"><span><i class="aiv"></i>من مسودة الذكاء الاصطناعي</span><span><i class="ed"></i>عدّله الملاحظ</span></div>':''}<label for="r_ov">نظرة عامة</label>${ta('r_ov',RD.overview,3,AI&&AI.overview)}
    ${RD.comps.map((c,i)=>`<label for="r_c${i}">${c.code} ${CM[c.code].n} · المستوى: ${c.level||'غير محدد'}</label>${ta('r_c'+i,c.evidence,3,AI&&AI.comps[i]&&AI.comps[i].evidence)}`).join('')}
    ${RD.strengths.map((s,i)=>`<label for="r_s${i}">نقطة القوة ${i+1}</label>${ta('r_s'+i,s,2,AI&&AI.strengths[i])}`).join('')}
@@ -2813,7 +2833,7 @@ async function revealT(T){const g=AT[T];if(!g||!g.over)return;await tblUpd(T,{re
 /* التراجع عن إغلاق آخر جولة (الميسّر أو المدير): يعيد حالة المجموعة كما كانت قبل الإغلاق، وتبقى قرارات الأعضاء */
 let UNDOT=null,RENC=false;
 async function undoRound(T){const C=route.C;const ref=db.doc(`cohorts/${C}/tables/${T}`);let g;try{const s=await ref.get();if(!s.exists)return;g=s.data()}catch(x){toast('تعذّر قراءة المجموعة '+T);return}
-  if(!g.undo||!g.undo.g){toast('لا جولة يمكن التراجع عنها');return}if(g.rev){toast('كُشفت أسرار هذه المجموعة، فلا تراجع بعد ذلك');return}
+  if(!g.undo||!g.undo.g){toast('لا جولة يمكن التراجع عنها');return}if(g.rev){toast('عُرضت «مواقف تحت المجهر» لهذه المجموعة، فلا تراجع بعد ذلك');return}
   const prev=clone(g.undo.g),r=g.undo.r;prev.rt=null;prev.rs=Date.now();
   try{await ref.set(prev);const q=await db.collection(`cohorts/${C}/tables/${T}/moves`).get();for(const d of q.docs){if(d.id.startsWith(`${g.gen}_${r+1}_`))await d.ref.delete()}
     await db.collection(`cohorts/${C}/tables/${T}/chat`).add({t:Date.now(),role:'sys',text:`تراجع الميسّر عن إغلاق الجولة ${r}. عادت المجموعة إلى الجولة ${r} بقراراتكم كما كانت، ويمكنكم تعديلها قبل أن تُغلق من جديد.`}).catch(()=>{});
@@ -2882,17 +2902,17 @@ async function moveP(u,T,fromT,fromR){const C=route.C;logA(`نقل ${pName(u)} �
 function ctrlBox(){const n=CFG.tables||0;const o=CFG.open||{};const rows=[];let waiting=0,running=0,toReveal=0;
   for(let T=1;T<=n;T++){const s=tStat(T);if(!s){rows.push(`<tr><td><b>${T}</b></td><td colspan="5" class="mute">غير مجهّزة</td></tr>`);continue}const g=s.g;const st=g.over?{k:'done'}:rtState(g);
     if(!g.over&&st.k==='wait')waiting++;if(!g.over&&(st.k==='run'||st.k==='over'))running++;if(g.over&&!g.rev)toReveal++;
-    const lbl=g.over?(g.rev?'<span class="tag ok">انتهت · كُشفت</span>':'<span class="tag warn">انتهت · بانتظار الكشف</span>'):st.k==='wait'?'<span class="tag">بانتظار البدء</span>':st.k==='sched'?`<span class="tag">${st.txt}</span>`:st.k==='run'?`<span class="tag ok">جارية · ${mmss(rLeft(g))}</span>`:'<span class="tag bad">انتهى الوقت</span>';
-    let btn=g.over?(g.rev?'':`<button class="btn sm teal" data-a="revT" data-t="${T}">اكشف الأسرار</button>`):(st.k==='wait'||st.k==='sched')?`<button class="btn sm teal" data-a="startT" data-t="${T}">ابدأ الجولة ${g.round}</button>`:`<button class="btn sm pri" data-a="closeT" data-t="${T}">أغلق الجولة ${g.round}</button>`;
+    const lbl=g.over?(g.rev?'<span class="tag ok">انتهت · عُرضت المواقف</span>':'<span class="tag warn">انتهت · بانتظار عرض المواقف</span>'):st.k==='wait'?'<span class="tag">بانتظار البدء</span>':st.k==='sched'?`<span class="tag">${st.txt}</span>`:st.k==='run'?`<span class="tag ok">جارية · ${mmss(rLeft(g))}</span>`:'<span class="tag bad">انتهى الوقت</span>';
+    let btn=g.over?(g.rev?'':`<button class="btn sm teal" data-a="revT" data-t="${T}">اعرض «مواقف تحت المجهر»</button>`):(st.k==='wait'||st.k==='sched')?`<button class="btn sm teal" data-a="startT" data-t="${T}">ابدأ الجولة ${g.round}</button>`:`<button class="btn sm pri" data-a="closeT" data-t="${T}">أغلق الجولة ${g.round}</button>`;
      if(g.undo&&g.undo.g&&!g.rev)btn+=UNDOT===T?` <button class="btn sm" style="color:var(--bad)" data-a="undoT2" data-t="${T}">تأكيد التراجع عن الجولة ${g.undo.r}</button> <button class="btn sm" data-a="undoTX">إلغاء</button>`:` <button class="btn sm" data-a="undoT" data-t="${T}" title="يعيد المجموعة إلى ما قبل إغلاق الجولة ${g.undo.r}، بقرارات أعضائها كما كانت">تراجع عن إغلاق الجولة ${g.undo.r}</button>`;
     rows.push(`<tr class="${st.k==='over'?'late':''}"><td><b>${T}</b>${CFG.mode&&CFG.mode!=='in'?`<br><span class="small mute">${MODEN[grpMode(T)]}</span>${grpMode(T)==='online'&&roomOf(T)?` <a class="small" href="${roomOf(T)}" target="_blank" rel="noopener">الغرفة</a>`:''}`:''}</td><td>${g.over?'—':g.round+' / 7'}</td><td>${lbl}</td><td>${g.over?'—':`<span style="color:${s.dec<s.act?'var(--warn)':'var(--ok)'}">${s.dec}/${s.act}</span>`}</td><td>${g.over?'—':`<span style="color:${s.vot<s.act?'var(--bad)':'var(--ok)'}">${s.vot}/${s.act}</span>`}${s.E&&!g.over?` · حدث: ${s.ed?'<span style="color:var(--ok)">حُسم</span>':'<span style="color:var(--bad)">لم يُحسم</span>'}`:''}</td><td>${(()=>{const gp=grpPres(T);return gp.L.length?`<span style="color:${gp.off.length?'var(--bad)':'var(--ok)'};font-weight:700">${gp.on}/${gp.L.length}</span>`:'—'})()}</td><td>${btn}</td></tr>`)}
   const team=(TEAM&&TEAM.list)||[];const comps=CORE;
   const prog=team.filter(x=>x&&x.name).map(x=>{let tot=0,rt=0,ap=0;x.tables.forEach(T=>Object.values(AS2[T]||{}).forEach(se=>{tot++;const lv=(OBS[se.uid]||{}).lv||{};if(comps.every(c=>lv[c]))rt++;if(OREP[se.uid]?.status==='approved')ap++}));return `<tr><td>${esc(x.name)}</td><td>${x.tables.join('، ')}</td><td>${rt}/${tot}</td><td>${ap}/${tot}</td></tr>`}).join('');
   const reps=Object.entries(OREP).filter(([u,r])=>r.status==='approved');
-  return `<div class="card ctrl"><h2>غرفة القيادة</h2><p class="small mute">ابدأ الجولات وأغلقها، واكشف الأسرار، وتابع المجموعات كلها من هنا. عند الإغلاق تُحسب الجولة بالقرارات المرسلة، ومن لم يقرر يُحسب له «بقاء» دون ماء.</p>
+  return `<div class="card ctrl"><h2>غرفة القيادة</h2><p class="small mute">ابدأ الجولات وأغلقها، واعرض «مواقف تحت المجهر»، وتابع المجموعات كلها من هنا. عند الإغلاق تُحسب الجولة بالقرارات المرسلة، ومن لم يقرر يُحسب له «بقاء» دون ماء.</p>
    <div class="row" style="margin:8px 0">${[['day','يوم الورشة'],['post','التقييم الذاتي البعدي']].map(([k,l])=>`<button class="btn sm ${o[k]?'on':''}" data-a="openTg" data-k="${k}">${l}: ${o[k]?'مفتوح':'مغلق'}</button>`).join('')}</div>
    ${dayCfg()}
-   <div class="row" style="margin:10px 0"><button class="btn teal" data-a="startAll" ${waiting?'':'disabled'}>ابدأ الجولة لكل المجموعات المنتظرة (${waiting})</button><button class="btn pri" data-a="closeAll" ${running?'':'disabled'}>أغلق جولات كل المجموعات الجارية (${running})</button><button class="btn" data-a="revAll" ${toReveal?'':'disabled'}>اكشف الأسرار لكل المجموعات المنتهية (${toReveal})</button></div>
+   <div class="row" style="margin:10px 0"><button class="btn teal" data-a="startAll" ${waiting?'':'disabled'}>ابدأ الجولة لكل المجموعات المنتظرة (${waiting})</button><button class="btn pri" data-a="closeAll" ${running?'':'disabled'}>أغلق جولات كل المجموعات الجارية (${running})</button><button class="btn" data-a="revAll" ${toReveal?'':'disabled'}>اعرض «مواقف تحت المجهر» لكل المجموعات المنتهية (${toReveal})</button></div>
    <div class="scroll"><table class="t"><thead><tr><th>المجموعة</th><th>الجولة</th><th>الحالة</th><th>القرارات</th><th>المشاركة في التصويت</th><th>المتواجدون</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
    ${prog?`<h3>متابعة الملاحظين</h3><div class="scroll"><table class="t"><thead><tr><th>الملاحظ</th><th>المجموعات</th><th>اكتمل تقييمهم</th><th>تقارير معتمدة</th></tr></thead><tbody>${prog}</tbody></table></div>`:''}
    ${reps.length?`<h3>التقارير المعتمدة (للاطلاع)</h3><div class="row">${reps.map(([u,r])=>`<button class="btn sm ${showRepU===u?'on':''}" data-a="viewRep" data-u="${u}">${esc(r.name||'مشارك')}</button>`).join('')}</div>${showRepU&&OREP[showRepU]?`<div style="margin-top:10px">${reportHTML(OREP[showRepU].d,OREP[showRepU].name||'')}</div>`:''}`:''}
@@ -2962,7 +2982,7 @@ const LOCK=new Set();
 async function onClick(e,b,a,d){
   if(/^i(ntLoad|fl|open|clr|st|pre|inv)$/.test(a)&&await intAct(a,d,b))return;
   // المشارك
-  {const LG={admit:()=>`${d.v==='ok'?'قبل':'رفض'} طلب ${pName(d.u)}`,admitAll:()=>'قبل كل الطلبات المعلّقة',delP:()=>`حذف بيانات ${pName(d.u)}`,startT:()=>`بدأ الجولة للمجموعة ${d.t}`,closeT:()=>`أغلق جولة المجموعة ${d.t}`,startAll:()=>'بدأ الجولة لكل المجموعات المنتظرة',closeAll:()=>'أغلق جولات كل المجموعات الجارية',revT:()=>`كشف أسرار المجموعة ${d.t}`,revAll:()=>'كشف أسرار كل المجموعات المنتهية',openTg:()=>`غيّر حالة مرحلة «${({pre:'القبلي',day:'الورشة',post:'البعدي',report:'التقارير',follow:'المتابعة'})[d.k]||d.k}»`,asgMode:()=>`غيّر إعداد ${({assign:'التوزيع',roleMode:'الأدوار',admit:'القبول'})[d.f]||d.f}`,resetT:()=>`أعاد ضبط مجموعة ${resetArm}`,archTg:()=>'غيّر أرشفة الدفعة',autoAsg:()=>'وزّع المشاركين آلياً'};if(LG[a]&&route.C&&admin)logA(LG[a]())}
+  {const LG={admit:()=>`${d.v==='ok'?'قبل':'رفض'} طلب ${pName(d.u)}`,admitAll:()=>'قبل كل الطلبات المعلّقة',delP:()=>`حذف بيانات ${pName(d.u)}`,startT:()=>`بدأ الجولة للمجموعة ${d.t}`,closeT:()=>`أغلق جولة المجموعة ${d.t}`,startAll:()=>'بدأ الجولة لكل المجموعات المنتظرة',closeAll:()=>'أغلق جولات كل المجموعات الجارية',revT:()=>`عرض «مواقف تحت المجهر» للمجموعة ${d.t}`,revAll:()=>'عرض «مواقف تحت المجهر» لكل المجموعات المنتهية',openTg:()=>`غيّر حالة مرحلة «${({pre:'القبلي',day:'الورشة',post:'البعدي',report:'التقارير',follow:'المتابعة'})[d.k]||d.k}»`,asgMode:()=>`غيّر إعداد ${({assign:'التوزيع',roleMode:'الأدوار',admit:'القبول'})[d.f]||d.f}`,resetT:()=>`أعاد ضبط مجموعة ${resetArm}`,archTg:()=>'غيّر أرشفة الدفعة',autoAsg:()=>'وزّع المشاركين آلياً'};if(LG[a]&&route.C&&admin)logA(LG[a]())}
   if(a==='adt'){ADT=d.k||'ov';return render()}
   if(a==='pf'){PF=d.k;return render()}
   if(a==='pdet'){PDET=PDET===d.u?null:d.u;return render()}
