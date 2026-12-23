@@ -722,7 +722,7 @@ function evRemind(cur){const I=evImpl(G);if(!I||!I.pick||!me)return '';const w=I
 const RTOM={};let RTOK='';
 const rtoSeenK=()=>'rto_'+(local.on?'local':route.C+'_'+route.T)+'_'+((G&&G.gen)||'');
 function rtoSeen(){const k=rtoSeenK();try{return +localStorage.getItem(k)||RTOM[k]||0}catch(e){return RTOM[k]||0}}
-function rtoClose(){const f=G&&G.flash,k=rtoSeenK();if(f){const v=f.t||f.r;RTOM[k]=v;flashSeen=v;try{localStorage.setItem(k,String(v))}catch(e){}}{const E=G&&evNow(G);if(E&&me&&evDecider(G,E)!==me)popMark('ev_'+G.gen+'_'+G.round)}const el=$('rto');if(el){el.classList.add('out');setTimeout(()=>{el.innerHTML='';el.className='';RTOK='';render()},200)}}
+function rtoClose(){try{const f=G&&G.flash;if(f&&RTOK)logE('rto',{r:f.r})}catch(e){}const f=G&&G.flash,k=rtoSeenK();if(f){const v=f.t||f.r;RTOM[k]=v;flashSeen=v;try{localStorage.setItem(k,String(v))}catch(e){}}{const E=G&&evNow(G);if(E&&me&&evDecider(G,E)!==me)popMark('ev_'+G.gen+'_'+G.round)}const el=$('rto');if(el){el.classList.add('out');setTimeout(()=>{el.innerHTML='';el.className='';RTOK='';render()},200)}}
 function evLoc(g,E){const id={fever:feverT(g),car:'run',o_snake:snakeV(g),o_find:'cam',o_carve:'cam',o_dune:'run',o_fuel:'run',o_hidden:hidV(g)}[E.id]||'lead';const x=g.m[id]||g.m.lead;return Math.max(0,Math.min(5,x.top?5:x.camp||0))}
 function evScene(E,k,big){return `<div class="evs ${big?'big':''}"><div class="evsb" aria-hidden="true">${locArt(k)}</div><div class="evsf">${evArt(E.id)}</div><i class="sd s1"></i><i class="sd s2"></i><i class="sd s3"></i><span class="evst">قرب ${ST[k]}</span></div>`}
 function rtoHTML(){const f=G.flash,r=f.r,h=(G.hist||[]).find(x=>x.r===r),hp=(G.hist||[]).find(x=>x.r===r-1);const m=G.m[me]||{};
@@ -1068,7 +1068,7 @@ async function beat(off){if(!db||!uid||local.on||!(route.k==='part'||route.k==='
    const now=Date.now();if(route.k==='table'&&!off&&document.visibilityState==='visible')ONTM+=Math.min(45,(now-(beat.last||now))/1000);beat.last=now;
    await ref.set({t:now,off:!!off,k:route.k,T:route.k==='table'?route.T:((MYC&&(MYC.table||MYC.aT))||null),role:me||(MYC&&MYC.role)||null,name:(ME&&ME.name)||'',tm:Math.round(ONTM)})}catch(e){}}
 function startBeat(){clearInterval(onBeat);ONTM=null;beat.last=Date.now();if(route.k==='part'||route.k==='table'){setTimeout(()=>beat(),1500);onBeat=setInterval(()=>beat(),30000)}}
-document.addEventListener('visibilitychange',()=>{if(route.k==='part'||route.k==='table'){if(document.visibilityState==='hidden')beat(true);else beat()}});
+document.addEventListener('visibilitychange',()=>{if(route.k==='table'&&G&&!G.over&&!local.on){if(document.visibilityState==='hidden')AWAYT=Date.now();else if(AWAYT){const sec=Math.round((Date.now()-AWAYT)/1000);AWAYT=0;if(sec>=5)logE('away',{sec})}}if(route.k==='part'||route.k==='table'){if(document.visibilityState==='hidden')beat(true);else beat()}});
 function onSub(C){if(!db)return;subs.push(db.collection(`cohorts/${C||route.C}/on`).onSnapshot(q=>{ON={};q.docs.forEach(d=>ON[d.id]=d.data());render()},()=>{}))}
 setInterval(()=>{if(['fac','obs','admin','coord'].includes(route.k)){const ae=document.activeElement;if(!(ae&&ae.matches&&ae.matches('input,select,textarea')))render()}},30000);
 function grpPres(T){const se=AS2[T]||((OT[T]||{}).seats)||{};const L=Object.entries(se).filter(([r,v])=>v&&v.uid).map(([r,v])=>({r,u:v.uid,name:v.name,p:presOf(v.uid)}));return {L,on:L.filter(x=>x.p.s==='on').length,off:L.filter(x=>x.p.s!=='on')}}
@@ -1798,7 +1798,7 @@ function pickRole(){
 }
 function chal(title,body,btns,done){return `<div class="pp" style="border-color:var(--acc)"><b style="color:var(--acc)">تحدّيك الفردي: ${title}</b><p class="small" style="margin:6px 0">${body}</p>${done?`<p class="small"><b>${done}</b></p>`:`<div class="row">${btns}</div>`}</div>`}
 const SHM={};
-let secOpen=null;
+let secOpen=null,SECT=0,AWAYT=0;
 function secretPanel(){
   const r=me,g=G;const L=[];let C='';
   if(r==='lead'){L.push('أنت صاحب القرار النهائي في توزيع الماء وإنهاء الجولات.','الماء يخفف الإجهاد إلى النصف، وبدونه يصبح التقدم من سهل أبو بَحر فما بعده أقسى. والماء كله محمول في مركبة الإسناد التي يقودها القصّاص.','<b>معلومة سرية:</b> الجهة الراعية أبلغتك وحدك أن العبور لا يُعتمد إذا وصل أقل من ثلاثة أعضاء.');
@@ -2193,7 +2193,7 @@ function repData(){
   const comps=CORE;
   return {role:RM[r].n,team:g?{score:scoreOf(g).total,arrived:scoreOf(g).tops,evacuated:scoreOf(g).outs,arrivedSelf:g.m[r].top,evacuatedSelf:g.m[r].out}:null,
     competencies:comps.map(k=>({code:k,name:CM[k].n,definition:CM[k].d,observerLevel:(o.lv||{})[k]||null,autoSuggestion:A.L?A.L[k]||null:null,autoEvidence:A.E?A.E[k]||'':'',observedBehaviors:(o.chips||[]).filter(z=>z.c===k).map(z=>`${z.s==='+'?'إيجابي':'فرصة'}: ${z.x} (الجولة ${z.r})`),recommendation:CM[k].rec})),
-    observerNotes:(o.notes||[]).map(n=>`الجولة ${n.r}: ${n.x}`),peerFeedback:(()=>{const p=peerAgg(u);return {raters:p.n,peerAverage:p.avg?Object.fromEntries(CORE.map((c,i)=>[c,p.avg[i]])):null,selfRating:p.self?Object.fromEntries(CORE.map((c,i)=>[c,p.self[i]])):null,nominations:Object.fromEntries(CORE.map((c,i)=>[c,p.nom[i]])),praise:p.add,tips:p.tip,scale:'1 نادراً، 2 أحياناً، 3 كثيراً، 4 باستمرار'}})(),eventDecisions:g?evlFor(g,r):[],
+    observerNotes:(o.notes||[]).map(n=>`الجولة ${n.r}: ${n.x}`),engagement:(()=>{const E=(t&&t.ev||[]).filter(e=>e.role===r&&(!g||e.gen===g.gen));const op=k=>E.filter(e=>e.type==='open'&&e.v&&e.v.k===k);const aw=E.filter(e=>e.type==='away');return {secretFirstOpenedRound:op('s')[0]?Math.min(...op('s').map(e=>e.r)):null,secretOpenCount:op('s').length,goalFirstOpenedRound:op('g')[0]?Math.min(...op('g').map(e=>e.r)):null,goalOpenCount:op('g').length,leftPageDuringRounds:aw.length,leftPageSeconds:aw.reduce((a,e)=>a+((e.v&&e.v.sec)||0),0)}})(),peerFeedback:(()=>{const p=peerAgg(u);return {raters:p.n,peerAverage:p.avg?Object.fromEntries(CORE.map((c,i)=>[c,p.avg[i]])):null,selfRating:p.self?Object.fromEntries(CORE.map((c,i)=>[c,p.self[i]])):null,nominations:Object.fromEntries(CORE.map((c,i)=>[c,p.nom[i]])),praise:p.add,tips:p.tip,scale:'1 نادراً، 2 أحياناً، 3 كثيراً، 4 باستمرار'}})(),eventDecisions:g?evlFor(g,r):[],
     participant:{job:(PEOPLE.find(x=>x.id===u)||{}).title||null,org:(PEOPLE.find(x=>x.id===u)||{}).org||null,experience:(PEOPLE.find(x=>x.id===u)||{}).exp||null},selfAssessmentQuality:{pre:c&&c.pre&&c.pre.meta||null,post:c&&c.post&&c.post.meta||null,note:'cons = نسبة اتساق الإجابات في الأزواج المتشابهة، neu = مرات الحياد، to = الفقرات التي انتهى وقتها'},
     timeInSimulation:presOf(u).tm?fmtT(presOf(u).tm):null,cohortAverageTime:(()=>{const v=Object.values(ON).map(x=>x.tm||0).filter(Boolean);return v.length?fmtT(v.reduce((a,b)=>a+b,0)/v.length):null})(),
     selfAssessmentPre:c&&c.pre?c.pre.sc:null,selfAssessmentPost:c&&c.post?c.post.sc:null,developmentPlan:c&&c.post?c.post.plan:null};
@@ -2210,6 +2210,7 @@ async function draftReport(){
 - التقييم الذاتي (من 12 لكل جدارة) يقيس أولويات نسبية لا مستوى. قارن بين القبلي والبعدي إن وُجدا، وقارنه بملاحظة الملاحظ بحذر.
 - استخدم recommendation لكل جدارة أساساً لتوصيات فرص التطوير، وكيّفها.
 - استخدم peerFeedback (تقييم الزملاء من 4 بمقياس التكرار) مصدراً لكل جدارة مع ملاحظات الملاحظ، وأشر إلى الفرق بين تقييم الزملاء وتقييمه لنفسه إن كان واضحاً. لا تقتبس نصائح الزملاء حرفياً.
+- engagement يبين متى فتح المشارك معلوماته السرية وهدفه أول مرة وعدد مرات خروجه من الصفحة أثناء الجولات. لا تحاسبه على إخفاء معلومة لم يفتحها بعد، واذكر الخروج المتكرر بلطف إن كان لافتاً.
 - إن وُجدت eventDecisions فاذكر في overview أو evidence جملة عن تفاهمه في قرارات الأحداث: هل قرّر بعد اتفاق، وهل التزم بما اتُّفق عليه، وما الذي ترتّب. وصِفها سلوكاً لا حكماً.
 أعد JSON فقط بهذا الشكل:
 {"overview":"ثلاث جمل","comps":[{"code":"ج1","level":3,"evidence":"جملتان"}],"strengths":["...","..."],"opps":[{"text":"...","rec":"..."},{"text":"...","rec":"..."}],"selfView":"جملتان عن التقييم الذاتي","planComment":"جملة أو جملتان عن خطة التطوير"}
@@ -2726,7 +2727,7 @@ const ntfUnread=()=>ntfIsPart()?NTF.filter(n=>!n.read).length:(()=>{const r=ntfR
 function ntfBell(){if(!NTFkey||(!ntfIsPart()&&!ntfTeamKey()))return '';const n=ntfUnread();return `<button class="btn sm ntfb ${n?'has':''}" data-a="ntfO" aria-label="الإشعارات${n?': '+n+' جديدة':''}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3a1.5 1.5 0 0 0-3 0v1.16A7 7 0 0 0 5 11v5l-2 2v1h18v-1Z"/></svg><span>الإشعارات</span>${n?`<b class="ntfc">${n}</b>`:''}</button>`}
 function ntfFab(){const n=ntfUnread();return `<button class="btn bell" data-a="ntfO" aria-label="الإشعارات${n?': '+n+' جديدة':''}">${BELL}${n?`<span class="bdg">${n>9?'9+':n}</span>`:''}</button>`}
 function ntfPanel(){if(!NTFO||!NTFkey)return '';return `<div class="card npanel ntfp"><div class="row" style="justify-content:space-between"><h2 style="margin:0;border:0;padding:0">الإشعارات</h2><button class="btn sm" data-a="ntfO">إغلاق</button></div>${ntfMine().length?ntfMine().slice(0,40).map(n=>`<div class="ntfi"><div class="small mute">${esc(n.from&&n.from.r||'')}${n.from&&n.from.n?' · '+esc(n.from.n):''} · ${new Date(n.t).toLocaleString('ar-SA',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'})}</div><div>${esc(n.text)}</div></div>`).join(''):'<p class="small mute">لا إشعارات بعد.</p>'}</div>`}
-async function ntfOpen(){NTFO=!NTFO;if(NTFO){if(ntfIsPart()){NTF.filter(n=>!n.read).forEach(n=>{db.doc(`people/${uid}/ntf/${n.id}`).update({read:true}).catch(()=>{})})}else{try{const r=ntfReadSet();ntfMine().forEach(n=>r.add(n.id));localStorage.setItem('ntfr_'+route.C,JSON.stringify([...r].slice(-300)))}catch(e){}}}render()}
+async function ntfOpen(){NTFO=!NTFO;if(NTFO){if(ntfIsPart()){NTF.filter(n=>!n.read).forEach(n=>{db.doc(`people/${uid}/ntf/${n.id}`).update({read:true,rt:Date.now()}).catch(()=>{})})}else{try{const r=ntfReadSet();ntfMine().forEach(n=>r.add(n.id));localStorage.setItem('ntfr_'+route.C,JSON.stringify([...r].slice(-300)))}catch(e){}}}render()}
 const ntfSenderRole=()=>route.k==='admin'?(OWNER?'مدير البرنامج':'الإدارة'):route.k==='fac'||(route.k==='obs'&&isFac())?'الميسّر':route.k==='coord'?'المنسّق':'الملاحظ';
 function ntfTargets(){const k=route.k,fac=k==='fac'||(k==='obs'&&isFac());const team=[];
   if(k==='admin'){const f=TEAM&&TEAM.fac;if(f&&f.name)team.push(['fac','الميسّر الرئيسي · '+f.name]);if(TEAM&&TEAM.coord&&TEAM.coord.name)team.push(['coord','المنسّق · '+TEAM.coord.name]);((TEAM&&TEAM.list)||[]).forEach((o,i)=>{if(o&&o.name)team.push(['obs:'+i,'ملاحظ · '+o.name+(o.tables&&o.tables.length?' · م'+o.tables.join('، '):'')])})}
@@ -3217,8 +3218,8 @@ async function onClick(e,b,a,d){
       for(let T=1;T<=n;T++){const ref=db.doc(`cohorts/${route.C}/tables/${T}`);const sn=await ref.get();if(!sn.exists)continue;const g=sn.data();if(g.over)continue;const evt=clone(g.evt||{});
         if(x)evt[sl]={id:x.id,opt:true,...(x.ok!=null?{ok:x.ok}:{})};else if(evt[sl]&&evt[sl].opt)delete evt[sl];await ref.set({...g,evt})}
       logA(x?`أطلق الحدث الاختياري «${OPTEV[x.id].n}» للجولة ${sl} على كل المجموعات (${x.why})`:`ألغى الحدث الاختياري للجولة ${sl}`);toast(x?'أُطلق الحدث على كل المجموعات':'أُلغي الحدث');OPTARM=null;render()}catch(e){toast('تعذّر الحفظ')}return}
-  if(a==='secO'){secOpen=d.k;return render()}
-  if(a==='secX'){secOpen=null;return render()}
+  if(a==='secO'){if(secOpen&&secOpen!==d.k&&SECT)logE('close',{k:secOpen,dur:Math.round((Date.now()-SECT)/1000)});secOpen=d.k;SECT=Date.now();logE('open',{k:d.k});return render()}
+  if(a==='secX'){if(secOpen&&SECT)logE('close',{k:secOpen,dur:Math.round((Date.now()-SECT)/1000)});secOpen=null;SECT=0;return render()}
   if(a==='popX'){popMark(d.id);return render()}
   if(a==='bell'){bellOpen=!bellOpen;if(bellOpen&&ntfIsPart()&&db&&uid)NTF.filter(n=>!n.read).forEach(n=>db.doc(`people/${uid}/ntf/${n.id}`).update({read:true}).catch(()=>{}));if(!bellOpen){const now=Date.now();bellSeen=now;try{localStorage.setItem(seenKey(),String(now))}catch(x){}}return render()}
   if(a==='bDis'){bDis=d.id;return render()}
