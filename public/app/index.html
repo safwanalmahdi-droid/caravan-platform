@@ -798,7 +798,7 @@ function consOf(ans){let ok=0,all=0;CONS.forEach((c,ci)=>{const a=(ans||{})['c'+
   const ref=c[4].reduce((s,i)=>s+dir('p',i),0);if(!ref)return;const cd=(a.side===0?c[0]:c[2])===X?1:-1;all++;if(Math.sign(ref)===cd)ok++});return all?Math.round(ok/all*100):null}
 
 /* ================= الحالة ================= */
-let MYEMAIL='',MYCOH=null,MYNAME='',OWNER=false,MCP=null,db=null,U=null,SM=null,DL=null,uid=null,admin=false,connected=false;
+let VIS=false,VCO=null,VST=null,VTB={},MYEMAIL='',MYCOH=null,MYNAME='',OWNER=false,MCP=null,db=null,U=null,SM=null,DL=null,uid=null,admin=false,connected=false;
 let route=(()=>{try{return parse()}catch(e){return {k:'home'}}})(),subs=[];
 let CFG=null,ME=null,MYC=null,REP=null,meLoaded=false;const KEEP={};const openSet=new Set();
 // اللعبة
@@ -929,6 +929,7 @@ function parse(){
   if(m=h.match(/^#f-([A-Z0-9]{5})$/))return {k:'fac',C:m[1]};
   if(m=h.match(/^#a-([A-Z0-9]{5})$/))return {k:'admin',C:m[1]};
   if(m=h.match(/^#k-([A-Z0-9]{5})$/))return {k:'coord',C:m[1]};
+  if(m=h.match(/^#v-([A-Z0-9]{5})$/))return {k:'vis',C:m[1]};
   return {k:'home'};
 }
 function go(h){if(location.hash===h)load();else location.hash=h}
@@ -942,9 +943,11 @@ function load(){
   if(route.k==='local'){startLocal();return}
   AM={};AS2={};AP={};ctrlSubs={};showRepU=null;delArm=null;
   if(route.k==='home'&&db&&admin){loadCoh().then(()=>{if(!OWNER)loadMyCoh()});loadOnAll()}
+  if(route.k==='home'&&db&&VIS)loadCoh();
+  if(route.k==='vis'&&db&&VIS){visLoad(route.C);render();return}
   if(route.k==='prog'&&db&&admin){loadProg();render();return}
   if(route.k==='pntf'&&db&&admin){loadPN();render();return}
-  if(route.k==='sup'&&db&&admin){loadSup();render();return}
+  if(route.k==='sup'&&db&&(admin||VIS)){loadSup();render();return}
   if(route.k==='intr'&&db&&admin){if(!COH)loadCoh();intSub();if(!INT||!INT.list||!INT.list.length)loadINT();render();return}
   if(route.k==='home'||!db){render();return}
   const C=route.C;
@@ -968,9 +971,9 @@ function load(){
   if((route.k==='obs'||route.k==='fac')&&admin){subs.push(db.collection(`obs/${C}/r`).onSnapshot(q=>{OBS={};q.docs.forEach(d=>{const v=d.data(),l=OBSP[d.id];OBS[d.id]=l&&(l.at||0)>(v.at||0)?l:v});Object.keys(OBSP).forEach(u=>{if(!OBS[u])OBS[u]=OBSP[u]});render()},err));subs.push(db.collection(`obs/${C}/rep`).onSnapshot(q=>{OREP={};q.docs.forEach(d=>OREP[d.id]=d.data());render()},err))}
   if(route.k==='admin'&&admin){
     logSub();subs.push(db.collection(`cfg/${C}/asg`).onSnapshot(q=>{ASGM={};q.docs.forEach(d=>ASGM[d.id]=d.data());pcMerge();render()},()=>{}));admBoardSub&&setTimeout(()=>admBoardSub(),300);
-    subs.push(db.collection('people').where('cohorts','array-contains',C).onSnapshot(q=>{PEOPLE=q.docs.map(d=>({id:d.id,...d.data()}));loadPC();render();setTimeout(intAuto,200);if(OWNER)calSoon()},err));if(OWNER)intSub();
+    subs.push(db.collection('people').where('cohorts','array-contains',C).onSnapshot(q=>{PEOPLE=q.docs.map(d=>({id:d.id,...d.data()}));loadPC();render();setTimeout(intAuto,200);if(OWNER){calSoon();cstatSoon()}},err));if(OWNER)intSub();
     if(OWNER)subs.push(db.collection('dupreq').onSnapshot(q=>{DUPR=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.C===C);render()},()=>{}));
-    subs.push(db.collection(`cfg/${C}/adm`).onSnapshot(q=>{ADM={};q.docs.forEach(d=>ADM[d.id]=d.data());render();if(OWNER)calSoon()},()=>{}));
+    subs.push(db.collection(`cfg/${C}/adm`).onSnapshot(q=>{ADM={};q.docs.forEach(d=>ADM[d.id]=d.data());render();if(OWNER){calSoon();cstatSoon()}},()=>{}));
     subs.push(db.collection(`obs/${C}/rep`).onSnapshot(q=>{OREP={};q.docs.forEach(d=>OREP[d.id]=d.data());render()},err));
     subs.push(db.collection(`obs/${C}/r`).onSnapshot(q=>{OBS={};q.docs.forEach(d=>{const v=d.data(),l=OBSP[d.id];OBS[d.id]=l&&(l.at||0)>(v.at||0)?l:v});Object.keys(OBSP).forEach(u=>{if(!OBS[u])OBS[u]=OBSP[u]});render()},err));
   }
@@ -986,7 +989,7 @@ async function boot(){
     const [u,d,s,dl]=await Promise.all(['user','db','sample','downloads'].map(n=>c?.use?.(n).catch(()=>null)??null));
     U=u;db=d;SM=s;DL=dl;
     c?.use?.('mcp').then(m=>{MCP=m;render()}).catch(()=>{});
-    if(U){uid=await U.id();admin=!!(await U.canEdit());OWNER=!!(await U.isOwner().catch(()=>false));try{const m=await U.me();MYNAME=(m&&m.name)||'';MYEMAIL=((m&&m.email)||'').toLowerCase();if(m&&m.isOwner)OWNER=true;if(m&&m.isSuper)SUPER=true}catch(e){}
+    if(U){uid=await U.id();admin=!!(await U.canEdit());OWNER=!!(await U.isOwner().catch(()=>false));try{const m=await U.me();MYNAME=(m&&m.name)||'';MYEMAIL=((m&&m.email)||'').toLowerCase();if(m&&m.isOwner)OWNER=true;if(m&&m.isSuper)SUPER=true;if(m&&m.isVisitor&&!admin)VIS=true}catch(e){}
       if(!OWNER&&admin&&db&&MYEMAIL){try{const g=await db.doc('obs/_mgr').get();if(g.exists&&((g.data()||{}).emails||[]).map(x=>String(x).toLowerCase().trim()).includes(MYEMAIL))OWNER=true}catch(e){}}}
   }catch(e){}
   try{setWatch()}catch(e){}
@@ -1013,7 +1016,8 @@ function render(chatOnly){
   else if(route.k==='local')h=gameView();
   else if(route.k==='prog')h=admin?progView():noAdmin();
   else if(route.k==='pntf')h=OWNER?pnView():noOwner();   else if(route.k==='intr')h=OWNER?intView():noOwner();
-  else if(route.k==='sup')h=SUPER?supView():noOwner();
+  else if(route.k==='sup')h=SUPER||VIS?supView():noOwner();
+  else if(route.k==='vis')h=VIS?visCohort():noOwner();
   else if(!db)h=noDb();
   else if(route.k==='part')h=partView();
   else if(route.k==='table')h=tableView();
@@ -1090,7 +1094,7 @@ const tplFill=(t,o)=>String(t||'').replace(/\s*\{الاسم\}/g,o.name?' '+o.nam
 function setApply(){const f=String(SET_T.jfForm||'').trim();if(/^\d{8,20}$/.test(f)){JF_FORM=f;JF_URL='https://form.jotform.com/'+f}}
 function setWatch(){if(!db||setSubs.length)return;
   setSubs.push(db.doc('conf/pub').onSnapshot(x=>{SET_P=x.exists?x.data():{};render()},()=>{}));
-  if(admin)setSubs.push(db.doc('conf/team').onSnapshot(x=>{SET_T=x.exists?x.data():{};setApply();render()},()=>{}))}
+  if(admin||VIS)setSubs.push(db.doc('conf/team').onSnapshot(x=>{SET_T=x.exists?x.data():{};setApply();render()},()=>{}))}
 const fzBtn=()=>`<button class="btn sm fzb" data-a="fz" aria-label="تكبير الخط" title="تكبير الخط">أ+</button>`;
 const whoLine=()=>(route.k==='part'||route.k==='table')&&ME&&ME.name?`<span class="who">مسجّل باسم: <b>${esc(ME.name)}</b></span>`:'';
 const netChip=()=>(route.k==='part'||route.k==='table')&&db?`<span class="net ${NET.ok&&!pendN()?'':'off'}" role="status"><i></i>${NET.ok&&!pendN()?'متصل':(pendN()?'جارٍ إعادة الاتصال · سيُرسل قرارك تلقائياً':'جارٍ إعادة الاتصال')}</span>`:'';
@@ -1184,6 +1188,7 @@ function homeLoad(){if(HOMEME!==undefined||!db||!uid)return;HOMEME=null;
     await Promise.all(cs.map(async C=>{try{const c=await db.doc('cfg/'+C).get();if(c.exists)HOMEC[C]=c.data()}catch(e){}}));render()}).catch(()=>{HOMEME={};render()})}
 const ABOUT='قافلة تتبنّاها افتراضياً جهة راعية، تعبر الربع الخالي في سبع جولات من واحة الأحساء إلى واحة السُّلَيِّل. لكل عضو دور ومعلومات خاصة، والوصول إنجاز للفريق كله.';
 function home(){
+  if(VIS&&connected)return visHome();
   if(admin&&connected)return teamHome();
   if(route.team)return teamLogin();
   homeLoad();const mine=((HOMEME&&HOMEME.cohorts)||[]).filter(C=>HOMEC[C]).reverse();
@@ -1211,10 +1216,11 @@ function teamLogin(){
 
 /* ================= حساب المشرف العام ================= */
 async function audit(what){if(!db||!MYEMAIL)return;try{await db.collection('audit').add({t:Date.now(),by:MYEMAIL,what:String(what).slice(0,200)})}catch(e){}}
-async function loadSup(){if(!db||!SUPER)return;const v={mgrs:[],log:[],jf:null,staff:[],hist:[]};
+async function loadSup(){if(db&&VIS&&!SUPER){SUPV={mgrs:[],log:[],jf:null,staff:[],hist:[],vis:[]};if(!SUPTL.some(x=>x[0]===SUPT&&VISTABS.includes(x[0])))SUPT='gen';render();return}if(!db||!SUPER)return;const v={mgrs:[],log:[],jf:null,staff:[],hist:[]};
   try{v.mgrs=(await db.collection('mgrs').get()).docs.map(d=>({em:d.id,...d.data()})).sort((a,b)=>(b.t||0)-(a.t||0))}catch(e){v.err=1}
   try{v.log=(await db.collection('audit').orderBy('t','desc').limit(100).get()).docs.map(d=>d.data())}catch(e){}
   try{const s=await db.doc('sys/secrets').get();v.jf=s.exists?s.data():null}catch(e){}
+  try{v.vis=(await db.collection('vis').get()).docs.map(d=>({em:d.id,...d.data()}))}catch(e){v.vis=[]}
   try{v.staff=(await db.collection('staff').get()).docs.map(d=>({em:d.id,...d.data()}))}catch(e){}
   try{v.hist=(await db.collection('confh').orderBy('t','desc').limit(50).get()).docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
   if(!COH)try{await loadCoh()}catch(e){}
@@ -1246,11 +1252,41 @@ function confRead(k){const g=supV();
 async function confSave(k,patch,label){const doc=CONFDOC[k],cur=doc==='pub'?SET_P:SET_T;const before=JSON.parse(JSON.stringify(cur||{}));const after={...before,...patch};
   await db.doc('conf/'+doc).set(after);try{await db.collection('confh').add({doc,before,after,by:MYEMAIL,t:Date.now(),what:label})}catch(e){}
   await audit('غيّر الإعدادات: '+label);loadSup()}
+/* ===== حساب الزائر: اطلاع فقط، دون أسماء أو بيانات تواصل ===== */
+const VISTABS=['gen','def','tpl','data'];
+const VISOK=new Set(['nav','back','supT','visC','fz','gLogout','gLogin','sndTg','rtoX']);
+async function visLoad(C){VCO=null;VST=null;VTB={};try{const c=await db.doc('cfg/'+C).get();VCO=c.exists?c.data():{};CFG=VCO}catch(e){VCO={}}
+  try{const x=await db.doc('cstat/'+C).get();VST=x.exists?x.data():{}}catch(e){VST={}}
+  for(let T=1;T<=(VCO.tables||0);T++){try{const g=await db.doc(`cohorts/${C}/tables/${T}`).get();VTB[T]=g.exists?g.data():null}catch(e){}}render()}
+function visHome(){const all=(COH||[]).filter(c=>!c.archived);
+  return `${head('حساب الزائر','اطلاع فقط: ترى الدفعات وإعداداتها ومراحلها وأرقامها المجمّعة، دون أسماء أو بيانات تواصل، ولا تستطيع تعديل شيء.')}
+   <div class="g2" style="margin-top:14px"><div class="card"><h2>جرّب المحاكاة</h2><p class="small mute">العب الجولات السبع بالأدوار الخمسة على جهاز واحد. التجربة على جهازك فقط ولا تُحفظ في المنصة.</p><button class="btn teal" data-a="nav" data-h="#local">تجربة على جهاز واحد</button></div>
+   <div class="card"><h2>إعدادات المنصة</h2><p class="small mute">الإعدادات العامة وافتراضيات الدفعات والرسائل والقوالب والخصوصية.</p><button class="btn" data-a="nav" data-h="#s">عرض الإعدادات</button></div></div>
+   <div class="card" style="margin-top:14px"><h2>الدفعات (${COH?all.length:'…'})</h2>${!COH?'<p class="mute">جارٍ التحميل…</p>':all.length?all.map(c=>{const sc=c.sched||{};return `<div class="crow"><div class="cn1"><b>${esc(c.name||'دفعة')}</b><span class="small mute"><b dir="ltr">${esc(c.id)}</b>${c.trial?' · تجريبية':''} · ${cohStatus(c)}${sc.d?' · '+esc(sc.d):''} · ${MODEN[c.mode==='mixed'?'in':(c.mode||'in')]}</span></div><button class="btn sm" style="flex:none" data-a="nav" data-h="#v-${esc(c.id)}">عرض</button></div>`}).join(''):'<p class="small mute">لا توجد دفعات.</p>'}</div>
+   <p style="text-align:center;margin-top:14px"><button class="btn sm" data-a="gLogout">خروج</button></p>`}
+function visCohort(){const C=route.C;if(!VCO)return head('دفعة','جارٍ التحميل…');const c=VCO,sc=c.sched||{},st=VST||{},o=OPN();
+  const yn=v=>v?'<span class="tag ok">مفتوحة</span>':'<span class="tag">مغلقة</span>';
+  const ST2=[['pre','التسجيل والتقييم الذاتي القبلي'],['day','يوم الورشة'],['post','التقييم الذاتي البعدي'],['report','التقارير الفردية'],['follow','المتابعة والتقييم بعد ستة أشهر']];
+  const set=[['طريقة التقديم',MODEN[cMode()]],['عدد المجموعات',c.tables||0],['القبول',(c.admit||'open')==='approval'?'بعد موافقة مدير البرنامج':'مفتوح لكل من لديه الرمز'],['التوزيع',{self:'يختار المشارك مجموعته',auto:'آلي متوازن',admin:'يحدده المدير'}[c.assign||'self']||c.assign],['الفصل بين الجنسين في التوزيع الآلي',(c.gsep||sdef('gsep'))!=='off'?'نعم':'لا'],['الشراكة في الدور',(c.share||sdef('share'))==='off'?'لا':'نعم'],['انتقال المراحل',flowAuto()?'آلي':'يدوي'],['مدة الجولة',((c.dur||{}).a||10)+' دقائق للجولات الأولى، و'+((c.dur||{}).b||8)+' للباقية']];
+  const nums=[['المسجّلون',st.reg],['المقبولون',st.adm],['الموزّعون على مجموعات',st.asg],['أكملوا التقييم القبلي',st.pre],['أكملوا التقييم البعدي',st.post]];
+  const grp=Array.from({length:c.tables||0},(_,i)=>{const T=i+1,g=VTB[T];if(!g)return `<tr><td data-l="المجموعة"><b>${T}</b></td><td data-l="الحالة" colspan="3">لم تبدأ</td></tr>`;
+    const ms=Object.values(g.m||{});const top=ms.filter(x=>x.top).length,out=ms.filter(x=>x.out).length,far=Math.max(0,...ms.map(x=>x.top?5:x.camp||0));
+    return `<tr><td data-l="المجموعة"><b>${T}</b></td><td data-l="الحالة">${g.over?'انتهت الرحلة':g.round>1||(g.hist||[]).length?'الجولة '+Math.min(7,g.round):'لم تبدأ'}</td><td data-l="أبعد محطة">${ST[far]}</td><td data-l="الوصول">${top} وصلوا · ${out} خرجوا</td></tr>`}).join('');
+  return head(esc(c.name||'دفعة'),`حساب الزائر · اطلاع فقط · رمز الدفعة <b dir="ltr">${esc(C)}</b>${c.trial?' · تجريبية':''}`)+
+   `<div class="card" style="margin-top:14px"><h2>الموعد والمكان</h2><p>${sc.d?esc(sc.d)+' · من '+esc(sc.f||'09:00')+' إلى '+esc(sc.t||'15:00'):'لم يُحدَّد بعد'}</p><p class="small mute">${cMode()==='online'?'عن بُعد':'حضوري'+(c.venue?' · '+esc(c.venue):'')}</p></div>
+   <div class="card" style="margin-top:14px"><h2>المراحل</h2><div style="overflow-x:auto"><table class="stack" style="width:100%"><tbody>${ST2.map(([k,l])=>`<tr><td data-l="المرحلة">${l}</td><td data-l="الحالة">${yn(o[k])}</td></tr>`).join('')}</tbody></table></div></div>
+   <div class="card" style="margin-top:14px"><h2>الأرقام</h2>${st.t?`<div class="g3">${nums.map(([l,v])=>`<div class="pp"><span class="small mute">${l}</span><b style="display:block;font-size:26px">${v==null?'—':v}</b></div>`).join('')}</div><p class="small mute" style="margin:8px 0 0">آخر تحديث ${new Date(st.t).toLocaleString('ar-SA-u-nu-latn',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})}. تتحدث حين يفتح مدير البرنامج الدفعة.</p>`:'<p class="small mute">لا أرقام بعد. تظهر حين يفتح مدير البرنامج الدفعة.</p>'}</div>
+   <div class="card" style="margin-top:14px"><h2>المجموعات</h2><div style="overflow-x:auto"><table class="stack" style="width:100%"><thead><tr><th>المجموعة</th><th>الحالة</th><th>أبعد محطة</th><th>الوصول</th></tr></thead><tbody>${grp||'<tr><td>لا مجموعات</td></tr>'}</tbody></table></div></div>
+   <div class="card" style="margin-top:14px"><h2>الإعدادات</h2><div style="overflow-x:auto"><table class="stack" style="width:100%"><tbody>${set.map(([l,v])=>`<tr><td data-l="الإعداد">${l}</td><td data-l="القيمة">${esc(String(v))}</td></tr>`).join('')}</tbody></table></div></div>`}
+/* أرقام الدفعة المجمّعة للزوار (بلا أسماء): يكتبها حساب المدير عند فتح الدفعة */
+let CSTT=null,CSTLAST='';function cstatSoon(){if(!OWNER||route.k!=='admin')return;clearTimeout(CSTT);CSTT=setTimeout(async()=>{const C=route.C;const ap=(CFG.admit||'open')==='approval';
+  const v={reg:PEOPLE.length,adm:PEOPLE.filter(p=>!ap||ADM[p.id]).length,asg:PEOPLE.filter(p=>(PC[p.id]||{}).aT||(PC[p.id]||{}).table).length,pre:PEOPLE.filter(p=>(PC[p.id]||{}).pre).length,post:PEOPLE.filter(p=>(PC[p.id]||{}).post).length};
+  const k=C+JSON.stringify(v);if(k===CSTLAST)return;CSTLAST=k;try{await db.doc('cstat/'+C).set({...v,t:Date.now()})}catch(e){}},4000)}
 function supView(){const top=head('إعدادات المنصة','إدارة المستخدمين وإعدادات المنصة. المشرف العام يملك كل الصلاحيات، والمدير يدير الدفعات وطلبات الاهتمام والتقارير.');
   if(!SUPV)return top+'<div class="card"><p class="mute">جارٍ التحميل…</p></div>';
-  const tabs=`<div class="atabs" role="tablist" style="margin-top:14px">${SUPTL.map(([k,l])=>`<button role="tab" aria-selected="${SUPT===k}" class="${SUPT===k?'on':''}" data-a="supT" data-k="${k}">${l}</button>`).join('')}</div>`;
+  const tabs=`<div class="atabs" role="tablist" style="margin-top:14px">${SUPTL.filter(x=>SUPER||VISTABS.includes(x[0])).map(([k,l])=>`<button role="tab" aria-selected="${SUPT===k}" class="${SUPT===k?'on':''}" data-a="supT" data-k="${k}">${l}</button>`).join('')}</div>`;
   const dt=t=>t?new Date(t).toLocaleDateString('ar-SA-u-ca-gregory',{year:'numeric',month:'short',day:'numeric'}):'';
-  const foot=k=>`<div class="row" style="margin-top:14px;gap:8px"><button class="btn pri" data-a="setSave" data-k="${k}">حفظ</button><button class="btn" data-a="setReset" data-k="${k}">استعادة الأصل</button></div><p class="small mute" style="margin-top:6px">كل حفظ يُسجَّل في «السجل» ويمكن التراجع عنه.</p>`;
+  const foot=k=>VIS&&!SUPER?'<p class="small mute" style="margin-top:12px">للاطلاع فقط.</p>':`<div class="row" style="margin-top:14px;gap:8px"><button class="btn pri" data-a="setSave" data-k="${k}">حفظ</button><button class="btn" data-a="setReset" data-k="${k}">استعادة الأصل</button></div><p class="small mute" style="margin-top:6px">كل حفظ يُسجَّل في «السجل» ويمكن التراجع عنه.</p>`;
   const sel=(id,v,opts)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;
   let body='';
   if(SUPT==='users'){const fixed=((window.CARAVAN&&window.CARAVAN.owners)||[]).map(e=>String(e).toLowerCase());
@@ -1260,6 +1296,9 @@ function supView(){const top=head('إعدادات المنصة','إدارة ال
     body=`<section class="card"><h2>مدراء البرنامج</h2><p class="small mute">يدخل المدير بحساب Google بالبريد نفسه من «دخول فريق البرنامج»، ويدير الدفعات وطلبات الاهتمام والتقارير، ويرسل الدعوات من بريده، ويحذف الدفعات بتأكيد على خطوتين. لا يضيف مدراء ولا يغيّر الإعدادات.</p>
      <div style="overflow-x:auto"><table class="stack" style="width:100%"><thead><tr><th>البريد</th><th>الاسم</th><th>الصفة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
      <h3 style="margin-top:16px">إضافة مدير</h3><div class="row"><div style="flex:1;min-width:200px"><label for="supEm">بريد Google</label><input id="supEm" data-keep="1" dir="ltr" type="email" placeholder="name@example.org" value="${esc(KEEP.supEm||'')}"></div><div style="flex:1;min-width:160px"><label for="supNm">الاسم</label><input id="supNm" data-keep="1" value="${esc(KEEP.supNm||'')}"></div><button class="btn pri" style="align-self:end" data-a="supAdd">أضف المدير</button></div></section>
+     <section class="card" style="margin-top:14px"><h2>الزوار (اطلاع فقط)</h2><p class="small mute">يدخل الزائر بحساب Google من «دخول فريق البرنامج»، فيرى كل الدفعات وإعداداتها ومراحلها وأرقامها المجمّعة وإعدادات المنصة، دون أسماء أو بيانات تواصل، ويجرّب المحاكاة على جهاز واحد. لا يستطيع إضافة شيء أو تعديله.</p>
+     ${(SUPV.vis||[]).length?`<div style="overflow-x:auto"><table class="stack" style="width:100%"><thead><tr><th>البريد</th><th>الاسم</th><th></th></tr></thead><tbody>${SUPV.vis.map(x=>`<tr><td dir="ltr" data-l="البريد">${esc(x.em)}</td><td data-l="الاسم">${esc(x.name||'')}<br><span class="small mute">أضافه ${esc(x.by||'')}${x.t?' · '+dt(x.t):''}</span></td><td data-l="">${SUPDEL==='v:'+x.em?`<button class="btn sm" style="color:var(--bad)" data-a="visDel2" data-e="${esc(x.em)}">تأكيد الإزالة</button> <button class="btn sm" data-a="supDelX">تراجع</button>`:`<button class="btn sm" data-a="visDel1" data-e="${esc(x.em)}">إزالة</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small mute">لا يوجد زوار بعد.</p>'}
+     <div class="row" style="margin-top:10px"><div style="flex:1;min-width:200px"><label for="visEm">بريد Google</label><input id="visEm" data-keep="1" dir="ltr" type="email" placeholder="name@example.org" value="${esc(KEEP.visEm||'')}"></div><div style="flex:1;min-width:160px"><label for="visNm">الاسم</label><input id="visNm" data-keep="1" value="${esc(KEEP.visNm||'')}"></div><button class="btn pri" style="align-self:end" data-a="visAdd">أضف الزائر</button></div></section>
      <section class="card" style="margin-top:14px"><h2>أعضاء فرق الدفعات</h2><p class="small mute">كل من له صلاحية دخول حساب الميسّر أو المنسّق أو الملاحظ، ودفعاته. تُضاف الصلاحية وتُسحب من «فريق الدفعة» داخل حساب المدير لكل دفعة.</p>
      ${SUPV.staff.length?`<div style="overflow-x:auto"><table class="stack" style="width:100%"><thead><tr><th>البريد</th><th>الدفعات</th></tr></thead><tbody>${SUPV.staff.map(x=>`<tr><td dir="ltr" data-l="البريد">${esc(x.em)}</td><td data-l="الدفعات">${(x.cohorts||[]).map(C=>`<button class="btn sm" data-a="nav" data-h="#a-${esc(C)}">${esc(cn(C))}</button>`).join(' ')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small mute">لا يوجد أعضاء فرق بعد.</p>'}</section>
      ${(()=>{const act=new Set(SUPV.staff.map(x=>x.em));const old=(ROSTER||[]).filter(x=>!x.email||!act.has(x.email));return old.length?`<section class="card" style="margin-top:14px"><h2>الفريق السابق · غير مفعّل</h2><p class="small mute">من عُيّن في دفعات سابقة ولا يملك الآن صلاحية دخول. يظهر في «اختر من الفريق السابق» داخل فريق كل دفعة، وتُفعَّل صلاحيته حين يُعيَّن ويُحفظ الفريق.</p><div style="overflow-x:auto"><table class="stack" style="width:100%"><thead><tr><th>الاسم</th><th>البريد</th><th>الأدوار السابقة</th><th>الدفعات</th></tr></thead><tbody>${old.map(x=>`<tr><td data-l="الاسم">${esc(x.name||'')}</td><td dir="ltr" data-l="البريد">${esc(x.email||'—')}</td><td data-l="الأدوار">${x.roles.map(r=>RLN[r]).join(' و')}</td><td data-l="الدفعات">${esc(x.cohs.join('، '))}</td></tr>`).join('')}</tbody></table></div></section>`:''})()}`}
@@ -1301,6 +1340,7 @@ function supView(){const top=head('إعدادات المنصة','إدارة ال
      ${SUPV.hist.length?`<div style="overflow-x:auto"><table class="stack" style="width:100%"><thead><tr><th>التاريخ</th><th>من</th><th>التغيير</th><th></th></tr></thead><tbody>${SUPV.hist.map(x=>`<tr><td data-l="التاريخ">${esc(tAt(x.t))}</td><td dir="ltr" data-l="من">${esc(x.by||'')}</td><td data-l="التغيير">${esc(x.what||'')}</td><td data-l=""><button class="btn sm" data-a="setUndo" data-k="${esc(x.id)}">تراجع</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="small mute">لا تغييرات بعد.</p>'}</section>
      <section class="card" style="margin-top:14px"><h2>سجل التغييرات المهمة</h2><p class="small mute">إضافة المدراء وإزالتهم، وحذف الدفعات، وتغيير الإعدادات والمفاتيح. آخر 100 تغيير.</p>
      ${SUPV.log.length?`<div style="overflow-x:auto"><table class="stack" style="width:100%"><thead><tr><th>التاريخ</th><th>من</th><th>التغيير</th></tr></thead><tbody>${SUPV.log.map(x=>`<tr><td data-l="التاريخ">${esc(tAt(x.t))}</td><td dir="ltr" data-l="من">${esc(x.by||'')}</td><td data-l="التغيير">${esc(x.what||'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small mute">لا تغييرات مسجّلة بعد.</p>'}</section>`}
+  if(VIS&&!SUPER)return head('إعدادات المنصة · للاطلاع','حساب الزائر: ترى الإعدادات كما هي، ولا تستطيع تعديلها.')+tabs+`<fieldset disabled style="border:0;padding:0;margin:0;min-width:0">${body}</fieldset>`;
   return top+tabs+body}
 
 /* ================= المشارك ================= */
@@ -2138,7 +2178,7 @@ function asgW(u,patch){ASGM[u]={...(ASGM[u]||{}),...patch};return db.doc(`cfg/${
 function pcMerge(){for(const u in ASGM){PC[u]={...(PC[u]||{}),aT:ASGM[u].aT??null,aR:ASGM[u].aR??null}}}
 async function loadPC(){
   const C=route.C;const res=await Promise.all(PEOPLE.map(p=>db.doc(`people/${p.id}/c/${C}`).get().then(s=>[p.id,s.exists?s.data():{}]).catch(()=>[p.id,{}])));
-  PC=Object.fromEntries(res);pcMerge();render();
+  PC=Object.fromEntries(res);pcMerge();render();cstatSoon();
 }
 
 function teamSlots(){const per=(TEAM&&TEAM.per)||0,n=CFG.tables||0;if(!per)return [];const k=Math.ceil(n/per);return Array.from({length:k},(_,i)=>{const t=[];for(let T=i*per+1;T<=Math.min(n,(i+1)*per);T++)t.push(T);return t})}
@@ -2879,6 +2919,7 @@ async function delPerson(u){const C=route.C;try{for(const p of [`people/${u}/c/$
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset){const a=t.dataset.a;if(a==='ntfT'){NTSEL.tm[t.dataset.k]=t.checked;return render()}if(a==='ntfP'){NTSEL.pp[t.dataset.u]=t.checked;return render()}if(a==='ntfG'){const g=ntfTargets().groups.find(x=>String(x.T)===t.dataset.t);if(g)g.list.forEach(x=>NTSEL.pp[x.u]=t.checked);return render()}}if(t&&t.dataset&&t.dataset.a==='invEx'){INV.ex[t.dataset.e]=!t.checked;INV.po=true;render()}});
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,d=b.dataset;
+  if(VIS&&!admin&&route.k!=='local'&&!VISOK.has(a)){e.preventDefault();toast('حساب الزائر للاطلاع فقط');return}
   if(a==='nav'){e.preventDefault();if(d.h===location.hash||(d.h==='#home'&&route.k==='home')){scrollTo({top:0,behavior:'smooth'});toast('أنت في الصفحة الرئيسية');return}return go(d.h)}
   if(a==='back'){e.preventDefault();const h=HST.pop();BACKING=true;if(h!=null&&h!==location.hash)location.hash=h||'#home';else{BACKING=false;const atH=homeHref()==='#home'?route.k==='home':location.hash===homeHref();if(atH){scrollTo({top:0,behavior:'smooth'});toast('لا توجد صفحة سابقة · أنت في الصفحة الرئيسية')}else go(homeHref())}return}
   if(a==='fz'){const v=((+(localStorage.getItem('fz')||0))+1)%3;try{localStorage.setItem('fz',v)}catch(x){}document.documentElement.classList.remove('fz1','fz2');if(v)document.documentElement.classList.add('fz'+v);toast(v?'كُبّر الخط':'عاد الخط إلى حجمه');return}
@@ -2930,6 +2971,9 @@ async function onClick(e,b,a,d){
   if(a==='sndTg'){SND.on=!SND.on;try{localStorage.setItem('sndOff',SND.on?'0':'1')}catch(x){}sndUnlock();if(SND.on)setTimeout(chime,50);return render()}
   if(a==='rtoX'){rtoClose();return}
   if(a==='calSync'){return calSync(true)}
+  if(a==='visAdd'){if(!SUPER)return;const em=(($('visEm')||{}).value||'').trim().toLowerCase(),nm=(($('visNm')||{}).value||'').trim();if(!emOk(em)){toast('أدخل بريداً صحيحاً');return}try{await db.doc('vis/'+em).set({name:nm,by:MYEMAIL,t:Date.now()});await audit(`أضاف الزائر ${em}${nm?' ('+nm+')':''}`);KEEP.visEm='';KEEP.visNm='';toast('أُضيف الزائر');loadSup()}catch(x){toast('تعذّر الحفظ')}return}
+  if(a==='visDel1'){SUPDEL='v:'+d.e;return render()}
+  if(a==='visDel2'){if(!SUPER||SUPDEL!=='v:'+d.e)return;try{await db.doc('vis/'+d.e).delete();await audit('أزال الزائر '+d.e);SUPDEL=null;toast('أُزيل الزائر');loadSup()}catch(x){toast('تعذّر الحذف')}return}
   if(a==='asgMode'){if(d.f==='flow'&&!OWNER)return;try{await db.doc('cfg/'+route.C).update({[d.f]:d.v})}catch(x){toast('تعذّر الحفظ')}return}
   if(a==='autoAsg')return autoAssign();
   if(a==='asQuit'){AS=null;return render()}

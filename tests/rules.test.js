@@ -15,6 +15,7 @@ const as = {
   p1: () => env.authenticatedContext('p1', { firebase: { sign_in_provider: 'anonymous' } }).firestore(),
   p2: () => env.authenticatedContext('p2', { firebase: { sign_in_provider: 'anonymous' } }).firestore(),
   anon: () => env.unauthenticatedContext().firestore(),
+  vis: () => env.authenticatedContext('v1', { email: 'vis@x.com', email_verified: true }).firestore(),
 };
 
 before(async () => {
@@ -189,4 +190,32 @@ test('منع المشاركة المتكررة: البصمات وطلبات ال
   await assertFails(setDoc(doc(p2, `rejoin/${C}_u_p2`), { t: 1 }));
   await assertSucceeds(setDoc(doc(o, `rejoin/${C}_u_p2`), { t: 1 }));
   await assertSucceeds(getDoc(doc(p2, `rejoin/${C}_u_p2`)));
+});
+
+test('الزائر: يطّلع على الدفعات والإعدادات والأرقام المجمّعة، ولا يقرأ الأشخاص ولا يكتب', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'vis/vis@x.com'), { t: 1 });
+    await setDoc(doc(db, `cohorts/${C}/tables/1`), { round: 2 });
+    await setDoc(doc(db, `cohorts/${C}/tables/1/seats/lead`), { name: 'س' });
+    await setDoc(doc(db, `cstat/${C}`), { reg: 3 });
+    await setDoc(doc(db, 'conf/team'), { tpl: {} });
+  });
+  const v = as.vis(), s = as.stranger(), o = as.owner();
+  await assertSucceeds(getDocs(collection(v, 'cfg')));
+  await assertFails(getDocs(collection(s, 'cfg')));
+  await assertSucceeds(getDoc(doc(v, `cohorts/${C}/tables/1`)));
+  await assertFails(getDoc(doc(v, `cohorts/${C}/tables/1/seats/lead`)));
+  await assertSucceeds(getDoc(doc(v, `cstat/${C}`)));
+  await assertFails(getDoc(doc(s, `cstat/${C}`)));
+  await assertSucceeds(getDoc(doc(v, 'conf/team')));
+  await assertFails(getDoc(doc(v, 'sys/secrets')));
+  await assertFails(getDocs(collection(v, 'people')));
+  await assertFails(getDocs(collection(v, 'audit')));
+  await assertFails(updateDoc(doc(v, 'cfg/' + C), { name: 'x' }));
+  await assertFails(setDoc(doc(v, `cstat/${C}`), { reg: 9 }));
+  await assertFails(setDoc(doc(v, 'vis/other@x.com'), { t: 1 }));
+  await assertSucceeds(setDoc(doc(o, 'vis/other@x.com'), { t: 1 }));
+  await assertSucceeds(getDoc(doc(v, 'vis/vis@x.com')));
+  await assertFails(getDocs(collection(v, 'vis')));
 });
