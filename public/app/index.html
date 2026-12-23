@@ -959,7 +959,7 @@ function load(){
   if(route.k==='admin'&&admin){
     logSub();subs.push(db.collection(`cfg/${C}/asg`).onSnapshot(q=>{ASGM={};q.docs.forEach(d=>ASGM[d.id]=d.data());pcMerge();render()},()=>{}));admBoardSub&&setTimeout(()=>admBoardSub(),300);
     subs.push(db.collection('people').where('cohorts','array-contains',C).onSnapshot(q=>{PEOPLE=q.docs.map(d=>({id:d.id,...d.data()}));loadPC();render();setTimeout(intAuto,200)},err));if(OWNER)intSub();
-    if(OWNER)subs.push(db.collection(`cfg/${C}/dupreq`).onSnapshot(q=>{DUPR=q.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{}));
+    if(OWNER)subs.push(db.collection('dupreq').onSnapshot(q=>{DUPR=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.C===C);render()},()=>{}));
     subs.push(db.collection(`cfg/${C}/adm`).onSnapshot(q=>{ADM={};q.docs.forEach(d=>ADM[d.id]=d.data());render()},()=>{}));
     subs.push(db.collection(`obs/${C}/rep`).onSnapshot(q=>{OREP={};q.docs.forEach(d=>OREP[d.id]=d.data());render()},err));
     subs.push(db.collection(`obs/${C}/r`).onSnapshot(q=>{OBS={};q.docs.forEach(d=>{const v=d.data(),l=OBSP[d.id];OBS[d.id]=l&&(l.at||0)>(v.at||0)?l:v});Object.keys(OBSP).forEach(u=>{if(!OBS[u])OBS[u]=OBSP[u]});render()},err));
@@ -1385,7 +1385,7 @@ const TERMS=`<details class="terms"><summary>اقرأ تعليمات المشا�
 let DUPB=null,DUPR=[];
 const seenKeys=async(em,ph)=>{const L=[];em=String(em||'').trim().toLowerCase();ph=String(ph||'').replace(/\D/g,'').slice(-9);if(em)L.push(hex(await sha('seen:e:'+em)).slice(0,40));if(ph.length===9)L.push(hex(await sha('seen:p:'+ph)).slice(0,40));return L};
 async function dupCheck(C,em,ph,cur){let ks=[];try{ks=await seenKeys(em,ph)}catch(e){return null}
-  const rj=async k=>{try{return (await db.doc(`cfg/${C}/rejoin/${k}`).get()).exists}catch(e){return false}};
+  const rj=async k=>{try{return (await db.doc(`rejoin/${C}_${k}`).get()).exists}catch(e){return false}};
   if(await rj('u_'+uid))return null;
   const other=(cur&&cur.cohorts||[]).find(x=>x!==C);if(other)return {C:other};
   for(const k of ks){let x=null;try{const d=await db.doc('seen/'+k).get();x=d.exists?d.data():null}catch(e){}if(x&&x.C!==C&&!(await rj(k)))return x}
@@ -1400,7 +1400,7 @@ async function saveProfile(){
   for(const n of [1,2,3]){const m=regCheck(n);if(m){REGS=n;render();toast(m);return}}
   const C=route.C;const cur=clone(ME)||{};
   const d={...cur,name:v('pName').slice(0,80),email:v('pEmail').slice(0,120),phone:v('pPhone').slice(0,30),gender:v('pGender'),age:v('pAge'),title:v('pTitle').slice(0,80),org:v('pOrg').slice(0,120),exp:v('pExp'),ok:true,terms:true,termsAt:Date.now(),termsV:termsVer(),cohorts:[...new Set([...(cur.cohorts||[]),C])],at:Date.now()};
-  if(!(cur.cohorts||[]).includes(C)){const dup=await dupCheck(C,d.email,d.phone,cur);if(dup){DUPB=C;try{await db.doc(`cfg/${C}/dupreq/${uid}`).set({name:d.name,email:d.email,phone:d.phone,prev:dup.C||'',t:Date.now()})}catch(e){}window.scrollTo({top:0});return render()}}
+  if(!(cur.cohorts||[]).includes(C)){const dup=await dupCheck(C,d.email,d.phone,cur);if(dup){DUPB=C;try{await db.doc(`dupreq/${C}_${uid}`).set({u:uid,C,name:d.name,email:d.email,phone:d.phone,prev:dup.C||'',t:Date.now()})}catch(e){}window.scrollTo({top:0});return render()}}
   try{await db.doc('people/'+uid).set(d);seenMark(C,d.email,d.phone);if(PRETK){try{await db.doc(`people/${uid}/c/${C}`).set({...(MYC||{}),ptk:PRETK,ptkAt:Date.now()})}catch(e){}}PREF=null;route.edit=false;REGS=1;toast('حُفظت بياناتك')}catch(e){toast('تعذّر الحفظ. تحقق من الاتصال ثم أعد المحاولة.')}
 }
 
@@ -2887,7 +2887,7 @@ async function onClick(e,b,a,d){
   if(a==='admit'){try{await db.doc(`cfg/${route.C}/adm/${d.u}`).set({s:d.v,t:Date.now()});ADM[d.u]={s:d.v};toast(d.v==='ok'?'قُبل المشارك':'رُفض الطلب');render()}catch(x){toast('تعذّر الحفظ')}return}
   if(a==='admitAll'){try{for(const p of PEOPLE.filter(p=>!ADM[p.id])){await db.doc(`cfg/${route.C}/adm/${p.id}`).set({s:'ok',t:Date.now()});ADM[p.id]={s:'ok'}}toast('قُبل كل المعلّقين');render()}catch(x){toast('تعذّر الحفظ')}return}
   if(a==='dupRetry'){DUPB=null;REGS=1;return render()}
-  if(a==='dupOk'||a==='dupNo'){const x=DUPR.find(z=>z.id===d.u);if(!x)return;const C=route.C;try{if(a==='dupOk'){const ks=await seenKeys(x.email,x.phone);for(const k of ['u_'+x.id,...ks])await db.doc(`cfg/${C}/rejoin/${k}`).set({by:MYEMAIL,t:Date.now()});await db.doc(`cfg/${C}/dupreq/${x.id}`).update({ok:true,by:MYEMAIL});logA('سمح بإعادة مشاركة '+(x.name||''));toast('سُمح له. سيُكمل تسجيله حين يحاول مرة أخرى')}else{await db.doc(`cfg/${C}/dupreq/${x.id}`).delete();toast('بقي الاعتذار')}}catch(e){toast('تعذّر الحفظ')}return}
+  if(a==='dupOk'||a==='dupNo'){const x=DUPR.find(z=>z.id===d.u);if(!x)return;const C=route.C;try{if(a==='dupOk'){const ks=await seenKeys(x.email,x.phone);for(const k of ['u_'+x.u,...ks])await db.doc(`rejoin/${C}_${k}`).set({by:MYEMAIL,t:Date.now()});await db.doc(`dupreq/${x.id}`).update({ok:true,by:MYEMAIL});logA('سمح بإعادة مشاركة '+(x.name||''));toast('سُمح له. سيُكمل تسجيله حين يحاول مرة أخرى')}else{await db.doc(`dupreq/${x.id}`).delete();toast('بقي الاعتذار')}}catch(e){toast('تعذّر الحفظ')}return}
   if(a==='sndTg'){SND.on=!SND.on;try{localStorage.setItem('sndOff',SND.on?'0':'1')}catch(x){}sndUnlock();if(SND.on)setTimeout(chime,50);return render()}
   if(a==='rtoX'){rtoClose();return}
   if(a==='asgMode'){if(d.f==='flow'&&!OWNER)return;try{await db.doc('cfg/'+route.C).update({[d.f]:d.v})}catch(x){toast('تعذّر الحفظ')}return}
