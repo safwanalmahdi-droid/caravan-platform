@@ -2615,27 +2615,33 @@ function tmActs(key){if(!OWNER)return '';const o=tmGet(key);if(!tmHas(o))return 
 /* تغيير دور عضو داخل الدفعة: إلى مقعد قائم (يُبادَل شاغله) أو إلى دور إضافي */
 function tmToKind(to){return /^o\d+$/.test(to)?'obs':to}
 function tmRolePanel(key){const T=TEAM||{},cur=tmGet(key),ck=tmKind(key),sel=TROLE.to;
-  const occN=o=>tmHas(o)?`يشغله ${esc(o.name||o.email)}، فيتبادلان الدورين`:'شاغر';const O=[];
-  if(key!=='fac')O.push(['fac','الميسّر الرئيسي',occN(T.fac)]);if(key!=='coord')O.push(['coord','المنسّق',occN(T.coord)]);
-  teamSlots().forEach((tb,i)=>{if('o'+i!==key)O.push(['o'+i,'ملاحظ المجموعات '+tb.join('، '),occN((T.list||[])[i])])});
-  if(ck!=='facx')O.push(['facx','ميسّر مساعد','يُضاف إلى الفريق']);if(ck!=='coordx')O.push(['coordx','منسّق مساعد','يُضاف إلى الفريق']);if(obsOn()&&ck!=='obsx')O.push(['obsx','ملاحظ إضافي','تختار مجموعاته']);
+  const occN=o=>tmHas(o)?`يشغله الآن ${esc(o.name||o.email)}`:'شاغر';const O=[],M=[];
+  if(ck!=='facx')O.push(['facx','ميسّر مساعد','دون تغيير في أدوار الآخرين']);if(obsOn()&&ck!=='obsx')O.push(['obsx','ملاحظ إضافي (مساعد)','تختار مجموعاته']);if(ck!=='coordx')O.push(['coordx','منسّق مساعد','دون تغيير في أدوار الآخرين']);
+  if(key!=='fac')M.push(['fac','الميسّر الرئيسي',occN(T.fac)]);if(key!=='coord')M.push(['coord','المنسّق',occN(T.coord)]);
+  teamSlots().forEach((tb,i)=>{if('o'+i!==key)M.push(['o'+i,'ملاحظ المجموعات '+tb.join('، '),occN((T.list||[])[i])])});
+  const occ=sel&&!['facx','coordx','obsx'].includes(sel)?tmGet(sel):null,hasOcc=tmHas(occ),om=TROLE.om||'assist',AK={fac:'ميسّراً مساعداً',coord:'منسّقاً مساعداً',obs:'ملاحظاً إضافياً لمجموعاته نفسها'};
   const tb=sel==='obsx'?`<label style="margin-top:8px">المجموعات التي يلاحظها</label><div class="row" style="gap:6px">${Array.from({length:CFG.tables||0},(_,i)=>i+1).map(t=>`<label class="ch" style="min-height:36px"><input type="checkbox" class="tmT" value="${t}"> ${t}</label>`).join('')}</div>`:'';
   const day=cohStatus(CFG)==='يوم الورشة';
   return `<div class="pickl" style="margin:8px 0;padding:12px;border:2px solid var(--teal);border-radius:12px;background:var(--card)"><b>تغيير دور ${esc(cur&&cur.name||'')} · حالياً: ${TMR[ck]}</b>
    <p class="small mute" style="margin:6px 0">اختر الدور الجديد:</p>
-   <div class="rolesel" role="radiogroup" aria-label="الدور الجديد">${O.map(([k,l,h])=>`<button type="button" role="radio" aria-checked="${sel===k}" class="${sel===k?'on':''}" data-a="tmRoleTo" data-k="${k}"><b>${l}</b><span class="small mute">${h}</span></button>`).join('')}</div>${tb}
+   <p class="small" style="margin:4px 0"><b>أدوار مساعدة</b></p><div class="rolesel" role="radiogroup" aria-label="أدوار مساعدة">${O.map(([k,l,h])=>`<button type="button" role="radio" aria-checked="${sel===k}" class="${sel===k?'on':''}" data-a="tmRoleTo" data-k="${k}"><b>${l}</b><span class="small mute">${h}</span></button>`).join('')}</div>
+   <p class="small" style="margin:10px 0 4px"><b>أدوار أساسية</b></p><div class="rolesel" role="radiogroup" aria-label="أدوار أساسية">${M.map(([k,l,h])=>`<button type="button" role="radio" aria-checked="${sel===k}" class="${sel===k?'on':''}" data-a="tmRoleTo" data-k="${k}"><b>${l}</b><span class="small mute">${h}</span></button>`).join('')}</div>${tb}
+   ${hasOcc?`<div class="pp" style="margin-top:10px"><b>وماذا عن ${esc(occ.name||occ.email)}، صاحب هذا الدور الآن؟</b><div class="seg" style="margin-top:6px"><button type="button" class="${om==='assist'?'on':''}" data-a="tmRoleOm" data-k="assist">يبقى في الفريق ${AK[tmToKind(sel)]}</button><button type="button" class="${om==='swap'?'on':''}" data-a="tmRoleOm" data-k="swap">يتبادلان الدورين</button></div></div>`:''}
    <p class="small mute" style="margin:8px 0 0">تُحدَّث صلاحية كل من تغيّر دوره فوراً، ويصله بريد بدوره الجديد ورابط حسابه. ما سجّله سابقاً يبقى محفوظاً باسمه.${day?' <b style="color:var(--warn)">يوم الورشة جارٍ: تأكد من أن مهام الدور السابق لن تبقى دون مسؤول.</b>':''}</p>
    <div class="row" style="margin-top:8px;gap:8px"><button type="button" class="btn pri" data-a="tmRoleGo" data-k="${key}" ${!sel||TBUSY?'disabled':''}>تغيير الدور وإرسال الرسائل</button><button type="button" class="btn" data-a="tmX">إلغاء</button></div></div>`}
-function tmMove(from,to,tb){const T=JSON.parse(JSON.stringify(TEAM||{}));T.list=T.list||[];
+function tmMove(from,to,tb,om){const T=JSON.parse(JSON.stringify(TEAM||{}));T.list=T.list||[];
   const get=k=>{let m;if(k==='coord'||k==='fac')return T[k]||null;if(m=k.match(/^o(\d+)$/))return T.list[+m[1]]||null;if(m=k.match(/^fx(\d+)$/))return (T.facx||[])[+m[1]]||null;if(m=k.match(/^kx(\d+)$/))return (T.coordx||[])[+m[1]]||null;return null};
   const pick=o=>o?{name:o.name||'',phone:o.phone||'',email:o.email||''}:null;
   const put=(k,v)=>{let m;if(k==='coord'||k==='fac'){T[k]=v;return}if(m=k.match(/^o(\d+)$/)){const i=+m[1],o=T.list[i]||{};T.list[i]=v?{...v,tables:o.tables||[],...(o.x?{x:1}:{})}:(o.x?null:{tables:o.tables||[]});return}
     if(m=k.match(/^fx(\d+)$/)){T.facx=T.facx||[];T.facx[+m[1]]=v;return}if(m=k.match(/^kx(\d+)$/)){T.coordx=T.coordx||[];T.coordx[+m[1]]=v}};
   const me=pick(get(from));const occ0=(to==='coord'||to==='fac'||/^o\d+$/.test(to))?get(to):null,occ=tmHas(occ0)?pick(occ0):null;
-  if(to==='facx'||to==='coordx'){T[to]=[...(T[to]||[]),me];put(from,null)}else if(to==='obsx'){T.list.push({...me,tables:tb,x:1});put(from,null)}else{put(to,me);put(from,occ)}
+  let occTo=null;if(to==='facx'||to==='coordx'){T[to]=[...(T[to]||[]),me];put(from,null)}else if(to==='obsx'){T.list.push({...me,tables:tb,x:1});put(from,null)}
+  else if(occ&&om!=='swap'){const k=tmToKind(to);occTo=k==='fac'?'facx':k==='coord'?'coordx':'obsx';const otb=k==='obs'?((get(to)||{}).tables||[]):undefined;
+    if(occTo==='obsx')T.list.push({...occ,tables:otb,x:1});else T[occTo]=[...(T[occTo]||[]),occ];put(to,me);put(from,null)}
+  else{put(to,me);put(from,occ)}
   T.list=T.list.filter(x=>x!==null);T.facx=(T.facx||[]).filter(Boolean);T.coordx=(T.coordx||[]).filter(Boolean);
   const tbOf=k=>{const m=k.match(/^o(\d+)$/);return m?((T.list[+m[1]]||{}).tables||[]):undefined};
-  return {T,me,occ,meTb:to==='obsx'?tb:tbOf(to),occTb:tbOf(from)}}
+  return {T,me,occ,occTo,meTb:to==='obsx'?tb:tbOf(to),occTb:occTo&&occTo!=='obsx'?undefined:occTo==='obsx'?((T.list.find(x=>x&&x.x&&occ&&x.email===occ.email)||{}).tables):tbOf(from)}}
 /* لوحة إدخال عضو (للاستبدال أو الإضافة): من الفريق السابق أو بيانات جديدة */
 function tmPanel(mode,key){const kind=mode==='rep'?tmKind(key):key;const role=kind.replace('x','');if(ROSTER===null)loadRoster();
   const L=[...(ROSTER||[])].sort((a,b)=>(b.roles.includes(role)?1:0)-(a.roles.includes(role)?1:0)).slice(0,30);
@@ -3511,12 +3517,13 @@ async function onClick(e,b,a,d){
   if(a==='tmX'){TREP=null;TDEL=null;TADD=null;TROLE=null;return render()}
   if(a==='tmRole'){TROLE=TROLE&&TROLE.key===d.k?null:{key:d.k,to:null};TREP=null;TDEL=null;TADD=null;return render()}
   if(a==='tmRoleTo'){if(TROLE)TROLE.to=d.k;return render()}
+  if(a==='tmRoleOm'){if(TROLE)TROLE.om=d.k;return render()}
   if(a==='tmRoleGo'){if(!OWNER||TBUSY||!TROLE||TROLE.key!==d.k||!TROLE.to)return;const from=d.k,to=TROLE.to,k0=tmKind(from),k1=tmToKind(to);let tb;
     if(to==='obsx'){tb=[...document.querySelectorAll('.tmT:checked')].map(x=>+x.value);if(!tb.length){toast('اختر مجموعة واحدة على الأقل');return}}
-    const r=tmMove(from,to,tb);if(!r.me){toast('تعذّر تحديد العضو');return}const nm=CFG.name||route.C;
+    const r=tmMove(from,to,tb,TROLE.om||'assist');if(!r.me){toast('تعذّر تحديد العضو');return}const nm=CFG.name||route.C;
     const mk=(kind,o,old,tbs)=>{const m=tmMsg(kind,{...o,tables:tbs},false);m.subject=`تحديث دورك: ${TMR[kind]} · قافلة الربع الخالي · ${nm}`;m.body=m.body.replace('يسعدنا تكليفكم بدور',`نود إبلاغكم بتغيير دوركم في الدفعة من «${TMR[old]}» إلى «${TMR[kind]}». ويسعدنا تكليفكم بدور`);return m};
     const msgs=[];if(emOk(r.me.email))msgs.push(mk(k1,r.me,k0,r.meTb));let lg=`غيّر دور ${r.me.name}: ${TMR[k0]} ← ${TMR[k1]}`;
-    if(r.occ){const kb=k0==='obsx'?'obsx':k0;if(emOk(r.occ.email))msgs.push(mk(kb,r.occ,k1,r.occTb));lg+=` · و${r.occ.name}: ${TMR[k1]} ← ${TMR[kb]}`}
+    if(r.occ){const kb=r.occTo||(k0==='obsx'?'obsx':k0);if(emOk(r.occ.email))msgs.push(mk(kb,r.occ,k1,r.occTb));lg+=` · و${r.occ.name}: ${TMR[k1]} ← ${TMR[kb]}`}
     TROLE=null;return tmCommit(r.T,lg,msgs)}
   if(a==='tmFill'){const x=ROSTER&&ROSTER[+d.k];if(!x)return;KEEP.rn=x.name||'';KEEP.rp=x.phone||'';KEEP.re=x.email||'';return render()}
   if(a==='tmDel2'){if(!OWNER||TDEL!==d.k||TBUSY)return;const old=tmGet(d.k),kind=tmKind(d.k);const next=tmSet(d.k,null);
