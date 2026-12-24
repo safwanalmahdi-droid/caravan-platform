@@ -33,6 +33,8 @@ function run_(dry) {
   const today = ymd_(new Date());
   const cohorts = list_('cfg').filter(c => /^[A-Z0-9]{5}$/.test(c.id) && !c.data.archived && !c.data.trial);
   const people = list_('people');
+  let mgrs = []; try { mgrs = list_('mgrs').map(d => d.id).filter(e => /@/.test(e)); } catch (e) { }
+  try { const me = Session.getEffectiveUser().getEmail(); if (me && mgrs.indexOf(me) < 0) mgrs.push(me); } catch (e) { }
   const recs = {};                                    // recs[C][uid] = بيانات المشارك في الدفعة
   queryGroup_('c').forEach(d => { const p = d.name.split('/'); const u = p[p.length - 3], C = p[p.length - 1]; (recs[C] = recs[C] || {})[u] = d.data; });
   let mails = 0, notes = 0; const report = [];
@@ -53,7 +55,7 @@ function run_(dry) {
       if (cfg.admit === 'approval' && !c.adm && !c.role && !c.pre) { /* القبول يُفحص في المنصة */ }
       if (!c.pre && dd != null && dd >= 0 && dd <= 2) P('pre_rem', u, `a_pre_rem_${u}`, 'تذكير: اقترب موعد الورشة ولم تكمل التقييم الذاتي القبلي بعد. إكماله شرط لاستحقاق الشهادة.', 'تذكير بالتقييم الذاتي القبلي');
       if (dd === 1) P('day_before', u, `a_day_before_${u}`, `تذكير: الورشة غداً ${sc.d}${sc.f ? ' من ' + sc.f + ' إلى ' + (sc.t || '') : ''}.`, 'الورشة غداً');
-      if (pm.d && (pm.mode || 'att_rec') !== 'none' && daysBetween_(today, pm.d) === 1) P('pm_before', u, `a_pm_before_${u}`, `تذكير: اللقاء القبلي التعريفي غداً ${pm.d}${pm.f ? ' من ' + pm.f + ' إلى ' + (pm.t || '') : ''} عن بُعد.${pm.link ? ' رابط اللقاء: ' + pm.link : ''}`, 'اللقاء القبلي غداً');
+        if (pm.d && pm.loc !== 'merged' && (pm.mode || 'att_rec') !== 'none' && daysBetween_(today, pm.d) === 1) P('pm_before', u, `a_pm_before_${u}`, `تذكير: اللقاء القبلي التعريفي غداً ${pm.d}${pm.f ? ' من ' + pm.f + ' إلى ' + (pm.t || '') : ''} ${pm.loc === 'inperson' ? 'حضورياً' + (pm.venue ? ' في ' + pm.venue : '') + '.' : 'عن بُعد.' + (pm.link ? ' رابط اللقاء: ' + pm.link : '')}`, 'اللقاء القبلي غداً');
       if (fm.d && c.post && daysBetween_(today, fm.d) === 1) P('fm_before', u, `a_fm_before_${u}`, `تذكير: لقاء المتابعة غداً ${fm.d}${fm.f ? ' من ' + fm.f + ' إلى ' + (fm.t || '') : ''} عن بُعد. احضر ومعك خطة التحسين.${fm.link ? ' رابط اللقاء: ' + fm.link : ''}`, 'لقاء المتابعة غداً');
       const pl = c.post && c.post.plan;
       if (pl && dd != null && dd < 0) { const w = Math.floor(-dd / 7); if (w >= 1 && w <= 4 && pl[4 + w]) P('plan_w', u, `a_plan_w_${u}_${w}`, `الأسبوع ${w} من خطة التحسين: ${String(pl[4 + w]).slice(0, 300)}`, 'خطة التحسين · الأسبوع ' + w); }
@@ -63,16 +65,28 @@ function run_(dry) {
       }
       out.filter(x => x.u === u && !x.em).forEach(x => x.em = p.data.email || '');
     });
+    /* تذكير مدير البرنامج بتحديد مواعيد ما بعد الورشة المتروكة للتحديد لاحقاً: قبل الموعد المتوقع بـ25 يوماً وبأسبوع */
+    if (sc.d && on('mgr_sched')) {
+      const fu = cfg.fu || {};
+      const ex = d => { const x = new Date(sc.d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + d); return x.toISOString().slice(0, 10); };
+      [['fm', fm.later && !fm.d, ex(30), 'لقاء المتابعة بعد 30 يوماً'], ['fu', fu.later && !fu.a, addMon_(sc.d, 4), 'المتابعة والتقييم بعد أربعة أشهر']].forEach(([k, need, exp, lbl]) => {
+        if (!need) return; const left = daysBetween_(today, exp);
+        if (left !== 25 && left !== 7) return;
+        const id = `m_${k}_${left}`; if (ledDoc[id] || mark[id]) return;
+        mgrs.forEach(em => out.push({ k: 'mgr_sched', u: '', em, mgr: 1, id: id + '_' + em, text: `موعد «${lbl}» لدفعة «${nm}» متروك للتحديد لاحقاً، وموعده المتوقع ${exp} (بعد ${left} يوماً). حدّده من صفحة مدير البرنامج: مواعيد رحلة المشارك.`, subj: `مطلوب تحديد موعد ${lbl}` }));
+        mark[id] = Date.now();
+      });
+    }
     if (!out.length) return;
     report.push(`${C}: ${out.length} إشعارات`);
     if (dry) { out.forEach(x => Logger.log(`[تجربة] ${C} · ${x.k} · ${x.em || 'دون بريد'} · ${x.text}`)); return; }
     patch_(`obs/${C}/auto`, mark);                     // السجل أولاً حتى لا يتكرر الإرسال
     const now = Date.now();
     out.forEach(x => {
-      try { set_(`people/${x.u}/ntf/${x.id}`, { C, t: now, from: { r: 'إشعار آلي', n: '' }, text: x.text, auto: 1 }); notes++; } catch (e) { }
+      if (!x.mgr) try { set_(`people/${x.u}/ntf/${x.id}`, { C, t: now, from: { r: 'إشعار آلي', n: '' }, text: x.text, auto: 1 }); notes++; } catch (e) { }
       if (x.em && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x.em) && mails < MAX_MAIL_PER_RUN) {
         const subj = `${x.subj} · ${nm}`;
-        const body = `السلام عليكم،\n\n${x.text}\n\nرحلتك على المنصة: ${base}#c-${C}\n\nفريق البرنامج`;
+        const body = x.mgr ? `السلام عليكم،\n\n${x.text}\n\nصفحة الدفعة: ${base}#a-${C}\n\nالخادم اليومي للمنصة` : `السلام عليكم،\n\n${x.text}\n\nرحلتك على المنصة: ${base}#c-${C}\n\nفريق البرنامج`;
         try { GmailApp.sendEmail(x.em, subj, body, { htmlBody: mailHTML_(subj, body), name: 'قافلة الربع الخالي' }); mails++; } catch (e) { Logger.log('تعذّر البريد: ' + e); }
       }
     });
