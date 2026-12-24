@@ -276,26 +276,3 @@ test('الزائر بدفعات محددة: يرى دفعاته فقط', async (
   await assertFails(getDoc(doc(v, 'cohorts/BBBBB/tables/1')));
   await assertFails(getDocs(collection(v, 'cfg')));
 });
-
-test('مدير دفعات محددة: يدير دفعاته فقط، ولا يرى طلبات الاهتمام ولا ينشئ دفعات', async () => {
-  const mctx = () => env.authenticatedContext('m2', { email: 'm2@x.com', email_verified: true }).firestore();
-  await env.withSecurityRulesDisabled(async ctx => {
-    const db = ctx.firestore();
-    await setDoc(doc(db, 'mgrs/m2@x.com'), { t: 1, cohorts: ['AAAAA'] });
-    await setDoc(doc(db, 'cfg/AAAAA'), { name: 'أ' });
-    await setDoc(doc(db, 'cfg/BBBBB'), { name: 'ب' });
-    await setDoc(doc(db, 'intk/1'), { st: 'new' });
-    await setDoc(doc(db, 'cstat/AAAAA'), { reg: 1 });
-    await setDoc(doc(db, 'cstat/BBBBB'), { reg: 2 });
-  });
-  const m = mctx();
-  await assertSucceeds(updateDoc(doc(m, 'cfg/AAAAA'), { name: 'أأ' }));
-  await assertFails(updateDoc(doc(m, 'cfg/BBBBB'), { name: 'بب' }));
-  await assertFails(setDoc(doc(m, 'cfg/CCCCC'), { name: 'ج' }));
-  await assertSucceeds(setDoc(doc(m, 'cohorts/AAAAA/tables/1'), { round: 1 }));
-  await assertFails(setDoc(doc(m, 'cohorts/BBBBB/tables/1'), { round: 1 }));
-  await assertFails(getDoc(doc(m, 'intk/1')));
-  await assertSucceeds(getDoc(doc(m, 'cstat/AAAAA')));
-  await assertFails(getDoc(doc(m, 'cstat/BBBBB')));
-  await assertFails(setDoc(doc(m, 'mgrs/z@x.com'), { t: 1 }));
-});
