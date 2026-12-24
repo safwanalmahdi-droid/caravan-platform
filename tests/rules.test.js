@@ -246,3 +246,16 @@ test('الزائر: يطّلع على الدفعات والإعدادات وال
   await assertSucceeds(getDoc(doc(v, 'vis/vis@x.com')));
   await assertFails(getDocs(collection(v, 'vis')));
 });
+
+test('الزائر: تنتهي صلاحيته بانتهاء مدته', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'vis/vis@x.com'), { t: 1, exp: Date.now() - 1000 });
+    await setDoc(doc(db, `cstat/${C}`), { reg: 3 });
+  });
+  const v = as.vis();
+  await assertFails(getDoc(doc(v, `cstat/${C}`)));
+  await assertFails(getDocs(collection(v, 'cfg')));
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'vis/vis@x.com'), { t: 1, exp: Date.now() + 86400000 }); });
+  await assertSucceeds(getDoc(doc(v, `cstat/${C}`)));
+});
