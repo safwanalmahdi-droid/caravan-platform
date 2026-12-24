@@ -536,6 +536,14 @@ function momentsFor(g,ev,role){if(!g||!role)return [];const M=[],E=(ev||[]).filt
   if(role==='cam'&&g.trav&&!g.trav.rep&&!g.trav.saved)add(8,'trav','رأيت مسافراً تائهاً ولم تُبلغ الفريق.','ما الذي جعلك لا تُبلغ؟',[['cost','خشيت أن يكلّف الفريق وقتاً وماء','ج4'],['notsure','لم أكن متأكداً مما رأيت','ج3'],['goal','ركّزت على هدف الوصول','ج4']]);
   if(!M.length)add(1,'gen','تأمل رحلتك مع فريقك.','ما أكثر لحظة أثّرت في قراراتك؟',[['info','حين ظهرت معلومة جديدة','ج1'],['talk','حين تحدّث أحد الأعضاء بصراحة','ج2'],['pressure','حين ضاق الوقت','ج3'],['goal','حين تعارضت الأهداف','ج4']]);
   return M.sort((a,b)=>b.p-a.p).slice(0,4)}
+/* جدارة التركيز من الفجوات بين المصادر الثلاثة: مستوى الملاحظ، وتقييم الزملاء، والتقييم الذاتي البعدي، مع لحظات الرحلة */
+function planSuggest(data){const need={},src={};CORE.forEach(c=>{need[c]=0;src[c]=[]});
+  const low=(vals,lab,w)=>{const L=CORE.filter(c=>vals[c]!=null);if(!L.length)return;const mn=Math.min(...L.map(c=>vals[c]));L.forEach(c=>{need[c]+=w*(1-(vals[c]-mn>0?.5:0))*(vals[c]===mn?1:.4);if(vals[c]===mn)src[c].push(lab)})};
+  const ob={};(data.competencies||[]).forEach(x=>{if(CORE.includes(x.code)&&x.observerLevel)ob[x.code]=x.observerLevel});low(ob,'أقل مستوى عند الملاحظ',1.2);
+  const pa=data.peerFeedback&&data.peerFeedback.peerAverage;if(pa)low(pa,'أقل تقدير من أعضاء المجموعة',1);
+  const sp=data.selfAssessmentPost;if(sp)low(sp,'الأقل حضوراً في تقييمه الذاتي البعدي',.6);
+  (data.momentsReflection||[]).forEach(m=>{if(m.c&&need[m.c]!=null){need[m.c]+=.3;if(!src[m.c].includes('لحظات رحلته'))src[m.c].push('لحظات رحلته')}});
+  const c=CORE.slice().sort((a,b)=>need[b]-need[a])[0];return {c,why:src[c].length?src[c].join('، ')+'.':'أنسب الجدارات لتحديه الحالي.'}}
 function focusSuggest(){const post=AS&&AS.ans?scoreFC(AS.ans):{};const need={};CORE.forEach(c=>need[c]=(12-(post[c]||6))/12);const why={};
   Object.entries(AS.mom||{}).forEach(([id,a])=>{const m=(AS.moms||[]).find(x=>x.id===id);const o=m&&m.o.find(x=>x[0]===a.o);if(o&&o[2]){need[o[2]]+=.35;why[o[2]]=m.t}});
   const c=CORE.slice().sort((a,b)=>need[b]-need[a])[0];const low=CORE.slice().sort((a,b)=>(post[a]||0)-(post[b]||0))[0];
@@ -1165,7 +1173,7 @@ const DEF={tables:3,mode:'in',admit:'open',assign:'self',share:'on',roleMode:'ag
 const flowAuto=()=>((CFG&&CFG.flow)||sdef('flow'))!=='manual';
 function dayAt(sc,end){if(!sc||!sc.d)return 0;const a=String(sc.d).split('-').map(Number);if(!a[0]||!a[1]||!a[2])return 0;const tm=String((end?sc.t:sc.f)||'').match(/(\d{1,2}):(\d{2})/);return new Date(a[0],a[1]-1,a[2],tm?+tm[1]:(end?23:0),tm?+tm[2]:(end?59:0)).getTime()}
 /* المحطات التي تفتح المرحلة التالية في الوضع الآلي */
-const FLOWM={post:'بعرض «أبرز المواقف والأحداث» لمجموعة المشارك، أو بانتهاء وقت الورشة',report:'حين يعتمد الملاحظ تقرير المشارك',follow:'في بداية نافذة المتابعة والتقييم (بعد أربعة أشهر من الورشة، أو التاريخ المحدد في مواعيد رحلة المشارك)'};
+const FLOWM={post:'حين يفتحه الميسّر بعد الاستخلاص (قبل إغلاق الورشة)، أو آلياً بانتهاء وقت الورشة',report:'حين يُعتمد تقرير المشارك وخطة تحسينه',follow:'في بداية نافذة المتابعة والتقييم (بعد أربعة أشهر من الورشة، أو التاريخ المحدد في مواعيد رحلة المشارك)'};
 /* ===== مواعيد رحلة المشارك: اللقاء القبلي، ولقاء المتابعة، ونافذة المتابعة والتقييم ===== */
 const PMM={att:'الحضور إلزامي، ولا يُعرض التسجيل',att_rec:'الحضور إلزامي، والتسجيل متاح للمراجعة',rec:'الحضور اختياري، ومشاهدة التسجيل إلزامية لمن لم يحضر',none:'لا لقاء قبلي في هذه الدفعة'};
 const pmOf=()=>{const p=(CFG&&CFG.pm)||{};return {...p,mode:p.mode||'att_rec',loc:p.loc||'remote'}};
@@ -1182,7 +1190,7 @@ const daysBetween=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:
 const dAr=d=>{try{return new Date(d+'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return d}};
 const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);return m?m[1]:''};
 function OPN(over){const o={...((CFG&&CFG.open)||{})};if(!CFG||!flowAuto())return o;const sc=CFG.sched||{},now=Date.now(),st=dayAt(sc),en=dayAt(sc,1);
-  if(!o.post&&(o.day||o.pre)&&((en&&now>=en)||over))o.post=true;
+  if(!o.post&&(o.day||o.pre)&&en&&now>=en)o.post=true;
   if(!o.report&&(o.post||(en&&now>=en)))o.report=true;
   {const fw=fuWin();if(!o.follow&&fw&&now>=new Date(fw.a+'T00:00:00').getTime())o.follow=true;}
   return o}
@@ -1484,8 +1492,8 @@ function partView(){
   const L0=[
 ['التقييم الذاتي القبلي','اختيارات بين عبارتين بعدّاد زمني، نحو 10 دقائق. ويظهر لك ملف أولوياتك القيادية بعد الورشة، حين تكمل التقييم الذاتي البعدي.',pre,o.pre&&!pre,pre?(post?`<button class="btn sm" data-a="showRes" data-k="pre">نتيجتي</button>`:'<span class="tag ok">أُكمل</span>'):o.pre?`<button class="btn pri sm" data-a="startAs" data-k="pre">ابدأ</button>`:'<span class="tag">يُفتح عند إطلاق الدفعة</span>'],
 ['ورشة المحاكاة',(CFG.assign&&CFG.assign!=='self')?'يوم الورشة ادخل مجموعتك التي حددها فريق البرنامج (أو غرفتك إذا كانت الورشة عن بُعد).':'يوم الورشة اختر رقم مجموعتك، أو رقم غرفتك إذا كانت الورشة عن بُعد.',!!(MYC&&MYC.role),o.day&&!(MYC&&MYC.role),o.day?((CFG.assign&&CFG.assign!=='self')?(MYC&&MYC.aT?`<button class="btn pri sm" data-a="nav" data-h="#t-${C}-${MYC.aT}">مجموعتي ${MYC.aT}</button>`:'<span class="tag">بانتظار توزيعك على مجموعة</span>'):(MYC&&MYC.table?`<button class="btn pri sm" data-a="nav" data-h="#t-${C}-${MYC.table}">مجموعتي ${MYC.table}</button>`:'<span class="tag warn">اختر مجموعتك من أعلى الصفحة</span>')):'<span class="tag">يُفتح يوم الورشة</span>'],
-['التقييم الذاتي البعدي وخطة التحسين','التقييم نفسه بعد التجربة، ثم خطتك لثلاثين يوماً.',post,o.post&&!post,post?`<button class="btn sm" data-a="showRes" data-k="post">نتيجتي</button>`:o.post?`<button class="btn pri sm" data-a="startAs" data-k="post">ابدأ</button>`:'<span class="tag">يُفتح في ختام الورشة</span>'],
-['تقرير الأداء وخطة التحسين','أداؤك في الجدارات الأربع وما رآه أعضاء مجموعتك، مع خطة تحسين لثلاثين يوماً.',false,o.report&&REP,o.report&&REP?`<button class="btn pri sm" data-a="showRep">اقرأ تقريري</button>`:'<span class="tag">يصلك خلال 48 ساعة من الورشة</span>'],
+['التقييم الذاتي البعدي','التقييم نفسه بعد الاستخلاص، ومعه «واقع عملك» الذي تُبنى عليه خطتك. نحو 10 دقائق، وهو شرط للشهادة.',post,o.post&&!post,post?`<button class="btn sm" data-a="showRes" data-k="post">نتيجتي</button>`:o.post?`<button class="btn pri sm" data-a="startAs" data-k="post">ابدأ</button>`:'<span class="tag">يُفتح بعد الاستخلاص في ختام الورشة</span>'],
+['تقرير الأداء وخطة التحسين','أداؤك في الجدارات الأربع وما رآه أعضاء مجموعتك، ومعه خطة تحسين لثلاثين يوماً يعتمدها فريق البرنامج ثم تتبنّاها أنت.',false,o.report&&REP,o.report&&REP?`<button class="btn pri sm" data-a="showRep">${REP.d&&REP.d.plan&&REP.d.plan[1]&&!(MYC&&MYC.planA)?'اقرأ تقريري واعتمد خطتي':'اقرأ تقريري'}</button>`:'<span class="tag">يصلك خلال 48 ساعة من الورشة</span>'],
 ['المتابعة والتقييم بعد أربعة أشهر','ماذا طبّقت في عملك بعد الورشة؟',fol,o.follow&&!fol,fol?'<span class="tag ok">شكراً لك</span>':o.follow?`<button class="btn pri sm" data-a="startAs" data-k="follow">ابدأ</button>`:'<span class="tag">يُرسل لاحقاً</span>']];
   const pm=pmOf(),fm=CFG.fm||{},fw=fuWin(),td=new Date().toLocaleDateString('en-CA'),sc0=CFG.sched||{};
   const S=[];const add=(ph,x)=>S.push({ph,req:true,...x});
@@ -1504,7 +1512,7 @@ function partView(){
     if(o.post&&!post&&pr&&!pd)L0[2][4]='<span class="tag warn">بعد تقييم أعضاء مجموعتك</span>',L0[2][3]=false;}
   add('يوم الورشة',{t:L0[2][0],d:L0[2][1],done:!!L0[2][2],now:!!L0[2][3],act:L0[2][4]});
   add('بعد الورشة',{t:L0[3][0],d:L0[3][1],done:!!(o.report&&REP&&MYC&&MYC.repSeen),now:!!L0[3][3],act:L0[3][4],req:false,nt:1});
-  {const pl=MYC&&MYC.post&&MYC.post.plan;if(pl&&pl[5]){const dsd=sc0.d?daysBetween(sc0.d,td):null;const wk=dsd!=null&&dsd>=0?Math.min(4,Math.floor(dsd/7)+1):1;const PD=(MYC&&MYC.planDone)||{};const dn=Object.keys(PD).length;
+  {const pl=planOf(MYC);if(pl&&pl[5]){const d0=planStart(MYC,sc0.d);const dsd=d0?daysBetween(d0,td):null;const wk=dsd!=null&&dsd>=0?Math.min(4,Math.floor(dsd/7)+1):1;const PD=(MYC&&MYC.planDone)||{};const dn=Object.keys(PD).length;
     add('بعد الورشة',{t:'خطة التحسين لثلاثين يوماً',d:`الأسبوع ${wk}: ${esc(String(pl[4+wk]||''))}<br><span class="small">أنجزت ${dn} من 4 خطوات.</span>`,req:false,done:dn>=4,now:dn<4,act:PD[wk]?`<span class="tag ok">أنجزت خطوة الأسبوع ${wk}</span>`:`<button class="btn pri sm" data-a="planWk" data-w="${wk}">أنجزت خطوة هذا الأسبوع</button>`})}}
   if(fm.d){const today=fm.d===td,past=fm.d<td;add('بعد الورشة',{t:'لقاء المتابعة بعد 30 يوماً',d:`${dAr(fm.d)} · ${esc(fm.f||'')}–${esc(fm.t||'')} · عن بُعد. ماذا طبّقت من خطتك؟ احضر ومعك خطتك.`,req:false,done:past,now:today,act:today&&urlOk(fm.link)?`<a class="btn pri sm" href="${esc(fm.link)}" target="_blank" rel="noopener">انضم إلى اللقاء</a>`:past?'<span class="tag">انعقد</span>':`<span class="tag">${esc(fm.d)}</span>`})}
   add('بعد الورشة',{t:'المتابعة والتقييم بعد أربعة أشهر',d:(fw?`تُفتح من ${dAr(fw.a)} حتى ${dAr(fw.b)}. `:'تُفتح بعد أربعة أشهر من الورشة. ')+'ماذا طبّقت في عملك بعد الورشة؟ نحو 10 دقائق.',done:!!L0[4][2],now:!!L0[4][3],act:L0[4][4]});
@@ -1518,7 +1526,7 @@ function partView(){
     else if(MYC&&MYC.table&&MYC.role)tcard=`<div class="card tcard"><div><small>ورشة المحاكاة</small><b>مجموعتك: ${MYC.table} · دورك: ${rLbl(MYC)}</b><span class="small mute">لا يمكن تغيير المجموعة الآن إلا عن طريق الميسّر أو المدير.</span></div><button class="btn pri big" data-a="nav" data-h="#t-${C}-${MYC.table}">ادخل مجموعتي</button></div>`;
     else tcard=`<div class="card tcard pick"><div><small>ورشة المحاكاة</small><b>اختر رقم مجموعتك أو غرفتك</b><span class="small mute">في القاعة: رقم المجموعة مكتوب على طاولتها. عن بُعد: هو رقم غرفتك الفرعية. بعد اختيار دورك على المجموعة لا يمكن تغييرها إلا عن طريق الميسّر أو المدير.</span></div><div class="row">${Array.from({length:CFG.tables||0},(_,i)=>`<button class="btn pri" data-a="nav" data-h="#t-${C}-${i+1}">مجموعة ${i+1}</button>`).join('')}</div></div>`}
   if(route.pick)extra=`<div class="card" style="margin-top:14px"><h2>اختر رقم مجموعتك أو غرفتك</h2><p class="small mute">في القاعة: رقم المجموعة مكتوب على طاولتها. عن بُعد: هو رقم غرفتك الفرعية في Zoom أو Teams.</p><div class="row">${Array.from({length:CFG.tables||0},(_,i)=>`<button class="btn" data-a="nav" data-h="#t-${C}-${i+1}">مجموعة ${i+1}</button>`).join('')}</div></div>`;
-  if(route.show==='rep'&&REP)extra=`<div style="margin-top:14px">${reportHTML(REP.d,ME.name)}<div class="row" style="margin-top:10px">${DL?'<button class="btn teal" data-a="dlRep">تنزيل التقرير</button>':''}<button class="btn" data-a="hideX">إغلاق</button></div></div>`;
+  if(route.show==='rep'&&REP)extra=`<div style="margin-top:14px">${adoptBox()}${reportHTML(REP.d,ME.name)}<div class="row" style="margin-top:10px">${DL?'<button class="btn teal" data-a="dlRep">تنزيل التقرير</button>':''}<button class="btn" data-a="hideX">إغلاق</button></div></div>`;
   if(route.show==='preDone')extra=`<div class="card" style="margin-top:14px;border:2px solid var(--ok)"><h2>شكراً لك، حُفظت إجاباتك</h2><p>يظهر لك ملف أولوياتك القيادية بعد الورشة، حين تكمل التقييم الذاتي البعدي، فترى نتيجتك قبل التجربة وبعدها معاً.</p><button class="btn" data-a="hideX">حسناً</button></div>`;
   if(route.show==='pre'&&!post)route.show=null;
   if(route.show==='pre'||route.show==='post')extra=MYC&&MYC[route.show]&&`<div style="margin-top:14px">${resultHTML(MYC[route.show].sc,route.show)}<button class="btn" data-a="hideX" style="margin-top:8px">إغلاق</button></div>`||'';
@@ -1656,12 +1664,12 @@ function assessView(){
   if(AS.stage==='mom'){const M=AS.moms||[];
     return head(asTitles.post,'لحظاتك في الرحلة · من 3 إلى 4 أسئلة')+`<div class="card"><p class="small mute" style="margin-top:0">مواقف من رحلتك رصدتها المنصة. لا إجابة صحيحة أو خاطئة: الهدف أن تفهم ما الذي حرّك قراراتك. تدخل إجاباتك في تقرير الأداء وخطة التحسين.</p>${M.map((m,i)=>{const a=AS.mom[m.id]||{};return `<div class="pqq"><p style="margin:0 0 4px"><b>${i+1}. ${esc(m.t)}</b></p><p style="margin:0 0 8px">${esc(m.q)}</p><div class="pqo">${m.o.map(o=>`<button type="button" class="pq ${a.o===o[0]?'on':''}" data-a="momO" data-i="${esc(m.id)}" data-v="${o[0]}">${esc(o[1])}</button>`).join('')}<button type="button" class="pq ${a.o==='x'?'on':''}" data-a="momO" data-i="${esc(m.id)}" data-v="x">سبب آخر</button></div>${a.o==='x'?`<label for="mx_${esc(m.id)}" class="small">اكتب السبب</label><input id="mx_${esc(m.id)}" data-keep="1" maxlength="300" value="${esc(KEEP['mx_'+m.id]??a.x??'')}">`:''}<label for="mn_${esc(m.id)}" class="small">ماذا ستفعل لو تكرر الموقف؟ (اختياري)</label><input id="mn_${esc(m.id)}" data-keep="1" maxlength="300" value="${esc(KEEP['mn_'+m.id]??a.n??'')}"></div>`}).join('')}<button class="btn pri big" data-a="momNext" style="margin-top:8px">التالي</button></div>`}
   if(AS.stage==='ctx'){const c=AS.ctx;
-    return head(asTitles.post,'واقع عملك')+`<form class="card" id="ctxF"><p class="small mute" style="margin-top:0">تُبنى خطة التحسين على تحدٍّ حقيقي تعيشه الآن، لا على المحاكاة. هذه الإجابات تظهر في خطتك وتقريرك فقط.</p>
+    return head(asTitles.post,'واقع عملك')+`<form class="card" id="ctxF"><p class="small mute" style="margin-top:0">آخر خطوة. تُبنى خطة التحسين التي تصلك مع تقرير الأداء على تحدٍّ حقيقي تعيشه الآن، لا على المحاكاة. هذه الإجابات تظهر في خطتك وتقريرك فقط.</p>
      <label for="cxL">موقعك القيادي</label><div class="seg" id="cxLv">${PLEV.map(([k,l])=>`<button type="button" class="${c.lv===k?'on':''}" data-a="ctxLv" data-v="${k}">${l}</button>`).join('')}</div>
      <label for="cxC">التحدي الحقيقي الذي تعيشه الآن في منظمتك</label><textarea id="cxC" data-keep="1" maxlength="300" rows="2" placeholder="مثال: إطلاق برنامج جديد بميزانية أقل من العام الماضي">${esc(KEEP.cxC??c.ch??'')}</textarea>
      <label for="cxW">من يعمل معك في هذا التحدي، ومن يستطيع أن يعطيك ملاحظات صادقة؟</label><input id="cxW" data-keep="1" maxlength="120" value="${esc(KEEP.cxW??c.who??'')}" placeholder="مثال: مديرة البرامج">
      <label for="cxR">مورد أو فرصة غير مستثمرة فيه (اختياري)</label><input id="cxR" data-keep="1" maxlength="200" value="${esc(KEEP.cxR??c.res??'')}">
-     <button class="btn pri big" style="margin-top:12px">التالي</button></form>`}
+     <button class="btn pri big" style="margin-top:12px">إرسال التقييم</button></form>`}
   if(AS.stage==='focus'){const sg=AS.sug||focusSuggest();AS.sug=sg;const f=AS.focus||'';
     return head(asTitles.post,'جدارة التركيز لثلاثين يوماً')+`<div class="card"><p class="small mute" style="margin-top:0">اختر جدارة واحدة تركّز عليها. نقترح عليك واحدة مع السبب، والقرار لك.</p>${CORE.map(c=>`<button type="button" class="fcard ${f===c?'on':''}" data-a="focusSet" data-v="${c}"><span class="row" style="justify-content:space-between;width:100%"><b>${esc(CM[c].n)}</b>${sg.c===c?'<span class="tag ok">مقترحة لك</span>':''}</span><span class="small">${esc(PLANLIB[c].g)}</span>${sg.c===c?`<span class="small mute">${esc(sg.why)}</span>`:''}</button>`).join('')}<button class="btn pri big" data-a="focusNext" style="margin-top:12px" ${f?'':'disabled'}>اعرض خطتي</button></div>`}
   if(AS.stage==='plan'){const busy=AS.aiBusy;
@@ -1671,7 +1679,7 @@ function assessView(){
      <form class="card" id="planF">${PLANQ.map((q,i)=>`${i===5?'<h3>خطواتك أسبوعاً بأسبوع</h3>':''}<label for="pl${i}">${q}</label>${i===0?`<select id="pl0">${COMPS.map(c=>`<option ${AS.plan[0]===c.n?'selected':''}>${c.n}</option>`).join('')}</select>`:`<textarea data-keep="1" id="pl${i}" rows="2">${esc(KEEP['pl'+i]??AS.plan[i]??'')}</textarea>`}`).join('')}<button class="btn pri big" style="margin-top:12px">حفظ خطتي</button></form>`}
   if(AS.stage==='beh')return head(asTitles.pre,'خلال الأشهر الستة الماضية في عملك، كم مرة…')+`<div class="card"><p class="small mute" style="margin-top:0">أجب بما حدث فعلاً، لا بما تتمنى. نحو دقيقة.</p>${FOLLOW.map((q,i)=>`<div class="pp"><b>${q[1]}</b><div class="seg" style="margin-top:6px">${FREQ.map((f,j)=>`<button type="button" data-a="fq" data-i="${i}" data-v="${j}" class="${AS.fol[i]===j?'on':''}">${f}</button>`).join('')}</div></div>`).join('')}<button class="btn pri big" data-a="behDone" style="margin-top:12px">إرسال</button></div>`;
   if(AS.stage==='fol')return head(asTitles.follow,'خلال الأشهر الماضية في عملك، كم مرة…')+`<form class="card" id="folF">${FOLLOW.map((q,i)=>`<div class="pp"><b>${q[1]}</b><div class="seg" style="margin-top:6px">${FREQ.map((f,j)=>`<button type="button" data-a="fq" data-i="${i}" data-v="${j}" class="${AS.fol[i]===j?'on':''}">${f}</button>`).join('')}</div></div>`).join('')}
-    ${(()=>{const pl=MYC&&MYC.post&&MYC.post.plan;if(!pl||!pl[1])return '';const dn=Object.keys((MYC&&MYC.planDone)||{}).length;const PLV=['لم أبدأه','جرّبته مرة أو مرتين','أطبّقه أحياناً','صار عادة عندي'];return `<div class="pp" style="border:2px solid var(--teal)"><b>السلوك الذي اخترته في خطة التحسين بعد الورشة:</b><p style="margin:6px 0">«${esc(pl[1])}»</p>${dn?`<p class="small mute" style="margin:0 0 6px">سجّلت إنجاز ${dn} من 4 خطوات أسبوعية.</p>`:''}<b>إلى أي حد طبّقته؟</b><div class="seg" style="margin-top:6px">${PLV.map((f,j)=>`<button type="button" data-a="fpl" data-v="${j}" class="${AS.fol.pl===j?'on':''}">${f}</button>`).join('')}</div><label for="fo3">ما الذي أعانك على تطبيقه أو أعاقك؟</label><textarea data-keep="1" id="fo3">${esc(AS.fol.o3||'')}</textarea></div>`})()}
+    ${(()=>{const pl=planOf(MYC);if(!pl||!pl[1])return '';const dn=Object.keys((MYC&&MYC.planDone)||{}).length;const PLV=['لم أبدأه','جرّبته مرة أو مرتين','أطبّقه أحياناً','صار عادة عندي'];return `<div class="pp" style="border:2px solid var(--teal)"><b>السلوك الذي اخترته في خطة التحسين بعد الورشة:</b><p style="margin:6px 0">«${esc(pl[1])}»</p>${dn?`<p class="small mute" style="margin:0 0 6px">سجّلت إنجاز ${dn} من 4 خطوات أسبوعية.</p>`:''}<b>إلى أي حد طبّقته؟</b><div class="seg" style="margin-top:6px">${PLV.map((f,j)=>`<button type="button" data-a="fpl" data-v="${j}" class="${AS.fol.pl===j?'on':''}">${f}</button>`).join('')}</div><label for="fo3">ما الذي أعانك على تطبيقه أو أعاقك؟</label><textarea data-keep="1" id="fo3">${esc(AS.fol.o3||'')}</textarea></div>`})()}
     <label for="fo1">صف موقفاً طبّقت فيه ما تعلمته في الورشة</label><textarea data-keep="1" id="fo1">${esc(AS.fol.o1||'')}</textarea>
     <label for="fo2">ما الذي ساعدك أو أعاقك في التطبيق؟</label><textarea data-keep="1" id="fo2">${esc(AS.fol.o2||'')}</textarea>
     <button class="btn pri big" style="margin-top:12px">إرسال</button></form>`;
@@ -1698,7 +1706,7 @@ setInterval(()=>{if(!AS||AS.stage!=='fc')return;const left=ASEC-(Date.now()-AS.t
 async function finishAs(){
   const C=route.C,k=AS.kind;
   const rec={ans:AS.ans,sc:scoreFC(AS.ans),meta:{neu:AS.neu,to:AS.to,cons:consOf(AS.ans),secs:AS.secs||null,items:AS.q.length},at:Date.now()};
-  if(k==='post'){rec.plan=AS.plan;rec.planAI=!!AS.why;if(PERF)rec.perf=PERF.E;rec.mom=(AS.moms||[]).map(m=>({id:m.id,t:m.t,q:m.q,a:(m.o.find(o=>o[0]===(AS.mom[m.id]||{}).o)||[])[1]||(AS.mom[m.id]||{}).x||'',c:(m.o.find(o=>o[0]===(AS.mom[m.id]||{}).o)||[])[2]||'',n:(AS.mom[m.id]||{}).n||''}));rec.ctx=AS.ctx||{};rec.focus=AS.focus||''}
+  if(k==='post'){if(PERF)rec.perf=PERF.E;rec.mom=(AS.moms||[]).map(m=>({id:m.id,t:m.t,q:m.q,a:(m.o.find(o=>o[0]===(AS.mom[m.id]||{}).o)||[])[1]||(AS.mom[m.id]||{}).x||'',c:(m.o.find(o=>o[0]===(AS.mom[m.id]||{}).o)||[])[2]||'',n:(AS.mom[m.id]||{}).n||''}));rec.ctx=AS.ctx||{}}
   if(k==='follow'){rec.beh=AS.fol;}
   if(k==='pre'&&AS.fol&&Object.keys(AS.fol).length)rec.beh=AS.fol;
   const doc={...(clone(MYC)||{}),[k]:rec};
@@ -1721,6 +1729,15 @@ async function aiPlan(){if(!SM||!AS)return;AS.aiBusy=true;render();
     AS.plan={0:c.n,1:String(o.behavior||''),2:String(o.where||''),3:String(o.who||''),4:String(o.measure||'')};[1,2,3,4].forEach(i=>KEEP['pl'+i]=AS.plan[i]);AS.why=String(o.why||'')}
   catch(e){toast(e&&e.code==='not_granted'?'لم يُسمح بالاقتراح الآلي':'تعذّر إعداد المسودة، اكتب خطتك مباشرة')}
   AS.aiBusy=false;render()}
+/* خطة المشارك: المعتمدة مع التقرير ثم يتبنّاها؛ والقديمة من البعدي للدفعات السابقة */
+const planOf=c=>c&&c.planA&&c.planA.plan?c.planA.plan:c&&c.post&&c.post.plan&&c.post.plan[1]?c.post.plan:null;
+const planStart=(c,d0)=>c&&c.planA&&c.planA.t?new Date(c.planA.t).toLocaleDateString('en-CA'):d0;
+function adoptBox(){const pl=REP&&REP.d&&REP.d.plan;if(!pl||!pl[1])return '';if(MYC&&MYC.planA)return `<div class="card" style="margin-bottom:12px;border:2px solid var(--ok)"><b>تبنّيت خطتك في ${dAr(planStart(MYC,''))}</b><p class="small mute" style="margin:4px 0 0">يصلك تذكير بخطوة كل أسبوع في المنصة وبالبريد، وتتابع إنجازها من صفحة رحلتك.</p></div>`;
+  const ed=[2,3,5,6,7,8];
+  return `<form class="card" id="adoptF" style="margin-bottom:12px;border:2px solid var(--teal)"><h2 style="margin-top:0">خطتك لثلاثين يوماً: اعتمدها لتبدأ</h2><p class="small mute">أعدّها فريق البرنامج من تقييم الملاحظ وتقييم أعضاء مجموعتك وتقييمك الذاتي والتحدي الذي كتبته. الجدارة والسلوك ومؤشر التقدّم معتمدة، ويمكنك تعديل صياغة المكان والمساعد وخطوات الأسابيع لتناسب واقعك. تبدأ الثلاثون يوماً من يوم اعتمادك.</p>
+   <p><b>${PLANQ[0]}:</b> ${esc(pl[0])}</p><p><b>${PLANQ[1]}:</b> ${esc(pl[1])}</p><p><b>${PLANQ[4]}:</b> ${esc(pl[4])}</p>
+   ${ed.map(i=>`${i===5?'<h3>خطواتك أسبوعاً بأسبوع</h3>':''}<label for="ad${i}">${PLANQ[i]}</label><textarea id="ad${i}" data-keep="1" rows="2" maxlength="600">${esc(KEEP['ad'+i]??pl[i]??'')}</textarea>`).join('')}
+   <button class="btn pri big" style="margin-top:12px">اعتمدت خطتي</button></form>`}
 function resultHTML(sc,kind){
   const arr=CORE.map(c=>({c,v:sc[c]||0})).sort((a,b)=>b.v-a.v);const top=arr[0],low=arr[arr.length-1];
   const pre=kind==='post'&&MYC&&MYC.pre?MYC.pre.sc:null;const E=kind==='post'?((MYC&&MYC.post&&MYC.post.perf)||(PERF&&PERF.E)||null):null;
@@ -2320,7 +2337,7 @@ function repData(){
     observerNotes:(o.notes||[]).map(n=>`الجولة ${n.r}: ${n.x}`),privateMessages:(()=>{const L=DML.filter(x=>+x.T===+T&&(!g||x.gen===g.gen));const sent=L.filter(x=>x.fr===r),rec=L.filter(x=>x.tr===r);return {sent:sent.length,received:rec.length,sentTo:[...new Set(sent.map(x=>RM[x.tr]?.n||x.tr))],samples:sent.slice(0,8).map(x=>`الجولة ${x.r}: إلى ${RM[x.tr]?.n||''}: ${x.x}`)}})(),engagement:(()=>{const E=(t&&t.ev||[]).filter(e=>e.role===r&&(!g||e.gen===g.gen));const op=k=>E.filter(e=>e.type==='open'&&e.v&&e.v.k===k);const aw=E.filter(e=>e.type==='away');return {secretFirstOpenedRound:op('s')[0]?Math.min(...op('s').map(e=>e.r)):null,secretOpenCount:op('s').length,goalFirstOpenedRound:op('g')[0]?Math.min(...op('g').map(e=>e.r)):null,goalOpenCount:op('g').length,leftPageDuringRounds:aw.length,leftPageSeconds:aw.reduce((a,e)=>a+((e.v&&e.v.sec)||0),0)}})(),peerFeedback:(()=>{const p=peerAgg(u);return {raters:p.n,peerAverage:p.avg?Object.fromEntries(CORE.map((c,i)=>[c,p.avg[i]])):null,selfRating:p.self?Object.fromEntries(CORE.map((c,i)=>[c,p.self[i]])):null,nominations:Object.fromEntries(CORE.map((c,i)=>[c,p.nom[i]])),praise:p.add,tips:p.tip,scale:'1 نادراً، 2 أحياناً، 3 كثيراً، 4 باستمرار'}})(),eventDecisions:g?evlFor(g,r):[],
     participant:{job:(PEOPLE.find(x=>x.id===u)||{}).title||null,org:(PEOPLE.find(x=>x.id===u)||{}).org||null,experience:(PEOPLE.find(x=>x.id===u)||{}).exp||null},selfAssessmentQuality:{pre:c&&c.pre&&c.pre.meta||null,post:c&&c.post&&c.post.meta||null,note:'cons = نسبة اتساق الإجابات في الأزواج المتشابهة، neu = مرات الحياد، to = الفقرات التي انتهى وقتها'},
     timeInSimulation:presOf(u).tm?fmtT(presOf(u).tm):null,cohortAverageTime:(()=>{const v=Object.values(ON).map(x=>x.tm||0).filter(Boolean);return v.length?fmtT(v.reduce((a,b)=>a+b,0)/v.length):null})(),
-    selfAssessmentPre:c&&c.pre?c.pre.sc:null,selfAssessmentPost:c&&c.post?c.post.sc:null,developmentPlan:c&&c.post?c.post.plan:null,momentsReflection:c&&c.post?c.post.mom||null:null,workContext:c&&c.post?c.post.ctx||null:null,focusCompetency:c&&c.post?c.post.focus||null:null};
+    selfAssessmentPre:c&&c.pre?c.pre.sc:null,selfAssessmentPost:c&&c.post?c.post.sc:null,developmentPlan:c&&c.post&&c.post.plan&&c.post.plan[1]?c.post.plan:null,momentsReflection:c&&c.post?c.post.mom||null:null,workContext:c&&c.post?c.post.ctx||null:null,focusCompetency:c&&c.post?c.post.focus||null:null};
 }
 async function draftReport(){
   if(!SM){toast('الكتابة الآلية غير متاحة في هذا العرض');return}
@@ -2335,11 +2352,12 @@ async function draftReport(){
 - استخدم recommendation لكل جدارة أساساً لتوصيات فرص التطوير، وكيّفها.
 - استخدم peerFeedback (تقييم الزملاء من 4 بمقياس التكرار) مصدراً لكل جدارة مع ملاحظات الملاحظ، وأشر إلى الفرق بين تقييم الزملاء وتقييمه لنفسه إن كان واضحاً. لا تقتبس نصائح الزملاء حرفياً.
 - momentsReflection إجابات المشارك عن أسباب قراراته في لحظات رحلته: استخدمها لتفسير سلوكه لا للحكم عليه. وworkContext تحديه الحقيقي في منظمته: اربط فرص التطوير والتوصيات به.
+- focus جدارة واحدة من ج1 إلى ج4 تكون محور خطة التحسين لثلاثين يوماً: اخترها من الفجوات بين observerLevel وpeerFeedback وselfAssessmentPost، ومن momentsReflection، وبما يخدم workContext. وfocusWhy جملة تذكر المصادر التي دلّت عليها.
 - privateMessages المراسلات الخاصة التي أرسلها لأعضاء محددين: انظر هل شارك معلومات مهمة سراً بدل المجموعة كلها، أو استخدمها للتنسيق وطمأنة زميل. صِف ذلك بحياد.
 - engagement يبين متى فتح المشارك معلوماته السرية وهدفه أول مرة وعدد مرات خروجه من الصفحة أثناء الجولات. لا تحاسبه على إخفاء معلومة لم يفتحها بعد، واذكر الخروج المتكرر بلطف إن كان لافتاً.
 - إن وُجدت eventDecisions فاذكر في overview أو evidence جملة عن تفاهمه في قرارات الأحداث: هل قرّر بعد اتفاق، وهل التزم بما اتُّفق عليه، وما الذي ترتّب. وصِفها سلوكاً لا حكماً.
 أعد JSON فقط بهذا الشكل:
-{"overview":"ثلاث جمل","comps":[{"code":"ج1","level":3,"evidence":"جملتان"}],"strengths":["...","..."],"opps":[{"text":"...","rec":"..."},{"text":"...","rec":"..."}],"selfView":"جملتان عن التقييم الذاتي","planComment":"جملة أو جملتان عن خطة التطوير"}
+{"overview":"ثلاث جمل","comps":[{"code":"ج1","level":3,"evidence":"جملتان"}],"strengths":["...","..."],"opps":[{"text":"...","rec":"..."},{"text":"...","rec":"..."}],"selfView":"جملتان عن التقييم الذاتي","focus":"ج2","focusWhy":"جملة","planComment":"جملة أو جملتان موجهتان للمشارك عن خطته"}
 البيانات:
 ${JSON.stringify(data)}`;
   try{const out=await SM.json(prompt,{modelTier:'default'});RD=normRD(out,data);RD.ai=JSON.parse(JSON.stringify({overview:RD.overview,comps:RD.comps.map(c=>({evidence:c.evidence})),strengths:RD.strengths,opps:RD.opps,selfView:RD.selfView,planComment:RD.planComment}));render();toast('جاهزة: راجعها وعدّلها ثم اعتمدها')}
@@ -2349,7 +2367,7 @@ function normRD(o,data){
   o=o&&typeof o==='object'?o:{};
   return {overview:String(o.overview||''),comps:data.competencies.map(c=>{const f=(o.comps||[]).find(x=>x&&x.code===c.code)||{};return {code:c.code,level:c.observerLevel||null,evidence:String(f.evidence||'')}}),
    strengths:[0,1].map(i=>String((o.strengths||[])[i]||'')),opps:[0,1].map(i=>({text:String(((o.opps||[])[i]||{}).text||''),rec:String(((o.opps||[])[i]||{}).rec||'')})),
-   selfView:String(o.selfView||''),planComment:String(o.planComment||''),pre:data.selfAssessmentPre,post:data.selfAssessmentPost,plan:data.developmentPlan,role:data.role,team:data.team,tm:data.timeInSimulation,tmAvg:data.cohortAverageTime};
+   selfView:String(o.selfView||''),planComment:String(o.planComment||''),...(()=>{const sg=planSuggest(data),fc=CORE.includes(o.focus)?o.focus:sg.c;const pl=data.developmentPlan&&data.developmentPlan[1]?data.developmentPlan:planFrom(fc,data.workContext||{});return {focus:CORE.find(k=>CM[k].n===pl[0])||fc,planWhy:CORE.includes(o.focus)&&o.focusWhy?String(o.focusWhy):sg.why,plan:pl}})(),pre:data.selfAssessmentPre,post:data.selfAssessmentPost,role:data.role,team:data.team,tm:data.timeInSimulation,tmAvg:data.cohortAverageTime};
 }
 function repEditor(){
   const {u,r}=openRep;const name=openRep.p?openRep.p.name:'';const st=OREP[u]?.status;
@@ -2365,17 +2383,24 @@ function repEditor(){
    ${RD.strengths.map((s,i)=>`<label for="r_s${i}">نقطة القوة ${i+1}</label>${ta('r_s'+i,s,2,AI&&AI.strengths[i])}`).join('')}
    ${RD.opps.map((o,i)=>`<label for="r_o${i}">فرصة التطوير ${i+1}</label>${ta('r_o'+i,o.text,2,AI&&AI.opps[i]&&AI.opps[i].text)}<label for="r_r${i}">التوصية</label>${ta('r_r'+i,o.rec,2,AI&&AI.opps[i]&&AI.opps[i].rec)}`).join('')}
    <label for="r_sv">التقييم الذاتي قبل وبعد</label>${ta('r_sv',RD.selfView,2,AI&&AI.selfView)}
-   <label for="r_pc">تعليق على خطة التطوير</label>${ta('r_pc',RD.planComment,2,AI&&AI.planComment)}
+   <h3 style="margin-top:16px">خطة التحسين المقترحة لثلاثين يوماً</h3>
+   <p class="small mute" style="margin:0 0 6px">مدخلاتها: ${(()=>{const c=openRep.c||PC[openRep.u]||{},p=peerAgg(openRep.u);return [['مستويات الملاحظ',CORE.every(k=>((OBS[openRep.u]||{}).lv||{})[k])],['تقييم أعضاء المجموعة',p.n>0],['التقييم الذاتي البعدي',!!(c.post||(RD.post))],['واقع عمل المشارك',!!(c.post&&c.post.ctx&&c.post.ctx.ch)]].map(([l,ok])=>`<span class="tag ${ok?'ok':'warn'}">${ok?'✓':'!'} ${l}</span>`).join(' ')})()}. تُعتمد مع التقرير، ثم يتبنّاها المشارك ويعدّل صياغة خطواتها.</p>
+   <label for="r_p0">جدارة التركيز</label><div class="row" style="gap:8px"><select id="r_p0" style="flex:1">${CORE.map(k=>`<option value="${k}" ${RD.focus===k?'selected':''}>${k} ${esc(CM[k].n)}</option>`).join('')}</select><button type="button" class="btn sm" data-a="repPlanRe">اقترح الخطة لهذه الجدارة</button></div>
+   <label for="r_pw">لماذا هذه الجدارة؟</label>${ta('r_pw',RD.planWhy||'',2)}
+   ${PLANQ.slice(1).map((q,j)=>`<label for="r_p${j+1}">${q}</label>${ta('r_p'+(j+1),(RD.plan||{})[j+1]||'',2)}`).join('')}
+   <label for="r_pc">رسالة للمشارك عن خطته</label>${ta('r_pc',RD.planComment,2,AI&&AI.planComment)}
    <div class="row" style="margin-top:12px"><button class="btn" data-a="saveRep" data-s="draft" type="button">حفظ مسودة</button><button class="btn pri" data-a="saveRep" data-s="approved" type="button">اعتماد التقرير</button>${SM?'<button class="btn" data-a="draft" type="button">إعادة الكتابة الآلية</button>':''}</div></form>`));
 }
 function readRepForm(){
   const v=id=>($(id)?.value||'').trim();
   RD.overview=v('r_ov');RD.comps.forEach((c,i)=>{c.evidence=v('r_c'+i);c.level=((OBS[openRep.u]||{}).lv||{})[c.code]||null});
   RD.strengths=[v('r_s0'),v('r_s1')];RD.opps=[0,1].map(i=>({text:v('r_o'+i),rec:v('r_r'+i)}));RD.selfView=v('r_sv');RD.planComment=v('r_pc');
+  if($('r_p0')){RD.focus=$('r_p0').value;RD.planWhy=v('r_pw');const pl={0:CM[RD.focus].n};for(let i=1;i<PLANQ.length;i++)pl[i]=v('r_p'+i).slice(0,600);RD.plan=pl}
 }
 async function saveRep(status){
   readRepForm();const {u}=openRep;
   if(status==='approved'&&RD.comps.some(c=>CORE.includes(c.code)&&!c.level)){toast('حدد مستوى كل الجدارات الأساسية قبل الاعتماد');return}
+  if(status==='approved'&&(!RD.plan||!RD.plan[1]||![5,6,7,8].every(i=>RD.plan[i]))){toast('أكمل خطة التحسين: السلوك وخطوات الأسابيع الأربعة');return}
   const rec={d:RD,status,by:uid,at:Date.now(),name:openRep.p.name||''};
   try{
     await db.doc(`obs/${route.C}/rep/${u}`).set(rec);
@@ -2394,7 +2419,7 @@ function reportHTML(d,name){
   <h3>فرص التطوير</h3><ul>${(d.opps||[]).filter(o=>o.text).map(o=>`<li>${esc(o.text)}<br><span class="small"><b>جرّب:</b> ${esc(o.rec)}</span></li>`).join('')}</ul>
   <h3>تقييمك الذاتي</h3><p>${esc(d.selfView)}</p>
   ${peerHTML(d.pf)}
-  ${d.plan?`<h3>خطة التطوير لثلاثين يوماً</h3><ul>${PLANQ.map((q,i)=>d.plan[i]?`<li><b>${q}:</b> ${esc(d.plan[i])}</li>`:'').join('')}</ul>`:''}
+  ${d.plan?`<h3>خطة التحسين لثلاثين يوماً</h3>${d.planWhy?`<p class="small"><b>لماذا هذه الجدارة:</b> ${esc(d.planWhy)}</p>`:''}<ul>${PLANQ.map((q,i)=>d.plan[i]?`<li><b>${q}:</b> ${esc(d.plan[i])}</li>`:'').join('')}</ul>`:''}
   <p>${esc(d.planComment)}</p><p class="small mute">تقرير تطويري خاص بك، أُعدّ من أدائك في المنصة وتقييم أعضاء مجموعتك، وراجعه فريق البرنامج.</p></div>`;
 }
 
@@ -2535,10 +2560,10 @@ const ORGS_FULL='المركز البحثي التطبيقي للقطاع غير 
 const GUIDE={url:'/guides/participant-guide.pdf',name:'دليل المشارك - قافلة الربع الخالي.pdf'};
 const GUIDE_NOTE=`مرفق بهذه الرسالة «دليل المشارك». الدليل خاص بك مشاركاً في هذه الدفعة، وليس للنشر أو التداول.\nجميع الحقوق محفوظة للمركز البحثي التطبيقي للقطاع غير الربحي والتنمية المجتمعية بجامعة الملك فهد للبترول والمعادن، ولأكاديمية الفوزان لتطوير قيادات التنمية المجتمعية.`;
 function roleSteps(k){const S={
- ppl:['كيف تسير رحلتك في القافلة:','1. افتح رابطك وسجّل بياناتك ووافق على التعليمات (دقيقتان).','2. عند إطلاق الدفعة يصلك إشعار، فتكمل التقييم الذاتي القبلي (نحو 10 دقائق).','3. يوم الورشة: ادخل المنصة من الجهاز والمتصفح نفسيهما، وادخل مجموعتك واختر دورك. تخوض مع فريقك سبع جولات: نقاش، ثم قرار فردي، ثم نتيجة.','4. بعد المحاكاة: تكمل التقييم الذاتي البعدي وخطتك لثلاثين يوماً.','5. يصلك تقرير الأداء وخطة التحسين خلال 48 ساعة من الورشة، ثم استبيان المتابعة والتقييم بعد أربعة أشهر.'],
+ ppl:['كيف تسير رحلتك في القافلة:','1. افتح رابطك وسجّل بياناتك ووافق على التعليمات (دقيقتان).','2. عند إطلاق الدفعة يصلك إشعار، فتكمل التقييم الذاتي القبلي (نحو 10 دقائق).','3. يوم الورشة: ادخل المنصة من الجهاز والمتصفح نفسيهما، وادخل مجموعتك واختر دورك. تخوض مع فريقك سبع جولات: نقاش، ثم قرار فردي، ثم نتيجة.','4. بعد الاستخلاص وقبل إغلاق الورشة: تكمل التقييم الذاتي البعدي (نحو 10 دقائق)، وهو شرط للشهادة.','5. يصلك تقرير الأداء وخطة التحسين خلال 48 ساعة من الورشة، فتعتمد خطتك لتبدأ ثلاثينك، ثم استبيان المتابعة والتقييم بعد أربعة أشهر.'],
  coord:['دورك منسّقاً، وخطواتك:','1. ادخل حساب المنسّق من الرابط أعلاه بحساب Google المرتبط بهذا البريد.','2. قبل الورشة: تابع تسجيل المشاركين وإكمالهم التقييم الذاتي القبلي، وذكّر المتأخرين.','3. يوم الورشة: تابع حضور المجموعات وتواصل مع الميسّر في أي عائق.','4. بعد الورشة: تابع إكمال التقييم الذاتي البعدي واستلام التقارير.'],
  coordx:['دورك منسّقاً مساعداً:','1. ادخل حساب المنسّق من الرابط أعلاه بحساب Google المرتبط بهذا البريد.','2. تساند المنسّق في متابعة التسجيل والحضور والتذكير، بالتنسيق معه.','3. يوم الورشة: تابع المجموعات التي يحددها لك المنسّق.'],
- fac:['دورك ميسّراً رئيسياً، وخطواتك:','1. ادخل حساب الميسّر من الرابط أعلاه بحساب Google المرتبط بهذا البريد.','2. قبل الورشة: راجع دليل الميسّر، وشغّل «فحص ما قبل الورشة».','3. يوم الورشة: افتح «يوم الورشة» من أعلى حساب الميسّر، ثم ابدأ الجولات وأدر الوقت والأحداث من غرفة القيادة.','4. بعد انتهاء المجموعات: اكشف النتائج وأدر جلسة الاستخلاص، ثم يُفتح للمشاركين التقييم الذاتي البعدي.'],
+ fac:['دورك ميسّراً رئيسياً، وخطواتك:','1. ادخل حساب الميسّر من الرابط أعلاه بحساب Google المرتبط بهذا البريد.','2. قبل الورشة: راجع دليل الميسّر، وشغّل «فحص ما قبل الورشة».','3. يوم الورشة: افتح «يوم الورشة» من أعلى حساب الميسّر، ثم ابدأ الجولات وأدر الوقت والأحداث من غرفة القيادة.','4. بعد انتهاء المجموعات: اكشف النتائج وأدر جلسة الاستخلاص، ثم افتح التقييم الذاتي البعدي من أعلى حساب الميسّر، ولا تُغلق الورشة قبل أن يكمله الجميع.'],
  facx:['دورك ميسّراً مساعداً:','1. ادخل حساب الميسّر من الرابط أعلاه بحساب Google المرتبط بهذا البريد.','2. قبل الورشة: راجع دليل الميسّر.','3. يوم الورشة: تساند الميسّر الرئيسي في متابعة المجموعات والإجابة عن أسئلة المشاركين، ولا تغيّر إعدادات الدفعة إلا بالتنسيق معه.'],
  obs:['دورك ملاحظاً، وخطواتك:','1. ادخل حساب الملاحظ من الرابط أعلاه بحساب Google المرتبط بهذا البريد، واختر اسمك أعلى الصفحة فتظهر مجموعاتك.','2. قبل الورشة: راجع دليل الميسّر (قسم الملاحظ) والجدارات الأربع.','3. يوم الورشة: سجّل ملاحظاتك على كل مشارك في مجموعاتك أثناء الجولات.','4. بعد الورشة: اكتب تقرير الأداء وخطة التحسين لكل مشارك واعتمده خلال 48 ساعة من نهاية الورشة.'],
  obsx:['دورك ملاحظاً إضافياً:','1. ادخل حساب الملاحظ من الرابط أعلاه بحساب Google المرتبط بهذا البريد، واختر اسمك أعلى الصفحة فتظهر مجموعاتك.','2. قبل الورشة: راجع دليل الميسّر (قسم الملاحظ) والجدارات الأربع.','3. يوم الورشة: تسجّل ملاحظاتك على مشاركي المجموعات المحددة لك، بالتنسيق مع الملاحظ الرئيسي.','4. بعد الورشة: تساهم في تقارير الأداء وخطط التحسين لمجموعاتك.']};return (S[k]||[]).join('\n')}
@@ -2736,7 +2761,8 @@ function readiness(){const C=route.C,n=+CFG.tables||0,o=OPN(),N=PEOPLE.length,sc
   add('د. ما بعد الورشة',obsOn()?{ok:!!pl&&appr>=pl,t:'اعتماد تقارير الملاحظين',d:`معتمدة ${appr} من ${pl}`,x:'يراجع الملاحظ تقرير الأداء وخطة التحسين لكل مشارك ويعتمده من حساب الملاحظ، خلال 48 ساعة من نهاية الورشة.',acts:ex([['nav','#o-'+C,'حساب الملاحظ'],['msgNtf','','إشعار الملاحظين']])}:{ok:!!pl&&appr>=pl,t:'مراجعة التقارير واعتمادها',d:`معتمدة ${appr} من ${pl}`,x:'يراجع الميسّر تقرير الأداء وخطة التحسين لكل مشارك ويعتمده من «مراجعة التقارير»، خلال 48 ساعة من نهاية الورشة.',acts:ex([['nav','#o-'+C,'مراجعة التقارير']])});
   {const pl2=PEOPLE.filter(p=>PC[p.id]?.role),pd2=pl2.filter(p=>PC[p.id]?.peer||PC[p.id]?.peerNA).length;if(pl2.length)add('ج. يوم الورشة',{ok:pd2===pl2.length,t:'تقييم أعضاء المجموعات',d:`أرسله ${pd2} من ${pl2.length}`,x:'بعد الجولة السابعة وقبل «أبرز المواقف والأحداث». شرط للتقييم الذاتي البعدي وللشهادة.',acts:ex([['nav','#f-'+C,'غرفة القيادة']])})}
   const post=PEOPLE.filter(p=>PC[p.id]?.post).length;
-  add('د. ما بعد الورشة',{ok:!!o.post&&!!pl&&post>=pl,t:'فتح التقييم الذاتي البعدي وإكماله',d:o.post?`أكمله ${post} من ${pl}`:'مغلق',x:'يكمله المشارك بعد المحاكاة مباشرة، وهو شرط للشهادة.',acts:o.post?ex([['msgNtf','','إشعار تذكير']]):ex([['openTg','post','افتح التقييم الذاتي البعدي']])});
+  add('ج. يوم الورشة',{ok:!!o.post&&!!pl&&post>=pl,t:'فتح التقييم الذاتي البعدي بعد الاستخلاص وإكماله',d:o.post?`أكمله ${post} من ${pl}`:'مغلق',x:'يفتحه الميسّر بعد الاستخلاص وقبل إغلاق الورشة، ويكمله المشاركون في وقت محمي من 10 إلى 12 دقيقة. هو شرط للشهادة، وفيه «واقع عمل» المشارك الذي تُبنى عليه خطة التحسين.',acts:o.post?ex([['msgNtf','','إشعار تذكير']]):ex([['openTg','post','افتح التقييم الذاتي البعدي']])});
+  {const rp=PEOPLE.filter(p=>OREP[p.id]&&OREP[p.id].status==='approved').length,ad=PEOPLE.filter(p=>PC[p.id]?.planA).length;if(rp)add('د. ما بعد الورشة',{ok:ad>=rp,opt:true,t:'تبنّي المشاركين خططهم',d:`تبنّى خطته ${ad} من ${rp} ممن اعتُمدت تقاريرهم`,x:'تبدأ الثلاثون يوماً والتذكيرات الأسبوعية لكل مشارك من يوم اعتماده خطته.',acts:ex([['msgNtf','','إشعار تذكير']])})}
   add('د. ما بعد الورشة',{ok:!!o.report,t:'فتح تقارير الأداء وخطط التحسين للمشاركين',d:o.report?'التقارير متاحة للمشاركين':'مغلقة',x:'يرى كل مشارك تقريره المعتمد فقط.',acts:o.report?[]:ex([['openTg','report','افتح التقارير']])});
   const due=sc.d?(()=>{const d=new Date(sc.d+'T00:00:00');d.setMonth(d.getMonth()+6);return d.toLocaleDateString('en-CA')})():'';const today=new Date().toLocaleDateString('en-CA');
   add('د. ما بعد الورشة',{ok:!!o.follow,wait:due&&today<due&&!o.follow,t:'استبيان المتابعة والتقييم بعد أربعة أشهر',d:o.follow?`مفتوح · أكمله ${PEOPLE.filter(p=>PC[p.id]?.follow).length} من ${post}`:due?`موعده المقترح ${due}${today<due?'':' · حان موعده'}`:'يُحدَّد بعد تحديد موعد الورشة',x:'متابعة وتقييم لما طبّقه المشاركون في عملهم بعد العودة إليه.',acts:o.follow?ex([['msgNtf','','إشعار تذكير']]):ex([['openTg','follow','افتح الاستبيان'],['msgNtf','','إشعار المشاركين']])});
@@ -3007,7 +3033,7 @@ const AUTON=[
  {k:'post_open',w:'ppl',t:'فتح التقييم الذاتي البعدي',d:'عند فتحه، لمن شارك ولم يكمله',m:x=>`التقييم الذاتي البعدي مفتوح الآن. أكمله لتستحق شهادة البرنامج.`},
  {k:'post_rem',w:'ppl',t:'تذكير بإكمال البعدي',d:'بعد يومين من فتحه، لمن لم يكمل',m:x=>`تذكير: لم تكمل التقييم الذاتي البعدي بعد، وهو شرط لاستحقاق الشهادة.`},
  {k:'report_open',w:'ppl',t:'جاهزية تقرير الأداء وخطة التحسين',d:'عند فتح التقارير، لمن اعتُمد تقريره',m:x=>`تقرير الأداء وخطة التحسين جاهز. اطّلع عليه من «رحلتي».`},
- {k:'plan_w',w:'ppl',t:'تذكير أسبوعي بخطة التحسين',d:'في الأيام 7 و14 و21 و28 بعد الورشة، لمن كتب خطته: في المنصة وبالبريد',m:x=>`الأسبوع ${x.T||1} من خطة التحسين: ${x.step||'راجع خطوتك لهذا الأسبوع في خطتك'}`},
+ {k:'plan_w',w:'ppl',t:'تذكير أسبوعي بخطة التحسين',d:'في الأيام 7 و14 و21 و28 من يوم اعتماد المشارك خطته: في المنصة وبالبريد',m:x=>`الأسبوع ${x.T||1} من خطة التحسين: ${x.step||'راجع خطوتك لهذا الأسبوع في خطتك'}`},
  {k:'fol_open',w:'ppl',t:'فتح استبيان المتابعة والتقييم',d:'عند فتحه بعد أربعة أشهر، لمن أكمل البعدي',m:x=>`مرّت أشهر على رحلتك في «${x.nm}». استبيان المتابعة والتقييم مفتوح الآن، ويستغرق دقائق، ويساعدنا على المتابعة والتقييم.`},
  {k:'fol_rem',w:'ppl',t:'تذكير باستبيان المتابعة والتقييم',d:'بعد أسبوع من فتحه، لمن لم يكمل',m:x=>`تذكير: استبيان المتابعة والتقييم ما زال مفتوحاً، ورأيك يهمنا.`},
  {k:'t_day_before',w:'team',t:'تذكير الفريق بموعد الورشة',d:'قبل الورشة بيوم: للمنسّق والميسّر والملاحظين',m:x=>`تذكير: ورشة «${x.nm}» غداً ${x.date}${x.from?' من '+x.from+' إلى '+x.to:''} · ${x.mode}. راجع حسابك قبل الموعد.`},
@@ -3034,11 +3060,11 @@ async function autoRun(force){if(AUTOBUSY||!db||!CFG||!route.C||!admin||!CFG.aut
    if(o.pre&&!c.pre&&dd!=null&&dd>=0&&dd<=2)P('pre_rem',u);
    if(dd===1)P('day_before',u,{room});
    if(o.day&&!o.post&&!(T&&tbl[T]&&tbl[T].over))P('day_open',u);
-   const oP=o.post||(flowAuto()&&T&&tbl[T]&&tbl[T].over&&tbl[T].rev);
+   const oP=o.post;
    if(oP&&c.role&&!c.post)P('post_open',u);
    if(oP&&c.role&&!c.post&&old(`a_post_open_${u}`,2))P('post_rem',u);
    if(o.report&&rep[u]&&rep[u].status==='approved')P('report_open',u);
-   {const ds=dTo(sc.d);const pl=c.post&&c.post.plan;if(pl&&ds!=null&&ds<0){const w=Math.floor(-ds/7);if(w>=1&&w<=4&&pl[4+w])P('plan_w',u,{T:w,step:String(pl[4+w]).slice(0,300),em:p.email||''})}}
+   {const pa=c.planA,ds=pa&&pa.t?-Math.floor((Date.now()-pa.t)/864e5):(c.post&&c.post.plan?dTo(sc.d):null);const pl=planOf(c);if(pl&&ds!=null&&ds<0){const w=Math.floor(-ds/7);if(w>=1&&w<=4&&pl[4+w])P('plan_w',u,{T:w,step:String(pl[4+w]).slice(0,300),em:p.email||''})}}
    if(o.follow&&c.post&&!c.follow)P('fol_open',u);
    if(o.follow&&c.post&&!c.follow&&old(`a_fol_open_${u}`,7))P('fol_rem',u)});
   const TM=[];const Tq=(k,to,x)=>{if(!autoOn(k)||!to.length)return;const id=`a_${k}${x&&x.T?'_'+x.T:''}`;if(led[id])return;TM.push({id,to,text:AUTON.find(a=>a.k===k).m({...ctx,...(x||{})})})};
@@ -3080,7 +3106,7 @@ function stgBox(){const o=OPN();const N=PEOPLE.length;const cnt=k=>PEOPLE.filter
   const ST=[
    {k:'pre',n:'التقييم الذاتي القبلي',d:'تسجيل المشاركين وإكمال التقييم الذاتي القبلي قبل يوم الورشة.',done:cnt('pre'),of:N,m:[[N,'مسجّلون'],[cnt('pre'),'أكملوا القبلي'],[N-cnt('pre'),'لم يكملوا بعد']].concat(pend?[[pend,'بانتظار القبول']]:[])},
    {k:'day',n:'يوم الورشة',d:'دخول المجموعات وخوض جولات المحاكاة السبع.',done:inG,of:cnt('pre')||N,m:[[+CFG.tables||0,'مجموعات'],[inG,'دخلوا المجموعات'],[onN,'متواجدون الآن'],[(cnt('pre')||N)-inG,'لم يدخلوا بعد']]},
-   {k:'post',n:'التقييم الذاتي البعدي',d:'يكمل المشاركون التقييم الذاتي البعدي بعد انتهاء المحاكاة.',done:cnt('post'),of:inG||N,m:[[inG,'شاركوا في الورشة'],[cnt('post'),'أكملوا البعدي'],[(inG||N)-cnt('post'),'لم يكملوا بعد']]},
+   {k:'post',n:'التقييم الذاتي البعدي',d:'يفتحه الميسّر بعد الاستخلاص وقبل إغلاق الورشة، ويكمله المشاركون في وقت محمي.',done:cnt('post'),of:inG||N,m:[[inG,'شاركوا في الورشة'],[cnt('post'),'أكملوا البعدي'],[(inG||N)-cnt('post'),'لم يكملوا بعد']]},
    {k:'report',n:'التقارير',d:'يرى المشارك تقرير أدائه وخطة تحسينه بعد اعتماد الملاحظ.',done:appr,of:N,m:[[appr,'تقارير معتمدة'],[drf,'مسودات'],[Math.max(0,N-appr-drf),'لم تبدأ']]},
    {k:'follow',n:'المتابعة والتقييم',d:'استبيان المتابعة والتقييم بعد أربعة أشهر من الورشة: ماذا طبّق المشاركون في عملهم.',done:cnt('follow'),of:cnt('post')||N,m:[[cnt('post'),'أكملوا البعدي'],[cnt('follow'),'أكملوا المتابعة']]}];
   return `<div class="card"><h2 style="margin-top:0">إدارة المراحل</h2><p class="small mute" style="margin:0">افتح كل مرحلة في موعدها ليراها المشاركون. بعد فتح المرحلة تظهر مؤشراتها هنا.</p>${flowBox()}</div>
@@ -3221,6 +3247,15 @@ function repReviewBox(){const n=CFG.tables||0;let tot=0,over=0;for(let T=1;T<=n;
   if(!over&&!OPN().post)return '';const ap=Object.values(OREP||{}).filter(x=>x.status==='approved').length,dr=Object.values(OREP||{}).filter(x=>x.status!=='approved').length;
   const en=dayAt(CFG.sched||{},1),due=en?en+48*3600e3:0,left=due?Math.round((due-Date.now())/3600e3):null;const done=tot&&ap>=tot;
   return `<div class="card fday ${done?'on':''}" style="${!done&&left!=null&&left<12?'border-color:var(--bad)':''}"><div><small>${obsOn()?'تقارير الأداء وخطط التحسين':'مراجعة التقارير · مسؤولية الميسّر'}</small><b>معتمدة ${ap} من ${tot}${dr?` · مسودات ${dr}`:''}</b><span class="small mute">${done?'اكتملت المراجعة.':due?(left>0?`الموعد: خلال 48 ساعة من نهاية الورشة · متبقٍ نحو ${left} ساعة.`:'تجاوز موعد الـ48 ساعة. راجع ما بقي في أقرب وقت.'):'تُراجع خلال 48 ساعة من نهاية الورشة.'}${obsOn()?' يعتمدها الملاحظون، وتستطيع المراجعة معهم.':' المستوى المقترح محسوب من مؤشرات المنصة وتقييم أعضاء المجموعة.'}</span></div><button class="btn ${done?'sm':'pri big'}" data-a="nav" data-h="#o-${route.C}">${done?'عرض التقارير':'راجع التقارير'}</button></div>`}
+/* بوابة التقييم الذاتي البعدي: يفتحه الميسّر بعد الاستخلاص وقبل إغلاق الورشة، مع عدّاد إكمال حي */
+let PGC=null,PGT=0;
+async function postCount(){const C=route.C;if(!db||!C)return;PGT=Date.now();try{const q=await db.collection('people').where('cohorts','array-contains',C).get();let pl=0,dn=0;
+  await Promise.all(q.docs.map(async d=>{try{const x=await db.doc(`people/${d.id}/c/${C}`).get();const c=x.exists?x.data():{};if(c.role||c.aT||c.table){pl++;if(c.post)dn++}}catch(e){}}));PGC={pl,dn,t:Date.now()}}catch(e){PGC=null}render()}
+function postGate(){const o=OPN();if(!o.day&&!o.post)return '';
+  if(!o.post)return `<div class="card fday"><div><small>بعد الاستخلاص وقبل إغلاق الورشة</small><b>التقييم الذاتي البعدي لم يُفتح بعد</b><span class="small mute">أنهِ «أبرز المواقف والأحداث» ولوحة الختام والاستخلاص أولاً، ثم افتحه للجميع وامنحهم 10 إلى 12 دقيقة قبل الإغلاق. هو شرط للشهادة، وفيه «واقع عملك» الذي تُبنى عليه خطة التحسين.</span></div><button class="btn pri big" data-a="openPost">انتهى الاستخلاص: افتح التقييم الذاتي البعدي</button></div>`;
+  if(!PGC||Date.now()-PGT>45000){if(Date.now()-PGT>15000)setTimeout(postCount,50)}
+  const c=PGC||{pl:0,dn:0},done=c.pl&&c.dn>=c.pl;
+  return `<div class="card fday ${done?'on':''}"><div><small>التقييم الذاتي البعدي مفتوح</small><b>${PGC?`أكمله ${c.dn} من ${c.pl}`:'جارٍ العدّ…'}</b><span class="small mute">${done?'أكمله الجميع، ويمكنك إغلاق الورشة.':'لا تُغلق الورشة قبل اكتماله: هو شرط للشهادة. يتحدّث العدّاد كل دقيقة تقريباً.'}</span></div><button class="btn sm" data-a="postCnt">تحديث العدّ</button></div>`}
 function facDayCard(){const o=OPN();
   if(o.day)return `<div class="card fday on"><div><small>يوم الورشة</small><b>مفتوح: المشاركون يدخلون مجموعاتهم</b><span class="small mute">لا تبدأ أي جولة إلا حين تضغط «ابدأ الجولة» في غرفة القيادة.</span></div><button class="btn sm" data-a="openTg" data-k="day">إغلاق يوم الورشة</button></div>`;
   return `<div class="card fday"><div><small>يوم الورشة</small><b>لم يُفتح بعد</b><span class="small mute">${!(CFG.open||{}).pre?'لم تُطلق الدفعة بعد. ':''}لا يدخل المشاركون مجموعاتهم حتى تفتحه أنت، ولا تبدأ أي جولة إلا حين تبدأها من غرفة القيادة.</span></div><button class="btn pri big" data-a="openTg" data-k="day">افتح يوم الورشة</button></div>`}
@@ -3229,7 +3264,7 @@ function facView(){
   if(openRep)return repEditor();
   const f=TEAM&&TEAM.fac;
   return head('حساب الميسّر',`${f&&f.name?'الميسّر الرئيسي: '+esc(f.name):''}`,`<div class="row"><button class="btn sm" data-a="nav" data-h="#o-${route.C}">${obsOn()?'حساب الملاحظ':'مراجعة التقارير'}</button><button class="btn sm teal" data-a="nav" data-h="#k-${route.C}">حساب المنسّق</button></div>`)+
-   facDayCard()+facRolesBox()+repReviewBox()+(CFG.trial?`<div class="card" style="border:2px dashed var(--warn);margin-bottom:14px"><b>دفعة تجريبية</b><p class="small">لتجربة يوم كامل بعدد قليل من الفريق: املأ الأدوار الشاغرة بمشاركين تجريبيين. قراراتهم تُحسب «بقاء» عند إغلاق الجولة، ويمكن للفريق اللعب بالأدوار الباقية من أجهزة مختلفة.</p><button class="btn" data-a="botFill">املأ الأدوار الشاغرة بمشاركين تجريبيين</button></div>`:'')+ctrlBox()+presPanel(Array.from({length:CFG.tables||0},(_,i)=>i+1))+aiFacPanel()+moveBox()+msgHub(Array.from({length:CFG.tables||0},(_,i)=>i+1));
+   facDayCard()+postGate()+facRolesBox()+repReviewBox()+(CFG.trial?`<div class="card" style="border:2px dashed var(--warn);margin-bottom:14px"><b>دفعة تجريبية</b><p class="small">لتجربة يوم كامل بعدد قليل من الفريق: املأ الأدوار الشاغرة بمشاركين تجريبيين. قراراتهم تُحسب «بقاء» عند إغلاق الجولة، ويمكن للفريق اللعب بالأدوار الباقية من أجهزة مختلفة.</p><button class="btn" data-a="botFill">املأ الأدوار الشاغرة بمشاركين تجريبيين</button></div>`:'')+ctrlBox()+presPanel(Array.from({length:CFG.tables||0},(_,i)=>i+1))+aiFacPanel()+moveBox()+msgHub(Array.from({length:CFG.tables||0},(_,i)=>i+1));
 }
 function moveBox(){const opts=[];for(let T=1;T<=(CFG.tables||0);T++)Object.entries(AS2[T]||{}).forEach(([r,se])=>opts.push(`<option value="${esc(se.uid)}|${T}|${r}">${esc(se.name||'')} · مجموعة ${T} · ${RM[r]?.n||''}</option>`));
   return `<div class="card" style="margin-top:14px"><h2>نقل مشارك إلى مجموعة أخرى</h2><p class="small mute">المشارك لا يستطيع تغيير مجموعته بعد اختيار دوره. عند النقل يُخلى مقعده، ويختار دوره من جديد في المجموعة الجديدة.</p>
@@ -3367,6 +3402,7 @@ async function onClick(e,b,a,d){
   if(a==='ans')return answer(+d.s,+d.w);
   if(a==='ansN')return answerN();
   if(a==='asStart'){AS.stage='fc';AS.t0=Date.now();AS.ts=Date.now();return render()}
+  if(a==='repPlanRe'){if(!RD||!openRep)return;readRepForm();const d=repData();const pl=planFrom(RD.focus,d.workContext||{});RD.plan=pl;RD.planWhy='اختارها الملاحظ.';for(let i=1;i<PLANQ.length;i++)delete KEEP['r_p'+i];delete KEEP.r_pw;toast('اقتُرحت خطة للجدارة المختارة، راجعها');return render()}
   if(a==='aiPlan'){AS.plan={0:($('pl0')||{}).value};for(let i=1;i<PLANQ.length;i++)AS.plan[i]=(($('pl'+i)||{}).value||'');return aiPlan()}
   if(a==='admit'){try{await db.doc(`cfg/${route.C}/adm/${d.u}`).set({s:d.v,t:Date.now()});ADM[d.u]={s:d.v};toast(d.v==='ok'?'قُبل المشارك':'رُفض الطلب');render()}catch(x){toast('تعذّر الحفظ')}return}
   if(a==='admitAll'){try{for(const p of PEOPLE.filter(p=>!ADM[p.id])){await db.doc(`cfg/${route.C}/adm/${p.id}`).set({s:'ok',t:Date.now()});ADM[p.id]={s:'ok'}}toast('قُبل كل المعلّقين');render()}catch(x){toast('تعذّر الحفظ')}return}
@@ -3557,6 +3593,8 @@ async function onClick(e,b,a,d){
   if(a==='manual'){RD=normRD(null,repData());return render()}
   if(a==='saveRep')return saveRep(d.s);
   // المدير
+  if(a==='openPost'){const o={...(CFG.open||{}),post:true};try{await db.doc('cfg/'+route.C).update({open:o});CFG.open=o;logA('فتح التقييم الذاتي البعدي بعد الاستخلاص');toast('فُتح التقييم الذاتي البعدي، ويصل المشاركين إشعار به');PGT=0;setTimeout(()=>autoRun(true),1500)}catch(x){toast('تعذّر الحفظ')}return render()}
+  if(a==='postCnt'){PGT=0;return postCount()}
   if(a==='openTg'){const o={...(CFG.open||{})};o[d.k]=!o[d.k];try{await db.doc('cfg/'+route.C).update({open:o})}catch(x){toast('تعذّر الحفظ')}return}
   if(a==='optTg'){let o=[...(CFG.opt||[])];o=o.includes(d.c)?o.filter(x=>x!==d.c):[...o,d.c];try{await db.doc('cfg/'+route.C).update({opt:o})}catch(x){toast('تعذّر الحفظ')}return}
   if(a==='mkTables'){let n=0;for(let T=1;T<=CFG.tables;T++){const ref=db.doc(`cohorts/${route.C}/tables/${T}`);try{const s=await ref.get();if(!s.exists){await ref.set(newGameState());n++}}catch(x){}}toast(n?`جُهّزت ${n} مجموعات`:'المجموعات جاهزة مسبقاً');return}
@@ -3605,8 +3643,10 @@ document.addEventListener('submit',async e=>{
    let coord=null;if(fv('cn')||fv('cp')||fv('ce')){coord={name:fv('cn').slice(0,80),phone:fv('cp').slice(0,30),email:fv('ce').slice(0,120)}}
    return saveTeam({...(TEAM||{}),per:(TEAM&&TEAM.per)||0,list:[...list,...XO],fac,coord},false)}
   if(f.id==='newsF'){const t=($('nTxt').value||'').trim();if(!t){missMark(['nTxt'],'اكتب الرسالة');return}const to=($('nTo')||{}).value||'all';nTo=to;try{await db.collection(`cfg/${route.C}/news`).add({t:Date.now(),kind:nKind,to,text:t.slice(0,200),by:uid});KEEP.nTxt='';$('nTxt').value='';toast('أُرسلت الرسالة')}catch(x){toast('تعذّر الإرسال. تحقق من الاتصال ثم أعد المحاولة.')}return}
+  if(f.id==='adoptF'){const pl={...((REP&&REP.d&&REP.d.plan)||{})};for(const i of [2,3,5,6,7,8]){const v=(($('ad'+i)||{}).value||'').trim();if(!v){missMark(['ad'+i],'اكتب '+PLANQ[i]);return}pl[i]=v.slice(0,600)}
+    try{await db.doc(`people/${uid}/c/${route.C}`).set({planA:{plan:pl,t:Date.now()}},{merge:true});MYC={...(MYC||{}),planA:{plan:pl,t:Date.now()}};[2,3,5,6,7,8].forEach(i=>delete KEEP['ad'+i]);toast('اعتُمدت خطتك، وتبدأ ثلاثونك اليوم')}catch(x){toast('تعذّر الحفظ، حاول مرة أخرى')}return render()}
   if(f.id==='planF'){AS.plan={0:$('pl0').value};for(let i=1;i<PLANQ.length;i++)AS.plan[i]=($('pl'+i).value||'').slice(0,600);return finishAs()}
-  if(f.id==='ctxF'){const ch=($('cxC').value||'').trim();{const cm=[];if(!AS.ctx.lv)cm.push('cxLv');if(ch.length<8)cm.push('cxC');if(cm.length)return missMark(cm,cm.length>1?undefined:(cm[0]==='cxLv'?'اختر موقعك القيادي':'اكتب التحدي الذي تعيشه في سطر واحد على الأقل'))}AS.ctx={...AS.ctx,ch:ch.slice(0,300),who:($('cxW').value||'').trim().slice(0,120),res:($('cxR').value||'').trim().slice(0,200)};AS.stage='focus';render();window.scrollTo({top:0});return}
+  if(f.id==='ctxF'){const ch=($('cxC').value||'').trim();{const cm=[];if(!AS.ctx.lv)cm.push('cxLv');if(ch.length<8)cm.push('cxC');if(cm.length)return missMark(cm,cm.length>1?undefined:(cm[0]==='cxLv'?'اختر موقعك القيادي':'اكتب التحدي الذي تعيشه في سطر واحد على الأقل'))}AS.ctx={...AS.ctx,ch:ch.slice(0,300),who:($('cxW').value||'').trim().slice(0,120),res:($('cxR').value||'').trim().slice(0,200)};return finishAs()}
   if(f.id==='folF'){AS.fol.o1=($('fo1').value||'').slice(0,1500);AS.fol.o2=($('fo2').value||'').slice(0,1500);if($('fo3'))AS.fol.o3=($('fo3').value||'').slice(0,1500);if(FOLLOW.some((_,i)=>AS.fol[i]==null)){toast('أجب عن كل العبارات');return}if(MYC&&MYC.post&&MYC.post.plan&&MYC.post.plan[1]&&AS.fol.pl==null){toast('حدّد إلى أي حد طبّقت سلوك خطتك');return}return finishAs()}
   if(f.id==='chatF'){const v=$('chatIn').value.trim();if(!v||!me)return;draft='';$('chatIn').value='';if(CHT)sendDM(CHT,v);else sendChat(v);return}
   if(f.id==='linkF'){const raw=($('lnk').value||'').trim();const l=raw.split('#')[0].replace(/\/$/,'');if(raw&&!/^https:\/\/[a-z0-9-]+\.(web\.app|firebaseapp\.com)$/.test(l)){toast('الصق رابط المنصة بصيغة https://caravan-rub.web.app');return}try{await db.doc('cfg/'+route.C).update({link:l.slice(0,300)});KEEP.lnk=l;toast('حُفظ الرابط')}catch(x){toast('تعذّر الحفظ')}return}

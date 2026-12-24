@@ -57,8 +57,10 @@ function run_(dry) {
       if (dd === 1) P('day_before', u, `a_day_before_${u}`, `تذكير: الورشة غداً ${sc.d}${sc.f ? ' من ' + sc.f + ' إلى ' + (sc.t || '') : ''}.`, 'الورشة غداً');
         if (pm.d && pm.loc !== 'merged' && (pm.mode || 'att_rec') !== 'none' && daysBetween_(today, pm.d) === 1) P('pm_before', u, `a_pm_before_${u}`, `تذكير: اللقاء القبلي التعريفي غداً ${pm.d}${pm.f ? ' من ' + pm.f + ' إلى ' + (pm.t || '') : ''} ${pm.loc === 'inperson' ? 'حضورياً' + (pm.venue ? ' في ' + pm.venue : '') + '.' : 'عن بُعد.' + (pm.link ? ' رابط اللقاء: ' + pm.link : '')}`, 'اللقاء القبلي غداً');
       if (fm.d && c.post && daysBetween_(today, fm.d) === 1) P('fm_before', u, `a_fm_before_${u}`, `تذكير: لقاء المتابعة غداً ${fm.d}${fm.f ? ' من ' + fm.f + ' إلى ' + (fm.t || '') : ''} عن بُعد. احضر ومعك خطة التحسين.${fm.link ? ' رابط اللقاء: ' + fm.link : ''}`, 'لقاء المتابعة غداً');
-      const pl = c.post && c.post.plan;
-      if (pl && dd != null && dd < 0) { const w = Math.floor(-dd / 7); if (w >= 1 && w <= 4 && pl[4 + w]) P('plan_w', u, `a_plan_w_${u}_${w}`, `الأسبوع ${w} من خطة التحسين: ${String(pl[4 + w]).slice(0, 300)}`, 'خطة التحسين · الأسبوع ' + w); }
+      // خطة التحسين: تُحسب الأسابيع من يوم اعتماد المشارك خطته (planA.t)، وللدفعات السابقة من يوم الورشة
+      const pa = c.planA, pl = pa && pa.plan ? pa.plan : (c.post && c.post.plan && c.post.plan[1] ? c.post.plan : null);
+      const pd = pa && pa.t ? -Math.floor((Date.now() - pa.t) / 864e5) : dd;
+      if (pl && pd != null && pd < 0) { const w = Math.floor(-pd / 7); if (w >= 1 && w <= 4 && pl[4 + w]) P('plan_w', u, `a_plan_w_${u}_${w}`, `الأسبوع ${w} من خطة التحسين: ${String(pl[4 + w]).slice(0, 300)}`, 'خطة التحسين · الأسبوع ' + w); }
       if (fw && c.post && !c.follow && today >= fw.a && today <= fw.b) {
         P('fol_open', u, `a_fol_open_${u}`, `مرّت أربعة أشهر على رحلتك في «${nm}». المتابعة والتقييم مفتوحة الآن حتى ${fw.b}، وتستغرق نحو 10 دقائق.`, 'المتابعة والتقييم مفتوحة');
         const op = ledDoc[`a_fol_open_${u}`]; if (op && Date.now() - op > 7 * 864e5) P('fol_rem', u, `a_fol_rem_${u}`, `تذكير: المتابعة والتقييم ما زالت مفتوحة حتى ${fw.b}، ورأيك يهمنا.`, 'تذكير بالمتابعة والتقييم');
