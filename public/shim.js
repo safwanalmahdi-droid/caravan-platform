@@ -81,7 +81,7 @@ const gProvider = (scopes, hint) => { const p = new firebase.auth.GoogleAuthProv
   async function role() {
     if (ROLE) return ROLE;
     const u = await authReady; const em = mail(u);
-    let owner = false, team = false, sup = false, vis = false;
+    let owner = false, team = false, sup = false, vis = false, visExp = false, visC = [];
     if (em) {
       // المشرف العام: ثابت في الإعدادات. مدير البرنامج: يضيفه المشرف العام في mgrs/{email}
       sup = owner = (APP.owners || []).map(s => s.toLowerCase()).includes(em);
@@ -90,10 +90,13 @@ const gProvider = (scopes, hint) => { const p = new firebase.auth.GoogleAuthProv
         const [m, o, st, vs] = await Promise.all([g(fs.doc('mgrs/' + em)), g(fs.doc('obs/_mgr')), g(fs.doc('staff/' + em)), g(fs.doc('vis/' + em))]);
         owner = !!(m && m.exists) || !!(o && o.exists && ((o.data() || {}).emails || []).map(x => String(x).toLowerCase().trim()).includes(em));
         team = !!(st && st.exists);
-        vis = !owner && !team && !!(vs && vs.exists);
+        const vd = vs && vs.exists ? (vs.data() || {}) : null;
+        visExp = !!(vd && vd.exp && vd.exp < Date.now());
+        vis = !owner && !team && !!vd && !visExp;
+        visC = vd ? (vd.cohorts || []) : [];
       }
     }
-    ROLE = { owner, sup, team: owner || team, vis, email: em };
+    ROLE = { owner, sup, team: owner || team, vis, visExp: visExp && !owner && !team, visC: vis ? visC : [], email: em };
     return ROLE;
   }
 
@@ -102,7 +105,7 @@ const gProvider = (scopes, hint) => { const p = new firebase.auth.GoogleAuthProv
     canEdit: async () => (await role()).team,
     isOwner: async () => (await role()).owner,
     can: async n => (n === 'data.write' ? true : null),
-    me: async () => { const u = await authReady; const r = await role(); return { id: u ? u.uid : '', name: (u && u.displayName) || '', email: r.email, isOwner: r.owner, isSuper: r.sup, isVisitor: !!r.vis, anonymous: !!(u && u.isAnonymous) }; },
+    me: async () => { const u = await authReady; const r = await role(); return { id: u ? u.uid : '', name: (u && u.displayName) || '', email: r.email, isOwner: r.owner, isSuper: r.sup, isVisitor: !!r.vis, visitorExpired: !!r.visExp, visCohorts: r.visC || [], anonymous: !!(u && u.isAnonymous) }; },
     profiles: async ids => Object.fromEntries((ids || []).map(i => [i, { id: i, name: '' }])),
     search: async () => [],
   };

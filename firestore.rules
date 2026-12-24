@@ -24,7 +24,13 @@ service cloud.firestore {
     function isStaff() { return em() != '' && exists(staffDoc()); }
     function isTeam() { return isOwner() || isStaff(); }
     // الزائر: يضيفه المشرف العام في vis/{email}؛ يطّلع على الدفعات والإعدادات دون أسماء أو بيانات تواصل، ولا يكتب شيئاً
-    function isVis() { return em() != '' && exists(/databases/$(database)/documents/vis/$(em())); }
+    // الزائر بصلاحية محدّدة المدة: exp بالملّي ثانية، و0 أو غيابه = بلا انتهاء
+    function isVis() { return em() != '' && exists(/databases/$(database)/documents/vis/$(em())) && visLive(get(/databases/$(database)/documents/vis/$(em())).data); }
+    function visLive(d) { return d.get('exp', 0) == 0 || d.get('exp', 0) > request.time.toMillis(); }
+    // الزائر بدفعات محددة: cohorts فارغة = كل الدفعات
+    function visCohorts() { return get(/databases/$(database)/documents/vis/$(em())).data.get('cohorts', []); }
+    function visFor(C) { return isVis() && (visCohorts().size() == 0 || C in visCohorts()); }
+    function visAll() { return isVis() && visCohorts().size() == 0; }
     function teamFor(C) { return isOwner() || (isStaff() && C in get(staffDoc()).data.get('cohorts', [])); }
     function self(u) { return signed() && uid() == u; }
     function inCohort(C) { return signed() && exists(/databases/$(database)/documents/people/$(uid())/c/$(C)); }
@@ -88,7 +94,7 @@ service cloud.firestore {
     // ---------- إعدادات الدفعات ----------
     match /cfg/{C} {
       allow get: if signed();
-      allow list: if isTeam() || isVis();
+      allow list: if isTeam() || visAll();
       allow write: if teamFor(C);
       match /adm/{u} {
         allow get: if self(u) || teamFor(C);
@@ -121,7 +127,7 @@ service cloud.firestore {
     // حضور المشارك: يكتب سجل حضوره فقط
     // الزائر: حالة المجموعة فقط (بلا المقاعد والمحادثة)
     match /cohorts/{C}/tables/{T} {
-      allow get: if isVis();
+      allow get: if visFor(C);
     }
     match /cohorts/{C}/on/{u} {
       allow get, write: if self(u);
@@ -169,7 +175,7 @@ service cloud.firestore {
     }
     // أرقام الدفعة المجمّعة (بلا أسماء): يكتبها الفريق، ويقرؤها المدراء والزوار
     match /cstat/{C} {
-      allow read: if isOwner() || isVis();
+      allow read: if isOwner() || visFor(C);
       allow write: if teamFor(C);
     }
     // مدراء البرنامج: يضيفهم المشرف العام ويزيلهم
