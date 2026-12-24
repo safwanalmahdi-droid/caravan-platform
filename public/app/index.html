@@ -1197,7 +1197,7 @@ function ownerNav(k){if(!OWNER)return '';
   if(db&&!ownerNav.l){ownerNav.l=1;try{intSub();if(!INT)loadINT()}catch(e){}if(!COH)loadCoh()}
   const all=(COH||[]).filter(c=>!c.archived);const cNew=all.filter(c=>cohStatus(c)==='قبل الورشة').length;
   const il=(INT&&INT.list)||[];const iNew=il.filter(x=>iUnread(x.id)).length;
-  const T=[['home','#home','الدفعات',COH?all.length:null,cNew,'قبل يوم الورشة'],['intr','#i','طلبات الاهتمام',INT&&INT.list&&(INT.list.length||INT.at)?il.length:null,iNew,'لم يُطّلع عليها بعد'],['pntf','#n','الإشعارات'],['prog','#p','التقارير والمؤشرات']].concat(SUPER?[['sup','#s','إعدادات المنصة']]:[]);
+  const T=[['home','#home','الدفعات',COH?all.length:null,cNew,'قبل يوم الورشة'],['intr','#i','طلبات الاهتمام',INT&&INT.list&&(INT.list.length||INT.at)?il.length:null,iNew,'لم يُطّلع عليها بعد'],['pntf','#n','المراسلات والإشعارات'],['prog','#p','التقارير والمؤشرات']].concat(SUPER?[['sup','#s','إعدادات المنصة']]:[]);
   return `<nav class="atabs onav" aria-label="أقسام حساب المدير" style="margin-top:12px">${T.map(([key,h,l,n,nw,why])=>`<button class="${k===key?'on':''}" data-a="nav" data-h="${h}" ${k===key?'aria-current="page"':''}>${l}${n!=null?` <span class="nb" aria-label="الإجمالي ${n}">${n}</span>`:''}${nw?` <span class="nb new" title="${why}" aria-label="${nw} جديد">${nw} جديد</span>`:''}</button>`).join('')}</nav>`}
 
 /* ================= الرئيسية ================= */
@@ -2876,13 +2876,13 @@ async function loadPN(){PN={busy:true};render();try{
     const tm=[];if(team.coord&&team.coord.name)tm.push(['coord','المنسّق · '+team.coord.name]);if(team.fac&&team.fac.name)tm.push(['fac','الميسّر · '+team.fac.name]);(team.list||[]).forEach((o,i)=>{if(o&&o.name)tm.push(['obs:'+i,'ملاحظ · '+o.name+(o.tables&&o.tables.length?' · م'+o.tables.join('، '):'')])});
     return {c,tm,groups}}));
   PN={list:out,at:Date.now()}}catch(e){PN={err:true}}render()}
-function pnView(){if(!PN||PN.busy)return head('إرسال إشعار','جارٍ تحميل الدفعات النشطة…');if(PN.err)return head('إرسال إشعار')+'<div class="card"><p>تعذّر التحميل.</p></div>';
+function pnView(){if(!PN||PN.busy)return head('المراسلات والإشعارات','جارٍ تحميل الدفعات النشطة…');if(PN.err)return head('المراسلات والإشعارات')+'<div class="card"><p>تعذّر التحميل.</p></div>';
   const vis=x=>!PNON||x.on;const L=PN.list;const allP=L.flatMap(k=>k.groups.flatMap(g=>g.list.filter(vis).map(x=>({...x,C:k.c.id,cn:k.c.name||k.c.id,T:g.T}))));const allT=L.flatMap(k=>k.tm.map(([key,l])=>({key:k.c.id+'|'+key,l,cn:k.c.name||k.c.id})));
   const sP=allP.filter(x=>PNS.pp[x.C+'|'+x.u]),sT=allT.filter(x=>PNS.tm[x.key]);const n=sP.length+sT.length;
   const chip=(t,k,l,on,dot)=>`<button class="nch ${on?'on':''}" data-a="pnTg" data-t="${t}" data-k="${esc(k)}" aria-pressed="${on}">${dot?'<i class="pdot"></i>':''}${on?'✓ ':''}${l}</button>`;
   const tgl=(k,l,all)=>`<button class="btn sm" data-a="pnSet" data-k="${esc(k)}">${all?'إلغاء تحديد ':'تحديد '}${l}</button>`;
   const allSelP=allP.length&&allP.every(x=>PNS.pp[x.C+'|'+x.u]),allSelT=allT.length&&allT.every(x=>PNS.tm[x.key]);
-  return head('إرسال إشعار','لفريق الدفعات النشطة ومشاركيها، حسب الدفعة والمجموعة.')+`<div class="card"><h3 style="margin-top:0">1. اختر المستلمين</h3>
+  return head('المراسلات والإشعارات','لفريق الدفعات النشطة ومشاركيها، حسب الدفعة والمجموعة.')+`<div class="card"><h3 style="margin-top:0">1. اختر المستلمين</h3>
    <div class="row">${tgl('ALLP','كل المشاركين ('+allP.length+')',allSelP)}${tgl('ALLT','كل فريق الدفعات ('+allT.length+')',allSelT)}<button class="btn sm ${PNON?'on':''}" data-a="pnOn">${PNON?'✓ ':''}المتصلون الآن فقط</button><button class="btn sm" data-a="pnLoad">تحديث</button></div>
    <div style="display:grid;gap:10px;margin-top:10px">${L.map(k=>{const C=k.c.id,open=PNOPEN[C]!==false;const kp=k.groups.flatMap(g=>g.list.filter(vis));const selC=kp.filter(x=>PNS.pp[C+'|'+x.u]).length+k.tm.filter(([t])=>PNS.tm[C+'|'+t]).length;const allC=kp.length+k.tm.length;
      return `<div class="pnc"><div class="row" style="justify-content:space-between"><button class="pnh" data-a="pnOpen" data-k="${esc(C)}" aria-expanded="${open}"><b>${open?'▾':'◂'} ${esc(k.c.name||C)}</b> <span class="small mute">${esc(C)} · ${kp.length} مشاركين${selC?` · مختار ${selC}`:''}</span></button>${allC?tgl('C|'+C,'الدفعة',selC===allC):''}</div>
