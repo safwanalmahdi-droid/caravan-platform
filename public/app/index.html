@@ -663,7 +663,7 @@ const SGI=[['الساعة','العدّ التنازلي للجولة. تتلوّ
  ['سجل الرحلة','نتائج كل جولة بعد انتهائها.']];
 function guideCard(){return `<h2 style="margin:0 0 4px">تعرّف على شاشتك</h2><p class="small mute" style="margin:0 0 10px">هذه مناطق شاشة الجولة يوم الورشة، بترتيب ظهورها من الأعلى. وللقائد وحده «لوحة القائد» لتوزيع الماء وإنهاء الجولة.</p>
  <ol class="sgl">${SGI.map(([t,d],i)=>`<li><span class="sgn">${i+1}</span><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol>
- <div class="pp" style="margin-top:10px"><b>ثلاث قواعد</b><ul style="margin:4px 0 0"><li>أرسل قرارك قبل نهاية الوقت؛ من لم يرسل يبقى مكانه دون ماء.</li><li>لا تُطلع أحداً على شاشتك.</li><li>الميسّر يلاحظ ولا يتدخل في قراراتكم.</li></ul></div>`}
+ <div class="pp" style="margin-top:10px"><b>أربع قواعد</b><ul style="margin:4px 0 0"><li>أرسل قرارك قبل نهاية الوقت؛ من لم يرسل يبقى مكانه دون ماء.</li><li>لا تُطلع أحداً على شاشتك.</li><li>لا تنقل تفاصيل رحلة مجموعتك إلى المجموعات الأخرى بين الجولات.</li><li>الميسّر يلاحظ ولا يتدخل في قراراتكم.</li></ul></div>`}
 function guideOverlay(){return guideOpen?`<div class="popbg" data-a="guideX"></div><div class="popw sec sgw" role="dialog" aria-modal="true" aria-label="تعرّف على شاشتك">${guideCard()}<div class="row" style="margin-top:14px"><button class="btn big" data-a="guideX">إغلاق</button></div></div>`:''}
 const guideBtn=()=>`<button class="btn sm" data-a="guideO" aria-label="تعرّف على شاشتك" title="تعرّف على شاشتك">؟</button>`;
 function fab(){if(['admin','fac','obs','coord'].includes(route.k)&&NTFkey)return NTFO?`<div class="tpanel">${ntfPanel()}</div>`:'';if(!(route.k==='part'||route.k==='table'||route.k==='local'))return '';if(route.k==='local'&&!me)return '';
@@ -1493,7 +1493,7 @@ function supView(){const top=head('إعدادات المنصة','إدارة ال
   else if(SUPT==='data'){body=`<section class="card"><h2>النسخة الاحتياطية</h2><p class="small mute">ملف واحد بكل بيانات المنصة (JSON). نزّله بعد كل يوم ورشة واحفظه في مكان آمن.</p><button class="btn pri" data-a="backup">نزّل نسخة احتياطية كاملة</button></section>
      <section class="card" style="margin-top:14px"><h2>تعليمات المشاركة</h2><p class="small mute">بنود تُضاف في آخر التعليمات التي يوافق عليها المشارك عند التسجيل، وتُحفظ مع موافقته رقم الإصدار. لا حذف لبيانات المشاركين: تُحفظ للتقييم والمتابعة.</p>
      <label for="stTermsX">بنود إضافية (بند في كل سطر، حتى 10)</label><textarea id="stTermsX" rows="4">${esc((SET_P.termsX||[]).join('\n'))}</textarea>
-     <label for="stTermsV" style="margin-top:8px">رقم إصدار التعليمات</label><input id="stTermsV" dir="ltr" value="${esc(SET_P.termsV||'')}" placeholder="1.3 (الحالي)" style="max-width:160px">${foot('data')}</section>`}
+     <label for="stTermsV" style="margin-top:8px">رقم إصدار التعليمات</label><input id="stTermsV" dir="ltr" value="${esc(SET_P.termsV||'')}" placeholder="1.4 (الحالي)" style="max-width:160px">${foot('data')}</section>`}
   else if(SUPT==='log'){body=`<section class="card"><h2>تغييرات الإعدادات</h2><p class="small mute">آخر 50 تغييراً. «تراجع» يعيد القسم إلى ما كان عليه قبل التغيير، ويُسجَّل التراجع نفسه.</p>
      ${SUPV.hist.length?`<div style="overflow-x:auto"><table class="stack" style="width:100%"><thead><tr><th>التاريخ</th><th>من</th><th>التغيير</th><th></th></tr></thead><tbody>${SUPV.hist.map(x=>`<tr><td data-l="التاريخ">${esc(tAt(x.t))}</td><td dir="ltr" data-l="من">${esc(x.by||'')}</td><td data-l="التغيير">${esc(x.what||'')}</td><td data-l=""><button class="btn sm" data-a="setUndo" data-k="${esc(x.id)}">تراجع</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="small mute">لا تغييرات بعد.</p>'}</section>
      <section class="card" style="margin-top:14px"><h2>سجل التغييرات المهمة</h2><p class="small mute">إضافة المدراء وإزالتهم، وحذف الدفعات، وتغيير الإعدادات والمفاتيح. آخر 100 تغيير.</p>
@@ -1620,13 +1620,13 @@ function profileForm(){
    ${CFG&&CFG.admit==='approval'&&!route.edit?'<p class="small" style="background:var(--sec);border-radius:12px;padding:10px 12px">القبول في هذه الدفعة بموافقة مدير البرنامج. سنبلغك فور قبول طلبك.</p>':''}</div>
   <div class="row" style="margin-top:12px">${n>1?'<button type="button" class="btn big" data-a="regP">السابق</button>':''}${n<3?'<button type="button" class="btn pri big" data-a="regN" style="flex:1">التالي</button>':`<button class="btn pri big" style="flex:1">${route.edit?'حفظ التعديلات':'أرسل طلب التسجيل'}</button>`}</div></form>`;
 }
-const termsVer=()=>String(SET_P.termsV||'1.3');
-const termsHTML=()=>{const x=(SET_P.termsX||[]).filter(Boolean).map(t=>`<li>${esc(t)}</li>`).join('');return TERMS.replace('(الإصدار 1.3)','(الإصدار '+esc(termsVer())+')').replace('</ol></details>',x+'</ol></details>')};
-const TERMS=`<details class="terms"><summary>اقرأ تعليمات المشاركة كاملة (الإصدار 1.3)</summary><ol class="small">
+const termsVer=()=>String(SET_P.termsV||'1.4');
+const termsHTML=()=>{const x=(SET_P.termsX||[]).filter(Boolean).map(t=>`<li>${esc(t)}</li>`).join('');return TERMS.replace('(الإصدار 1.4)','(الإصدار '+esc(termsVer())+')').replace('</ol></details>',x+'</ol></details>')};
+const TERMS=`<details class="terms"><summary>اقرأ تعليمات المشاركة كاملة (الإصدار 1.4)</summary><ol class="small">
    <li>المشاركة في البرنامج تشمل ثلاث مراحل: اللقاء التعريفي والتقييم الذاتي القبلي، ثم ورشة المحاكاة والتقييم الذاتي البعدي، ثم المتابعة بعد الورشة. والالتزام بها كلها شرط للاستفادة الكاملة.</li>
    <li>شهادة حضور ورشة العمل التدريبية تُمنح لمن يحضر الورشة كاملة ويستوفي متطلباتها، ومنها إكمال التقييمين القبلي والبعدي.</li>
    <li>احضر في الموعد المحدد، وجهّز جهازك وافتح المنصة من المتصفح نفسه الذي سجّلت منه، وإن كانت الورشة عن بُعد فاحضر من مكان هادئ بسماعة، والكاميرا اختيارية ويُفضَّل فتحها.</li>
-   <li>المعلومات السرية لدورك في المحاكاة تخصك وحدك: لا تُطلع أحداً على شاشتك، ولا تصوّرها، ولا تتحدث عن أسرار المحاكاة مع من لم يشارك فيها بعد.</li>
+   <li>المعلومات السرية لدورك في المحاكاة تخصك وحدك: لا تُطلع أحداً على شاشتك، ولا تصوّرها، ولا تنسخ أو تنقل تفاصيل رحلة مجموعتك إلى المجموعات الأخرى بين الجولات، فقد تواجه الأحداث نفسها، ولا تتحدث عن أسرار المحاكاة مع من لم يشارك فيها بعد.</li>
    <li>أجب عن التقييمات بصدق كما تتصرف فعلاً؛ فالنتائج لتطويرك أنت، ولا تُستخدم في أي تقييم وظيفي.</li>
    <li>احترم زملاءك وآراءهم، وحافظ على سرية ما يُطرح في النقاش من تجارب شخصية أو مؤسسية.</li>
    <li>تُسجِّل المنصة اختياراتك وتحركاتك أثناء المحاكاة، لإعداد تقرير الأداء وخطة التحسين، وللمتابعة والتقييم فقط.</li>
