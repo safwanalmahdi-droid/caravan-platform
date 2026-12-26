@@ -335,6 +335,7 @@ await step('فتح مرحلة التقرير', async () => { await owner.page.go
 
 await step('المشارك 1: التقرير واعتماد الخطة', async () => {
   const p = P[0]; await p.page.goto(BASE + '#c-' + C); await settle(p.page, 3000); await shot(p, 'rep-home'); await dump(p, 'rep-home');
+  if (!(await p.page.locator('#adoptF').count()) && (await has(p, 'showRep'))) { await clickA(p, 'showRep', null, { wait: 2500 }); await shot(p, 'rep-view'); await dump(p, 'rep-view'); }
   if (await p.page.locator('#adoptF').count()) { await autofill(p, 1); await p.page.locator('#adoptF button[type=submit], #adoptF button:not([type])').filter({ visible: true }).last().click(); await settle(p.page, 2500); await shot(p, 'adopted'); await dump(p, 'adopted'); }
   else throw new Error('نموذج اعتماد الخطة غير ظاهر للمشارك (قد يحتاج فتح مرحلة التقرير)');
 });
