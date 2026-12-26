@@ -182,6 +182,7 @@ async function runAssess(p, tag, verbose) {
     for (const f of ['ctxF', 'folF', 'planF']) {
       if (await p.page.locator('#' + f).filter({ visible: true }).count()) { await autofill(p, 3); await p.page.locator(`#${f} button[type=submit], #${f} button:not([type])`).filter({ visible: true }).last().click(); await settle(p.page, 1500); }
     }
+    if (A.has('momO')) { const ids = await p.page.locator('[data-a="momO"]').evaluateAll(es => [...new Set(es.map(e => e.dataset.i))]); for (const id of ids) { try { await p.page.locator(`[data-a="momO"][data-i="${id}"]`).first().click({ timeout: 1500 }); await sleep(150); } catch (e) { } } if (A.has('momNext')) { await clickA(p, 'momNext', null, { wait: 1200 }); continue; } }
     if (A.has('fq')) { const b = p.page.locator('[data-a="fq"]').filter({ visible: true }); const n = await b.count(); for (let i = 0; i < n; i += 4) { try { await b.nth(i + ((i / 4) % 4)).click({ timeout: 1500 }); await sleep(120); } catch (e) { } } }
     const nx = ['behDone', 'momNext', 'focusSet', 'focusNext', 'fpl'].find(x => A.has(x));
     if (nx) { await autofill(p, 3); await clickA(p, nx, null, { wait: 1200 }); continue; }
@@ -315,7 +316,8 @@ await step('الميسّر: عدّاد البعدي وإغلاق الورشة', 
 
 await step('التقارير: مسودة واعتماد', async () => {
   await owner.page.goto(BASE + '#o-' + C); await settle(owner.page, 2500);
-  await tryA(owner, 'obsMode', 'rate'); await shot(owner, 'obs-rate'); await dump(owner, 'obs-rate');
+  { const os0 = owner.page.locator('[data-a="obsSel"]').filter({ visible: true }).first(); if (await os0.count()) { await os0.evaluate(el => el.click()); await settle(owner.page, 1200); } const rm = owner.page.locator('[data-a="obsMode"][data-v="rate"]').filter({ visible: true }).first(); if (await rm.count()) { await rm.evaluate(el => el.click()); await settle(owner.page, 1500); } }
+  await shot(owner, 'obs-rate'); await dump(owner, 'obs-rate');
   if (!(await owner.page.locator('[data-a="openRep"]').filter({ visible: true }).count())) { const os = owner.page.locator('[data-a="obsSel"]').filter({ visible: true }).first(); if (await os.count()) { await os.evaluate(el => el.click()); await settle(owner.page, 1500); await shot(owner, 'obs-sel'); await dump(owner, 'obs-sel'); } }
   if (!(await owner.page.locator('[data-a="openRep"]').filter({ visible: true }).count())) { await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500); await shot(owner, 'fac-reps'); await dump(owner, 'fac-reps'); }
   const or = owner.page.locator('[data-a="openRep"]').filter({ visible: true }).first();
