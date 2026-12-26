@@ -120,7 +120,7 @@ async function autofill(a, seed) {
       else if (/tel|phone|mob|jw/i.test(id)) v = '05' + String(10000000 + seed * 1111111).slice(0, 8);
       else if (el.type === 'number') v = String(Math.max(+el.min || 1, 3));
       else if (el.type === 'date') v = '2026-12-28';
-      else if (/name|nm/i.test(id)) v = 'مشارك ' + seed;
+      else if (/name|nm/i.test(id)) v = ['أحمد محمد العتيبي','خالد سعد القحطاني','فهد عبدالله الدوسري','سلمان ناصر الشهري','ماجد علي الزهراني','عمر يوسف الغامدي'][seed % 6];
       set(el, v); n++;
     }
     return n;
@@ -181,6 +181,70 @@ await step('لوحة المدير بعد التسجيل', async () => {
 await step('شاشة الميسّر قبل الجولات', async () => { await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 3000); await shot(owner, 'fac-before'); await dump(owner, 'fac-before'); });
 
 await step('شاشة المشارك 1 بعد فتح يوم الورشة', async () => { const p = P[0]; await p.page.goto(BASE + '#c-' + C); await settle(p.page, 3000); await shot(p, 'home-day'); await dump(p, 'home-day'); });
+
+
+const has = async (a, act) => (await actsOf(a)).some(x => x.a === act);
+const tryA = async (a, act, k) => { if (!(await actsOf(a)).some(x => x.a === act && (k == null || x.k === k))) return false; await clickA(a, act, k ?? null); return true; };
+
+for (const [i, p] of P.entries()) {
+  await step(`المشارك ${i + 1}: المجموعة والدور`, async () => {
+    await p.page.goto(BASE + '#c-' + C); await settle(p.page, 2500);
+    if (i === 0) { await shot(p, 'pick-home'); await dump(p, 'pick-home'); }
+    if (await has(p, 'pickT')) { await p.page.locator('[data-a="pickT"]').filter({ visible: true }).first().click(); await settle(p.page, 2000); }
+    if (i === 0) { await shot(p, 'pick-after'); await dump(p, 'pick-after'); }
+    if (!/#t-/.test(p.page.url())) { await p.page.goto(BASE + '#t-' + C + '-1'); await settle(p.page, 2500); }
+    if (i === 0) { await shot(p, 'table'); await dump(p, 'table'); }
+    const cl = p.page.locator('[data-a="claim"]:not([disabled])').filter({ visible: true }).first();
+    if (await cl.count()) { await cl.click(); await settle(p.page, 2200); }
+    await shot(p, 'role'); await dump(p, 'role');
+  });
+}
+
+await step('الميسّر: الجولة التجريبية ثم الجولة الأولى', async () => {
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500); await shot(owner, 'fac-ready'); await dump(owner, 'fac-ready');
+  if (!(await tryA(owner, 'pracT')) ) await tryA(owner, 'pracAll');
+  await settle(owner.page, 2000); await shot(owner, 'fac-prac'); await dump(owner, 'fac-prac');
+  await settle(P[0].page, 1500); await shot(P[0], 'prac'); await dump(P[0], 'prac');
+  if (!(await tryA(owner, 'pracEnd'))) await tryA(owner, 'pracEndAll');
+  await settle(owner.page, 1500); await shot(owner, 'fac-prac-end'); await dump(owner, 'fac-prac-end');
+});
+
+for (let r = 1; r <= 7; r++) {
+  await step(`الجولة ${r}`, async () => {
+    await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2000);
+    if (!(await tryA(owner, 'startT'))) await tryA(owner, 'startAll');
+    await settle(owner.page, 2000); if (r <= 2) { await shot(owner, `fac-r${r}`); await dump(owner, `fac-r${r}`); }
+    for (const p of P) { await p.page.goto(BASE + '#t-' + C + '-1'); }
+    await settle(P[4].page, 3000);
+    if (r === 1) { await shot(P[0], 'r1-start'); await dump(P[0], 'r1-start'); }
+    // اقتراح وتصويت
+    const p0 = P[0];
+    if (await p0.page.locator('#propSel').count()) { const v = await p0.page.$eval('#propSel', s => [...s.options].find(o => o.value)?.value); if (v) await p0.page.selectOption('#propSel', v); await tryA(p0, 'prop'); }
+    for (const p of P.slice(1)) { await settle(p.page, 800); const vb = p.page.locator('[data-a="vote"][data-v="1"]').filter({ visible: true }).first(); if (await vb.count()) { await vb.click(); await sleep(700); } }
+    // القرار والماء
+    for (const p of P) {
+      const dm = p.page.locator('[data-a="dm"]').filter({ visible: true }).first(); if (await dm.count()) { await dm.click(); await sleep(500); }
+      const dw = p.page.locator('[data-a="dw"]').filter({ visible: true }).first(); if (await dw.count()) { await dw.click(); await sleep(400); }
+      const sd = p.page.locator('[data-a="send"]').filter({ visible: true }).first(); if (await sd.count()) { await sd.click(); await sleep(900); }
+    }
+    if (r === 1) { for (const [i, p] of P.entries()) { await shot(p, `r1-sent`); await dump(p, `r1-sent`); } }
+    // القائد يوزع وينهي
+    let done = false;
+    for (const p of P) {
+      await settle(p.page, 600);
+      if (await has(p, 'resolve')) { if (r === 1) { await shot(p, 'r1-leader'); await dump(p, 'r1-leader'); } await clickA(p, 'resolve', null, { wait: 2500 }); if (await has(p, 'resolveX')) await clickA(p, 'resolveX', null, { wait: 2500 }); done = true; await shot(p, `r${r}-after`); await dump(p, `r${r}-after`); break; }
+    }
+    if (!done) throw new Error('لم يظهر زر إنهاء الجولة للقائد');
+  });
+}
+
+await step('بعد الجولات: المشارك والميسّر والمدير', async () => {
+  for (const p of P) { await p.page.goto(BASE + '#c-' + C); }
+  await settle(P[0].page, 3000); await shot(P[0], 'end-home'); await dump(P[0], 'end-home');
+  await P[0].page.goto(BASE + '#t-' + C + '-1'); await settle(P[0].page, 2500); await shot(P[0], 'end-table'); await dump(P[0], 'end-table');
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500); await shot(owner, 'fac-end'); await dump(owner, 'fac-end');
+  await owner.page.goto(BASE + '#o-' + C); await settle(owner.page, 2500); await shot(owner, 'obs-end'); await dump(owner, 'obs-end');
+});
 
 fs.writeFileSync(`${OUT}/log.json`, JSON.stringify({ C, ...LOG }, null, 1));
 console.log('steps', LOG.steps.filter(s => s.ok).length, '/', LOG.steps.length, 'errors', LOG.errors.length);
