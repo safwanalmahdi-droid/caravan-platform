@@ -139,6 +139,13 @@ await step('فتح المراحل من إدارة المراحل', async () => {
   await shot(owner, 'stg-after'); await dump(owner, 'stg-after');
 });
 
+
+async function diagC(tag) {
+  try {
+    const d = await owner.page.evaluate(async C => { const fs = firebase.firestore(); const q = await fs.collection('people').where('cohorts', 'array-contains', C).get(); const out = []; for (const x of q.docs) { const s = await fs.doc(`people/${x.id}/c/${C}`).get(); out.push(s.exists ? Object.keys(s.data()).sort().join(',') : '∅'); } return out; }, C);
+    LOG.steps.push({ name: 'حقول people/c: ' + tag, ok: true, ms: 0, note: JSON.stringify(d) });
+  } catch (e) { LOG.steps.push({ name: 'حقول people/c: ' + tag, ok: false, ms: 0, err: String(e).slice(0, 200) }); }
+}
 const P = [];
 for (let i = 1; i <= 5; i++) P.push(await actor('p' + i, { mobile: true }));
 
@@ -194,6 +201,7 @@ for (const [i, p] of P.entries()) {
     await runAssess(p, 'pre', i === 0);
     await shot(p, 'pre-done'); await dump(p, 'pre-done');
   });
+await diagC('بعد القبلي');
 }
 await step('لوحة المدير بعد التسجيل', async () => {
   await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 3000);
@@ -220,6 +228,7 @@ for (const [i, p] of P.entries()) {
     if (await cl.count()) { await cl.click(); await settle(p.page, 2200); }
     await shot(p, 'role'); await dump(p, 'role');
   });
+await diagC('بعد اختيار الدور');
 }
 
 await step('الميسّر: الجولة التجريبية ثم الجولة الأولى', async () => {
@@ -230,6 +239,7 @@ await step('الميسّر: الجولة التجريبية ثم الجولة ا
   if (!(await tryA(owner, 'pracEnd'))) await tryA(owner, 'pracEndAll');
   await settle(owner.page, 1500); await shot(owner, 'fac-prac-end'); await dump(owner, 'fac-prac-end');
 });
+await diagC('بعد التجربة');
 
 for (let r = 1; r <= 7; r++) {
   await step(`الجولة ${r}`, async () => {
@@ -258,6 +268,7 @@ for (let r = 1; r <= 7; r++) {
     }
     if (!done) throw new Error('لم يظهر زر إنهاء الجولة للقائد');
   });
+if (r === 1 || r === 7) await diagC('بعد الجولة ' + r);
 }
 
 
@@ -268,6 +279,7 @@ await step('تقييم أعضاء المجموعة', async () => {
     for (let k = 0; k < 30; k++) {
       const A = new Set((await actsOf(p)).map(x => x.a));
       if (A.has('pqSet')) { const b = p.page.locator('[data-a="pqSet"]').filter({ visible: true }); const n = await b.count(); for (let j = 0; j < n; j += 5) { try { await b.nth(j + 1 + (j / 5) % 3).evaluate(el => el.click()); await sleep(120); } catch (e) { } } }
+await diagC('بعد تقييم الأعضاء');
       if (A.has('pqSelf')) { const b = p.page.locator('[data-a="pqSelf"]').filter({ visible: true }); const n = await b.count(); for (let j = 0; j < n; j += 4) { try { await b.nth(j + 2).evaluate(el => el.click()); await sleep(120); } catch (e) { } } }
       await autofill(p, i + 1);
       if (A.has('pqNext')) { await clickA(p, 'pqNext', null, { wait: 900 }); continue; }
@@ -291,6 +303,7 @@ for (const [i, p] of P.entries()) {
     if (!(await startAssess(p, 'post'))) { await shot(p, 'no-post'); await dump(p, 'no-post'); throw new Error('زر بدء التقييم البعدي غير ظاهر'); }
     await runAssess(p, 'post', i === 0); await shot(p, 'post-done'); await dump(p, 'post-done');
   });
+await diagC('بعد البعدي');
 }
 
 await step('الميسّر: عدّاد البعدي وإغلاق الورشة', async () => {
