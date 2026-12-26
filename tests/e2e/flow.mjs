@@ -30,8 +30,8 @@ async function actor(name, { mobile = false } = {}) {
 async function settle(page, ms = 1800) { await page.waitForLoadState('domcontentloaded'); await sleep(ms); }
 
 async function shot(a, label) {
-  const f = `${String(++shotN).padStart(3, '0')}-${a.name}-${label}.png`.replace(/[^\w.\-]/g, '_');
-  try { await a.page.screenshot({ path: `${OUT}/${f}`, fullPage: true }); } catch (e) { }
+  const f = `${String(++shotN).padStart(3, '0')}-${a.name}-${label}.jpg`.replace(/[^\w.\-]/g, '_');
+  try { await a.page.screenshot({ path: `${OUT}/${f}`, fullPage: true, type: 'jpeg', quality: 55 }); } catch (e) { }
   return f;
 }
 
@@ -102,13 +102,87 @@ for (const [k, h] of [['fac', '#f-'], ['obs', '#o-'], ['coord', '#k-'], ['vis', 
   });
 }
 
-const p1 = await actor('p1', { mobile: true });
-await step('دخول المشارك من رابط الدفعة', async () => {
-  await p1.page.goto(BASE + '#c-' + C); await settle(p1.page, 3500); await shot(p1, 'landing'); await dump(p1, 'landing');
+
+// تعبئة عامة لكل حقل ظاهر فارغ
+async function autofill(a, seed) {
+  return a.page.evaluate(seed => {
+    const vis = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !el.disabled; };
+    const set = (el, v) => { const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value'); d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+    let n = 0;
+    for (const el of document.querySelectorAll('#app input, #app select, #app textarea')) {
+      if (!vis(el)) continue;
+      if (el.type === 'checkbox' || el.type === 'radio') { if (!el.checked && (el.type === 'checkbox' || !document.querySelector(`input[name="${el.name}"]:checked`))) { el.click(); n++; } continue; }
+      if (el.value) continue;
+      if (el.tagName === 'SELECT') { const o = [...el.options].find(o => o.value); if (o) { set(el, o.value); n++; } continue; }
+      const id = (el.id || '') + ' ' + (el.type || '');
+      let v = 'نص تجريبي ' + seed;
+      if (/mail/i.test(id)) v = `p${seed}@example.com`;
+      else if (/tel|phone|mob|jw/i.test(id)) v = '05' + String(10000000 + seed * 1111111).slice(0, 8);
+      else if (el.type === 'number') v = String(Math.max(+el.min || 1, 3));
+      else if (el.type === 'date') v = '2026-12-28';
+      else if (/name|nm/i.test(id)) v = 'مشارك ' + seed;
+      set(el, v); n++;
+    }
+    return n;
+  }, seed);
+}
+const actsOf = a => a.page.$$eval('[data-a]', b => b.filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.disabled }).map(e => ({ a: e.dataset.a, k: e.dataset.k || '', v: e.dataset.v || '', t: (e.innerText || '').trim().slice(0, 40) })));
+const clickText = async (a, re, wait = 1500) => { const loc = a.page.locator('#app button, #app a').filter({ hasText: re }).filter({ visible: true }).first(); await loc.click({ timeout: 6000 }); await settle(a.page, wait); };
+
+// المالك يفتح مرحلة التسجيل والقبلي ويوم الورشة يدوياً من «إدارة المراحل»
+await step('فتح المراحل من إدارة المراحل', async () => {
+  await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500);
+  await clickA(owner, 'adt', 'stg', { wait: 2000 }); await shot(owner, 'stg-before'); await dump(owner, 'stg-before');
+  for (const k of ['reg', 'pre', 'day']) { try { await clickA(owner, 'openTg', k, { wait: 1200 }); } catch (e) { } }
+  await shot(owner, 'stg-after'); await dump(owner, 'stg-after');
 });
 
-await step('لوحة المشرف العام', async () => { await owner.page.goto(BASE + '#s'); await settle(owner.page, 2500); await shot(owner, 'sup'); await dump(owner, 'sup'); });
+const P = [];
+for (let i = 1; i <= 5; i++) P.push(await actor('p' + i, { mobile: true }));
+
+for (const [i, p] of P.entries()) {
+  await step(`تسجيل المشارك ${i + 1}`, async () => {
+    await p.page.goto(BASE + '#c-' + C); await settle(p.page, 3500);
+    if (i === 0) { await shot(p, 'landing'); await dump(p, 'landing'); }
+    for (let k = 0; k < 6; k++) {
+      const n = await autofill(p, i + 1);
+      const acts = await actsOf(p);
+      if (i === 0) { await shot(p, 'reg-' + k); await dump(p, 'reg-' + k); }
+      const nx = acts.find(x => x.a === 'regN') || acts.find(x => x.a === 'pf');
+      const sub = await p.page.locator('#app form button[type=submit], #app form button:not([type])').filter({ visible: true }).count();
+      if (nx) await clickA(p, nx.a, nx.k || null, { wait: 1800 });
+      else if (sub) { await p.page.locator('#app form button[type=submit], #app form button:not([type])').filter({ visible: true }).last().click(); await settle(p.page, 2200); }
+      else break;
+    }
+    await shot(p, 'after-reg'); await dump(p, 'after-reg');
+  });
+}
+
+await step('التقييم الذاتي القبلي للمشارك 1', async () => {
+  const p = P[0];
+  const acts = await actsOf(p); const st = acts.find(x => x.a === 'startAs' || x.a === 'asStart');
+  if (!st) throw new Error('زر بدء التقييم غير ظاهر: ' + acts.map(x => x.a).join(','));
+  await clickA(p, st.a, st.k || null, { wait: 1500 }); await shot(p, 'as-intro'); await dump(p, 'as-intro');
+  const s2 = (await actsOf(p)).find(x => x.a === 'asStart'); if (s2) await clickA(p, 'asStart', null, { wait: 1200 });
+  for (let q = 0; q < 60; q++) {
+    const ac = await actsOf(p); const an = ac.filter(x => x.a === 'ans' || x.a === 'ansN');
+    if (!an.length) break;
+    if (q === 0 || q === 20) { await shot(p, 'as-q' + q); await dump(p, 'as-q' + q); }
+    const pick = an[q % an.length]; await p.page.locator(`[data-a="${pick.a}"]`).filter({ visible: true }).nth(an.indexOf(pick)).click(); await sleep(450);
+  }
+  await settle(p.page, 2500); await shot(p, 'as-done'); await dump(p, 'as-done');
+});
+
+await step('لوحة المدير بعد التسجيل', async () => {
+  await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 3000);
+  for (const k of ['ov', 'des']) { await clickA(owner, 'adt', k, { wait: 1800 }); await shot(owner, 'after-' + k); await dump(owner, 'after-' + k); }
+});
+
+await step('شاشة الميسّر قبل الجولات', async () => { await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 3000); await shot(owner, 'fac-before'); await dump(owner, 'fac-before'); });
+
+await step('شاشة المشارك 1 بعد فتح يوم الورشة', async () => { const p = P[0]; await p.page.goto(BASE + '#c-' + C); await settle(p.page, 3000); await shot(p, 'home-day'); await dump(p, 'home-day'); });
 
 fs.writeFileSync(`${OUT}/log.json`, JSON.stringify({ C, ...LOG }, null, 1));
 console.log('steps', LOG.steps.filter(s => s.ok).length, '/', LOG.steps.length, 'errors', LOG.errors.length);
+for (const e of LOG.errors.slice(0, 30)) console.log('ERR', e.who, e.kind, e.msg.slice(0, 200));
 await browser.close();

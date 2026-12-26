@@ -3,6 +3,7 @@ on:
   push:
     branches: [e2e-check]
   workflow_dispatch:
+permissions: { contents: write }
 jobs:
   e2e:
     runs-on: ubuntu-latest
@@ -17,6 +18,9 @@ jobs:
       - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
       - run: npx firebase emulators:exec --only auth,firestore,hosting --project demo-caravan "node tests/e2e/flow.mjs"
         env: { E2E_OUT: e2e-out }
-      - uses: actions/upload-artifact@v4
+      - name: حفظ النتائج في فرع e2e-results
         if: always()
-        with: { name: e2e-out, path: e2e-out, retention-days: 3 }
+        run: |
+          cd e2e-out && git init -q && git checkout -q -b e2e-results && git add -A
+          git -c user.name=e2e -c user.email=e2e@example.com commit -qm "نتائج $GITHUB_RUN_ID"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} e2e-results
