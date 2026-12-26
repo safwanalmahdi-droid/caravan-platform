@@ -1,0 +1,22 @@
+name: اختبار شامل للمنصة (E2E)
+on:
+  push:
+    branches: [e2e-check]
+  workflow_dispatch:
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - run: npm ci || npm install
+      - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: npx firebase emulators:exec --only auth,firestore,hosting --project demo-caravan "node tests/e2e/flow.mjs"
+        env: { E2E_OUT: e2e-out }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: e2e-out, path: e2e-out, retention-days: 3 }
