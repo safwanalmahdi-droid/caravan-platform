@@ -323,7 +323,7 @@ await step('التقارير: مسودة واعتماد', async () => {
   const or = owner.page.locator('[data-a="openRep"]').filter({ visible: true }).first();
   if (!(await or.count())) throw new Error('زر فتح التقرير غير ظاهر');
   await or.evaluate(el => el.click()); await settle(owner.page, 2500); await shot(owner, 'rep-open'); await dump(owner, 'rep-open');
-  if (await tryA(owner, 'draft')) { await settle(owner.page, 3000); await shot(owner, 'rep-draft'); await dump(owner, 'rep-draft'); }
+  if ((await tryA(owner, 'manual')) || (await tryA(owner, 'draft'))) { await settle(owner.page, 3000); await shot(owner, 'rep-draft'); await dump(owner, 'rep-draft'); }
   await autofill(owner, 1);
   const ap = owner.page.locator('[data-a="saveRep"][data-s="approved"]').filter({ visible: true }).first();
   if (!(await ap.count())) throw new Error('زر اعتماد التقرير غير ظاهر');
