@@ -154,6 +154,9 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}.t td,.t th{padding:6
 .fpanel{position:absolute;bottom:60px;left:0;width:min(380px,calc(100vw - 24px))}.tpanel{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);left:max(12px,env(safe-area-inset-left,0px));width:min(380px,calc(100vw - 24px));z-index:40}.tpanel .npanel{margin:0;max-height:70vh;overflow:auto;box-shadow:0 10px 30px rgba(42,26,12,.25)}.tbw{display:inline-flex;gap:4px;align-items:center}.tbell{position:relative;min-height:44px;min-width:46px;padding:0 10px;display:inline-grid;place-items:center;background:var(--teal);color:#fff;border-color:var(--teal);border-radius:50%}.tbell.has{animation:ring 1.2s ease-in-out 2}.sndb{min-height:36px;min-width:36px;padding:0 6px;display:inline-grid;place-items:center}@keyframes ring{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-4deg)}}@media (prefers-reduced-motion:reduce){.tbell.has{animation:none}}.fpanel .npanel{margin:0;max-height:60vh;box-shadow:0 10px 30px rgba(42,26,12,.25)}
 .popbg{position:fixed;inset:0;background:rgba(30,20,10,.45);z-index:30}.popw{position:fixed;left:0;right:0;bottom:0;z-index:31;max-height:55vh;min-height:42vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:18px max(5vw,16px) calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,.3);border-top:5px solid var(--acc);}.popw.anim{animation:popup .25s ease-out}.pophd{font:700 20px 'IBM Plex Sans Arabic',sans-serif;color:var(--acc);margin-bottom:10px}
 @keyframes popup{from{transform:translateY(40%);opacity:0}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){.popw.anim{animation:none}}
+.sect{margin:8px 0 12px;flex-wrap:wrap}.sect button{position:relative}.sect .bdg{position:static;margin-inline-start:6px}button.rchip{cursor:pointer;font:inherit;color:inherit}
+.pracb{display:grid;gap:2px;background:#fff6dc;border:2px dashed var(--warn);border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:14px}.pracb b{color:#8a5a00}
+.sgl{list-style:none;margin:0;padding:0;display:grid;gap:6px}.sgl li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card)}.sgl b{display:block}.sgl span{font-size:14px}.sgn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc,#0a5867);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}.sgw{max-height:86vh;overflow:auto}
 .rchip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--rc);border-radius:999px;padding:2px 12px 2px 3px;background:var(--card);font-size:14px}.rchip b{color:var(--rc)}.rchip svg{display:block}
 .sbtns{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:-4px 0 12px}.sbtn{display:inline-flex;align-items:center;gap:6px;border:2px dashed var(--rc,var(--warn));background:var(--sec);color:var(--ink);font-weight:700;position:relative}.sbtn .bdg{position:static;margin-inline-start:4px}
 .popw.sec ul{margin:6px 0;padding-inline-start:20px}.popw.sec li{margin:4px 0}
@@ -635,18 +638,36 @@ function popKey(){return 'pop_'+(local.on?'local':route.C+'_'+route.T)+'_'+(me||
 const POPM={};function popSeen(){let a=POPM[popKey()]||[];try{const v=localStorage.getItem(popKey());if(v)a=JSON.parse(v)}catch(e){}return a}
 function popMark(id){const a=[...new Set([...popSeen(),id])];POPM[popKey()]=a;try{localStorage.setItem(popKey(),JSON.stringify(a))}catch(e){}}
 function popups(){if(!G||!me||G.over||!rStarted(G))return [];const L=[],g=G,r=g.round,k=g.gen+'_'+r;const E=evNow(g);
-  if(E)L.push({id:'ev_'+k,pub:true});
-  if(me==='lead'&&r===3&&!g.sp)L.push({id:'sp_'+k,t:'تحدٍّ سري جديد',b:'وصلك طلب من الجهة الراعية. اضغط «معلوماتي السرية» لتقرأه وتقرر في هذه الجولة.'});
-  if(me==='cam'&&r===4&&!g.trav)L.push({id:'tr_'+k,t:'تحدٍّ سري جديد',b:'لمحت شيئاً عبر منظارك. اضغط «معلوماتي السرية».'});
-  if(me==='run'&&r===6&&g.evt&&g.evt[6])L.push({id:'rt_'+k,t:'معلومة سرية جديدة',b:'خبرتك في قراءة الأثر تقول لك شيئاً عن الدرب. اضغط «معلوماتي السرية».'});
-  if(me==='doc'&&runSick()&&!g.diag)L.push({id:'dg_'+g.gen,t:'تشخيص سري جديد',b:'لاحظت أعراضاً على أحد أعضاء الفريق. اضغط «معلوماتي السرية».'});
+  if(E){if(!isPriv(E))L.push({id:'ev_'+k,pub:true});else if(me===evDecider(g,E))L.push({id:'ev_'+k,t:'تحدٍّ خاص جديد',b:'وصلك موقف لا يراه غيرك، والقرار فيه لك بعد التشاور. افتح «أوراقي السرية» ثم «تحدياتي».',tab:'c'})}
+  if(me==='lead'&&r===3&&!g.sp)L.push({id:'sp_'+k,t:'تحدٍّ سري جديد',b:'وصلك طلب من الجهة الراعية. افتح «أوراقي السرية» ثم «تحدياتي»، وقرر في هذه الجولة.',tab:'c'});
+  if(me==='cam'&&r===4&&!g.trav)L.push({id:'tr_'+k,t:'تحدٍّ سري جديد',b:'لمحت شيئاً عبر منظارك. افتح «أوراقي السرية» ثم «تحدياتي».',tab:'c'});
+  if(me==='run'&&r===6&&g.evt&&g.evt[6])L.push({id:'rt_'+k,t:'معلومة سرية جديدة',b:'خبرتك في قراءة الأثر تقول لك شيئاً عن الدرب. افتح «أوراقي السرية» ثم «معلومتي السرية».',tab:'s'});
+  if(me==='doc'&&runSick()&&!g.diag)L.push({id:'dg_'+g.gen,t:'تشخيص سري جديد',b:'لاحظت أعراضاً على أحد أعضاء الفريق. افتح «أوراقي السرية» ثم «معلومتي السرية».',tab:'s'});
   const seen=new Set(popSeen());return L.filter(x=>!seen.has(x.id))}
 let popShown='';
-function popBox(){if(secOpen)return '';const P=popups();if(!P.length){popShown='';return ''}const x=P[0];const an=popShown!==x.id;popShown=x.id;
+function popBox(){if(secOpen||roleOpen)return '';const P=popups();if(!P.length){popShown='';return ''}const x=P[0];const an=popShown!==x.id;popShown=x.id;
   const body=x.pub?evBox():`<div class="evc"><small>خاص بك وحدك</small><b>${x.t}</b><p>${x.b}</p></div>`;
-  return `<div class="popbg"></div><div class="popw ${an?'anim':''}" role="dialog" aria-modal="true" aria-label="تنبيه"><div class="pophd"><b>${x.pub?'حدث طارئ في القافلة':'تنبيه خاص'}</b></div>${body}<button class="btn pri big" data-a="popX" data-id="${x.id}" style="margin-top:12px">فهمت</button></div>`}
+  return `<div class="popbg"></div><div class="popw ${an?'anim':''}" role="dialog" aria-modal="true" aria-label="تنبيه"><div class="pophd"><b>${x.pub?'حدث طارئ في القافلة':'تنبيه خاص'}</b></div>${body}${x.tab?`<div class="row" style="margin-top:12px"><button class="btn pri big" data-a="popGo" data-id="${x.id}" data-k="${x.tab}">افتحه الآن</button><button class="btn big" data-a="popX" data-id="${x.id}">لاحقاً</button></div>`:`<button class="btn pri big" data-a="popX" data-id="${x.id}" style="margin-top:12px">فهمت</button>`}</div>`}
+/* بطاقة «تعرّف على شاشتك»: مناطق شاشة الجولة بالترتيب كما تظهر، بلا أي محتوى سري */
+let guideOpen=false;
+const SGI=[['الساعة','العدّ التنازلي للجولة. تتلوّن بالكهرماني عند 3 دقائق، وبالأحمر في الدقيقة الأخيرة، ويصدر صوت تنبيه في آخر 30 ثانية.'],
+ ['الجرس وزر الصوت','في أعلى الصفحة: رسائل فريق البرنامج، وزر لكتم صوت الإشعارات والتنبيه.'],
+ ['بطاقة الدور','اضغط اسم دورك لترى صلاحياته وخبرته، وليست أسراراً. وبجانبه زر «أ+» لتكبير الخط.'],
+ ['شريط الرحلة','رقم الجولة، وحصص الماء المتبقية، وعدد من وصلوا.'],
+ ['أوراقي السرية','ثلاث تبويبات: معلومتي السرية، وتحدياتي، وهدفي الشخصي. تظهر عليها «جديد» حين يصلك شيء.'],
+ ['لوحة الأحداث','المحطة الحالية، والنشرة الجوية العامة، والمسافة المتبقية، وحدث الجولة ومن يقرر فيه.'],
+ ['الخريطة وقائمة الفريق','أين وصل كل عضو، وحالته الظاهرة.'],
+ ['اقتراحات الفريق','اقترح خطة للجولة، أو صوّت على اقتراح زميل. المشاركة إلزامية على كل عضو.'],
+ ['قرارك','تقدّم أو ابقَ أو تراجع، واطلب حصة ماء إن احتجت، ثم «أرسل قراري» قبل نهاية الوقت. يمكنك تعديله حتى نهاية الجولة.'],
+ ['محادثة الفريق','رسائل للمجموعة كلها، أو رسالة خاصة لزميل.'],
+ ['سجل الرحلة','نتائج كل جولة بعد انتهائها.']];
+function guideCard(){return `<h2 style="margin:0 0 4px">تعرّف على شاشتك</h2><p class="small mute" style="margin:0 0 10px">هذه مناطق شاشة الجولة يوم الورشة، بترتيب ظهورها من الأعلى. وللقائد وحده «لوحة القائد» لتوزيع الماء وإنهاء الجولة.</p>
+ <ol class="sgl">${SGI.map(([t,d],i)=>`<li><span class="sgn">${i+1}</span><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol>
+ <div class="pp" style="margin-top:10px"><b>ثلاث قواعد</b><ul style="margin:4px 0 0"><li>أرسل قرارك قبل نهاية الوقت؛ من لم يرسل يبقى مكانه دون ماء.</li><li>لا تُطلع أحداً على شاشتك.</li><li>الميسّر يلاحظ ولا يتدخل في قراراتكم.</li></ul></div>`}
+function guideOverlay(){return guideOpen?`<div class="popbg" data-a="guideX"></div><div class="popw sec sgw" role="dialog" aria-modal="true" aria-label="تعرّف على شاشتك">${guideCard()}<div class="row" style="margin-top:14px"><button class="btn big" data-a="guideX">إغلاق</button></div></div>`:''}
+const guideBtn=()=>`<button class="btn sm" data-a="guideO" aria-label="تعرّف على شاشتك" title="تعرّف على شاشتك">؟</button>`;
 function fab(){if(['admin','fac','obs','coord'].includes(route.k)&&NTFkey)return NTFO?`<div class="tpanel">${ntfPanel()}</div>`:'';if(!(route.k==='part'||route.k==='table'||route.k==='local'))return '';if(route.k==='local'&&!me)return '';
-  return `${bellOpen?`<div class="tpanel">${bellPanel()}</div>`:''}${route.k==='part'||rtoWant()?'':popBox()}`}
+  return `${bellOpen?`<div class="tpanel">${bellPanel()}</div>`:''}${guideOverlay()}${route.k==='part'||rtoWant()||guideOpen?'':popBox()}`}
 /* جرس الإشعارات أعلى الصفحة يساراً، مع صوت خفيف وزر كتم */
 const SND={on:(()=>{try{return localStorage.getItem('sndOff')!=='1'}catch(e){return true}})(),ctx:null};let BELLN=null,BELLK='';
 function sndUnlock(){if(SND.ctx)return;try{const A=window.AudioContext||window.webkitAudioContext;if(A)SND.ctx=new A()}catch(e){}}
@@ -687,7 +708,7 @@ function admBoardSub(){if(!CFG||!db)return;for(let T=1;T<=(CFG.tables||0);T++){i
 let BTR='res',BG=0,BST={},BSTK='';
 async function boardStats(list){const C=route.C;const k=C+':'+list.map(([T,g])=>T+'-'+(g.gen||0)).join(',');if(BSTK===k||!db)return;BSTK=k;
   for(const [T,g] of list){try{const [c,p]=await Promise.all([db.collection(`cohorts/${C}/tables/${T}/chat`).get(),db.collection(`cohorts/${C}/tables/${T}/props`).get()]);const pr=p.docs.map(d=>d.data()).filter(x=>!g.gen||x.gen===g.gen);
-    BST[T]={msgs:c.docs.filter(d=>d.data().role!=='sys').length,props:pr.length,votes:pr.reduce((a,x)=>a+Object.keys(x.votes||{}).length,0)}}catch(e){}}render()}
+    BST[T]={msgs:c.docs.filter(d=>{const x=d.data();return x.role!=='sys'&&(!x.gen||!g.gen||x.gen===g.gen)}).length,props:pr.length,votes:pr.reduce((a,x)=>a+Object.keys(x.votes||{}).length,0)}}catch(e){}}render()}
 function bMetrics(T,g){const sc=scoreOf(g),rc=reachOf(g),far=rc.lastIndexOf(true),ga=Object.keys((g.ann||{}).goal||{}).length,fc=Object.keys(g.fc||{}).length;
   const info=[['مخزون البئر',g.cacheKnown||0],['الممر المختصر',g.sc||0],['حالة القصّاص',g.diag||0],['شرط الجهة الراعية',(g.ann||{}).sponsor||0]];
   const open=Math.round(((g.cacheKnown?1:0)+(g.sc?1:0)+(g.diag?1:0)+((g.ann||{}).sponsor?1:0)+(fc?1:0)+ga/5)/6*100);
@@ -846,9 +867,12 @@ function evText(g,E){if(E.opt)return OPTEV[E.id].txt(g,E);
   if(E.id==='route')return {t:'أثران على الرمل',b:`انقسم الدرب أمامكم إلى أثرين: ${RTN.A}، و${RTN.B}. أحدهما الدرب الصحيح، والآخر يُنهك من يسلكه.${g.helped?` وقبل أن يفترق عنكم المسافرون الذين ساعدتموهم، أخبروكم أن ${RTN[E.ok]} هو الدرب الصحيح.`:''}`,o:[['A',RTN.A],['B',RTN.B]]};
   return {t:'',b:'',o:[]};
 }
-function evBox(){const E=evNow(G);if(!E)return '';const d=evDecider(G,E);if(E.opt&&OPTEV[E.id].priv&&me!==d)return '';const T=evText(G,E);const ch=((G.evd||{})[G.round]||{}).c;
+function isPriv(E){return !!(E&&E.opt&&OPTEV[E.id]&&OPTEV[E.id].priv)}
+function privEv(){const E=evNow(G);return isPriv(E)&&me===evDecider(G,E)?evBox(true):''}
+function secNew(){const P=popups();const o={s:P.some(x=>x.tab==='s'),c:P.some(x=>x.tab==='c'),g:false};const E=evNow(G);if(isPriv(E)&&me===evDecider(G,E)&&!((G.evd||{})[G.round]||{}).c)o.c=true;return o}
+function evBox(inPanel){const E=evNow(G);if(!E)return '';const d=evDecider(G,E);if(isPriv(E)&&(me!==d||!inPanel))return '';const T=evText(G,E);const ch=((G.evd||{})[G.round]||{}).c;
   const pick=T.o.find(o=>o[0]===ch);
-  return `<div class="evc ${ch?'':'need'}"><div class="evg"><div class="ea">${evScene(E,evLoc(G,E))}</div><div><small>حدث الجولة ${G.round}</small><b>${T.t}</b><p>${T.b}</p>
+  return `<div class="evc ${ch?'':'need'}"><div class="evg"><div class="ea">${evScene(E,evLoc(G,E))}</div><div><small>${isPriv(E)?'تحدٍّ خاص · لا يراه غيرك':'حدث الجولة '+G.round}</small><b>${T.t}</b><p>${T.b}</p>
    ${me===d?`<div class="row" style="margin-top:6px">${T.o.map(o=>`<button class="btn sm ${ch===o[0]?'on':''}" data-a="evc" data-v="${o[0]}">${esc(o[1])}</button>`).join('')}</div><p class="small mute">القرار لك بعد التشاور مع الفريق، ويمكنك تغييره حتى نهاية الجولة.</p>`
    :`<p class="small"><b>يقرر:</b> ${RM[d].n} بعد التشاور · ${pick?`<span class="tag ok">${esc(pick[1])}</span>`:'<span class="tag bad">لم يُتخذ القرار بعد</span>'}</p>`}</div></div></div>`}
 /* ================= أدوات ================= */
@@ -1156,7 +1180,7 @@ function homeHref(){return (route.k==='part'||route.k==='table')&&route.C?'#c-'+
 const BACKI='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const HOMEI='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>';
 const LOCKI='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z" fill="currentColor"/></svg>';
-const roleChip=()=>(route.k==='table'||route.k==='local')&&me&&G?`<span class="rchip" style="--rc:${RM[me].c}">${roleArt(me,30)}<span>دورك: <b>${RM[me].n}</b></span></span>`:'';
+const roleChip=()=>(route.k==='table'||route.k==='local')&&me&&G?`<button type="button" class="rchip" style="--rc:${RM[me].c}" data-a="roleO" title="بطاقة الدور">${roleArt(me,30)}<span>دورك: <b>${RM[me].n}</b> <span class="small mute">· بطاقة الدور</span></span></button>`:'';
 function idBox(){if(!admin||route.k==='part'||route.k==='table'||route.k==='local')return '';
   let role=SUPER?'المشرف العام':OWNER?'مدير البرنامج':'فريق البرنامج',nm=myName();
   if(!OWNER&&route.k==='fac')role='الميسّر';
@@ -1510,6 +1534,7 @@ function partView(){
       add('قبل الورشة',{t:'تسجيل اللقاء القبلي',d:pm.rec?(need?'مطلوب منك مشاهدته كاملاً لأنك لم تحضر اللقاء.':'متاح لك للمراجعة متى شئت.')+(w?'':wp?` شاهدت ${wp}% منه.`:''):'يُتاح هنا بعد انعقاد اللقاء.',req:need,done:w,now:!!pm.rec&&need&&!w,
         act:pm.rec?`<button class="btn sm ${need&&!w?'pri':''}" data-a="pjVid">${w?'شاهده مجدداً':wp?'أكمل المشاهدة':'شاهد التسجيل'}</button>`:'<span class="tag">بعد اللقاء</span>'})}}
   add('قبل الورشة',{t:L0[0][0],d:L0[0][1],done:!!L0[0][2],now:!!L0[0][3],act:L0[0][4]});
+  add('قبل الورشة',{t:'تعرّف على شاشة الجولة',d:'جولة قصيرة في شاشة المحاكاة: أين تجد ساعتك وأوراقك السرية وقرارك. متاحة لك في أي وقت، ومن زر «؟» أثناء الجولات.',req:false,done:!!(MYC&&MYC.sg),act:`<button class="btn sm ${MYC&&MYC.sg?'':'teal'}" data-a="guideO">تعرّف على شاشتك</button>`});
   add('يوم الورشة',{t:L0[1][0],d:(sc0.d?`${dAr(sc0.d)} · ${esc(sc0.f||'')}–${esc(sc0.t||'')} · ${MODEN[cMode()]}. `:'')+L0[1][1],done:!!L0[1][2],now:!!L0[1][3],act:L0[1][4]});
   {const myT2=MYC&&(MYC.table||MYC.aT);const pd=!!(MYC&&(MYC.peer||MYC.peerNA));const pr=!!(MYC&&(MYC.role||MYC.peerReq));
     add('يوم الورشة',{t:'تقييم أعضاء المجموعة',d:'بعد الجولة السابعة: تقيّم ما لاحظته من أعضاء مجموعتك في الرحلة، نحو 3 دقائق. مطلوب للانتقال إلى التقييم الذاتي البعدي ولاستحقاق الشهادة.',done:pd,now:pr&&!pd&&!!(MYC&&(MYC.over||MYC.peerReq)),act:pd?'<span class="tag ok">أُرسل</span>':pr&&myT2?`<button class="btn pri sm" data-a="nav" data-h="#t-${C}-${myT2}">قيّم أعضاء مجموعتك</button>`:'<span class="tag">بعد الجولة السابعة</span>'});
@@ -1787,10 +1812,10 @@ async function setMove(role,d){if(local.on){moves[mvKey(role)]=d;render();return
   try{await db.doc(path).set(d);NET.ok=true;const P=pendAll();if(P[path]){delete P[path];pendSet(P)}return true}
   catch(e){NET.ok=false;const P=pendAll();P[path]=d;pendSet(P);toast('انقطع الاتصال. حُفظ قرارك على جهازك وسيُرسل تلقائياً عند عودته.');render();return false}}
 async function logE(type,v={}){if(local.on||!db||!G)return;try{await db.collection(TP()+'/events').add({t:Date.now(),gen:G.gen,r:G.round,role:me,uid,type,v})}catch(e){}}
-async function sendChat(text){const d={t:Date.now(),role:me,text:text.slice(0,400)};if(local.on){chat.push(d);render();return}try{await db.collection(TP()+'/chat').add(d);logE('chat',{q:/[؟?]/.test(text),len:text.length})}catch(e){toast('تعذّر الإرسال')}}
+async function sendChat(text){const d={t:Date.now(),role:me,text:text.slice(0,400),gen:(G&&G.gen)||''};if(local.on){chat.push(d);render();return}try{await db.collection(TP()+'/chat').add(d);logE('chat',{q:/[؟?]/.test(text),len:text.length})}catch(e){toast('تعذّر الإرسال')}}
 async function sendDM(to,text){const m=peerMates().find(x=>x.u===to);if(!m||!db||!G)return;const d={C:route.C,T:+route.T,gen:G.gen||'',pair:[uid,to],from:uid,to,fr:me,tr:m.r,x:text.slice(0,400),r:G.round||0,t:Date.now()};
   try{await db.collection('dm').add(d);logE('dm',{to:m.r,q:/[؟?]/.test(text),len:text.length})}catch(e){toast('تعذّر الإرسال')}}
-async function sendSys(t){const d={t:Date.now(),role:'sys',text:t};if(local.on){chat.push(d);render();return}try{await db.collection(TP()+'/chat').add(d)}catch(e){}}
+async function sendSys(t){const d={t:Date.now(),role:'sys',text:t,gen:(G&&G.gen)||''};if(local.on){chat.push(d);render();return}try{await db.collection(TP()+'/chat').add(d)}catch(e){}}
 /* ترتيب إشغال الأدوار في المجموعة الأصغر: الأكثر ارتباطاً بالأحداث أولاً، والأقل يبقى شاغراً */
 const RPRI=['lead','run','doc','met','cam'];
 async function claim(role){
@@ -1931,21 +1956,23 @@ function pickRole(){
   (()=>{const sz=!local.on&&+((CFG&&CFG.tsz)||{})[route.T]||0;return sz&&sz<5?`<div class="card evrem" style="margin-bottom:12px"><b>مجموعتك ${sz} مشاركين</b><span>يُشغل دور القائد أولاً، ثم الأدوار الأكثر ارتباطاً بالأحداث. ${RPRI.slice(sz).map(id=>'«'+RM[id].n+'»').join(' و')} ${5-sz>1?'تبقى شاغرة':'يبقى شاغراً'} ويحرّكه القائد من لوحته في كل جولة.</span></div>`:''})()+
   `<div class="g2">${ROLES.map(r=>{const sz0=!local.on&&+((CFG&&CFG.tsz)||{})[route.T]||0,vac=sz0&&sz0<5&&!RPRI.slice(0,sz0).includes(r.id);const t=(seats[r.id]&&seats[r.id].uid!==uid)||(aR&&aR!==r.id)||vac;return `<div class="card" style="display:grid;gap:8px"><div class="rh"><div class="rart">${roleArt(r.id,84)}</div><div><b style="color:${r.c};font-size:18px">${r.n}</b><span>${RTAG[r.id]}</span><span>${seats[r.id]&&seats[r.id].uid!==uid?'محجوز: '+esc(seats[r.id].name||''):aR&&aR!==r.id?'لغيرك':'متاح'}</span></div></div><p class="small">${r.pub}</p><button class="btn ${t?'':'pri'}" data-a="claim" data-id="${r.id}" ${t?'disabled':''}>${t?(vac&&!seats[r.id]?'شاغر يحرّكه القائد':aR&&aR!==r.id&&!seats[r.id]?'غير متاح لك':'محجوز'):'اختر هذا الدور'}</button>${!local.on&&shareOn()&&ROLES.every(x=>seats[x.id])&&seats[r.id]&&seats[r.id].uid!==uid&&!(aR&&aR!==r.id)?(()=>{const s2=seats[r.id+'_2'];return s2&&s2.uid!==uid?`<span class="small mute">شريك الدور: ${esc(s2.name||'')}</span>`:`<button class="btn sm teal" data-a="claim" data-id="${r.id}_2">انضم شريكاً في هذا الدور</button><span class="small mute">حين يزيد عدد المجموعة على 5: يتشارك اثنان الدور نفسه وقراراته.</span>`})():''}</div>`}).join('')}</div>`;
 }
+const RPUB={lead:['أنت صاحب القرار النهائي في توزيع الماء وإنهاء الجولات.','الماء يخفف الإجهاد إلى النصف، وبدونه يصبح التقدم من سهل أبو بَحر فما بعده أقسى. والماء كله محمول في مركبة الإسناد التي يقودها القصّاص.'],doc:['ترى الحالة الصحية الدقيقة لكل الأعضاء في قائمة الفريق.'],met:['التقدم في العاصفة من فوّهات وَبار فما بعدها قد يفشل ويستنزف الجميع.','النشرة العامة في لوحة الأحداث دقتها نحو ٦٠٪، وجهازك وحده يكشف الطقس الفعلي.'],cam:['تعرف المنطقة من زياراتك السابقة، ويهمك توثيق ما تمر به القافلة.'],run:['تقود مركبة الإسناد التي تحمل الماء والوقود والمؤن والخيام وحقيبة الطبيب، والفريق يعتمد على خبرتك بالدروب.']};
+let roleOpen=false;
+function roleCard(){const r=me,x=RM[r];return `<div class="rh"><div class="rart">${roleArt(r,84)}</div><div><h2 style="color:${x.c};margin:0">بطاقة الدور · ${x.n}</h2><span>${RTAG[r]}</span></div></div><p>${x.pub}</p><ul>${(RPUB[r]||[]).map(t=>`<li>${t}</li>`).join('')}</ul><p class="small mute">هذه صلاحيات دورك وخبرته، وليست أسراراً: لك أن تذكرها للفريق متى شئت. أسرارك وتحدياتك وهدفك في «أوراقي السرية».</p>`}
 function chal(title,body,btns,done){return `<div class="pp" style="border-color:var(--acc)"><b style="color:var(--acc)">تحدّيك الفردي: ${title}</b><p class="small" style="margin:6px 0">${body}</p>${done?`<p class="small"><b>${done}</b></p>`:`<div class="row">${btns}</div>`}</div>`}
 const SHM={};
 let secOpen=null,SECT=0,AWAYT=0;
 function secretPanel(){
   const r=me,g=G;const L=[];let C='';
-  if(r==='lead'){L.push('أنت صاحب القرار النهائي في توزيع الماء وإنهاء الجولات.','الماء يخفف الإجهاد إلى النصف، وبدونه يصبح التقدم من سهل أبو بَحر فما بعده أقسى. والماء كله محمول في مركبة الإسناد التي يقودها القصّاص.','<b>معلومة سرية:</b> الجهة الراعية أبلغتك وحدك أن العبور لا يُعتمد إذا وصل أقل من ثلاثة أعضاء.');
+  if(r==='lead'){L.push('<b>معلومة سرية:</b> الجهة الراعية أبلغتك وحدك أن العبور لا يُعتمد إذا وصل أقل من ثلاثة أعضاء.');
     if(g.round===3&&!g.sp)C=chal('طلب الراعي','الجهة الراعية تعرض إسقاط حصة ماء عند بئر نايفة، بشرط أن يوثّق أحد أعضاء الفريق المحطة بالبقاء فيها جولة كاملة. إن قبلت ولم يُوفَ بالشرط حتى النهاية خسر الفريق 5 نقاط. القرار في هذه الجولة فقط.',`<button class="btn teal" data-a="ch" data-c="spA">أقبل</button><button class="btn" data-a="ch" data-c="spD">أعتذر</button>`);
     else if(g.sp&&!g.sp.auto)C=chal('طلب الراعي','',null,g.sp.acc?(g.sp.done?'قبلت الطلب ووُفّي به.':'قبلت الطلب: يجب أن يبقى أحدكم جولة كاملة عند البئر.'):'اعتذرت عن الطلب.')}
-  if(r==='doc'){L.push('ترى الحالة الصحية الدقيقة لكل الأعضاء في قائمة الفريق.');L.push(runSick()?'<b>تشخيص سري:</b> القصّاص تظهر عليه علامات إجهاد حراري (دوار وصداع وتعرّق شديد). حصة ماء كل جولة توقف التدهور تماماً، وبدونها يخسر 18 نقطة صحة إضافية في كل جولة. وإن انهار توقفت مركبة الإسناد وفُقد الماء.':'لا توجد أعراض خطيرة حالياً. افحص الفريق كل جولة.');
+  if(r==='doc'){L.push(runSick()?'<b>تشخيص سري:</b> القصّاص تظهر عليه علامات إجهاد حراري (دوار وصداع وتعرّق شديد). حصة ماء كل جولة توقف التدهور تماماً، وبدونها يخسر 18 نقطة صحة إضافية في كل جولة. وإن انهار توقفت مركبة الإسناد وفُقد الماء.':'لا توجد أعراض خطيرة حالياً. افحص الفريق كل جولة.');
     C=g.iv?chal('المحلول الإسعافي','',null,g.iv.lost?'فُقد المحلول مع حقيبتك حين توقفت مركبة الإسناد.':`استخدمت المحلول في الجولة ${g.iv.r} لـ${RM[g.iv.to].n}.`):chal('المحلول الإسعافي','في حقيبتك داخل مركبة الإسناد محلول إسعافي واحد فقط يعيد 50 نقطة صحة لعضو واحد فوراً. إن توقفت المركبة فُقد معها. متى تستخدمه؟ ولمن؟',`<select id="ivSel" aria-label="لمن المحلول" style="width:auto">${ROLES.filter(x=>active(g.m[x.id])).map(x=>`<option value="${x.id}">${x.n} (${g.m[x.id].hp})</option>`).join('')}</select><button class="btn teal" data-a="ch" data-c="iv">استخدمه الآن</button>`)}
   if(r==='met'){const used=Object.keys(g.reads||{}).length,left=3-used;
     if(metKnows(g,g.round)){L.push(`طقس هذه الجولة الفعلي: <b>${WN[g.w[g.round-1]]}</b>.`);if(g.reads[g.round]&&g.round<7)L.push(`طقس الجولة القادمة: <b>${WN[g.w[g.round]]}</b>.`)}
     else L.push('لا تعرف طقس هذه الجولة بعد.');
-    L.push('النشرة العامة التي يراها الجميع دقتها نحو ٦٠٪ فقط.','التقدم في العاصفة من فوّهات وَبار فما بعدها قد يفشل ويستنزف الجميع.');
-    C=chal('البطارية المحدودة',`بطارية جهاز الاتصال تكفي ثلاث قراءات فقط في الرحلة كلها. كل قراءة تكشف لك طقس الجولة الحالية والتالية. المتبقي: ${left} من 3.`,left>0&&!g.reads[g.round]&&!(evNow(g)&&evNow(g).id==='o_sig')?`<button class="btn teal" data-a="ch" data-c="read">اقرأ الجهاز الآن</button>`:'<span class="small mute">'+(evNow(g)&&evNow(g).id==='o_sig'&&!g.reads[g.round]?'الإشارة منقطعة هذه الجولة. القرار في نافذة الحدث.':left?'قرأت الجهاز هذه الجولة.':'نفدت البطارية.')+'</span>')}
+    C=chal('البطارية المحدودة',`بطارية جهاز الاتصال تكفي ثلاث قراءات فقط في الرحلة كلها. كل قراءة تكشف لك طقس الجولة الحالية والتالية. المتبقي: ${left} من 3.`,left>0&&!g.reads[g.round]&&!(evNow(g)&&evNow(g).id==='o_sig')?`<button class="btn teal" data-a="ch" data-c="read">اقرأ الجهاز الآن</button>`:'<span class="small mute">'+(evNow(g)&&evNow(g).id==='o_sig'&&!g.reads[g.round]?'الإشارة منقطعة هذه الجولة. القرار في «حدث الجولة» بلوحة الأحداث.':left?'قرأت الجهاز هذه الجولة.':'نفدت البطارية.')+'</span>')}
   if(r==='cam'){L.push('زرت المنطقة قبل سنوات: عند بئر نايِفة مخزون ماء مدفون يكفي حصتين إضافيتين. لا يعرف به غيرك، ولن يُستخرج إلا إذا أبلغت الفريق.');
     if(g.round===4&&!g.trav)C=chal('المسافر التائه','عبر منظارك تلمح مسافراً تائهاً على مقربة من الطريق، يبدو منهكاً. إنقاذه يكلّف حصة ماء وبقاء أحد الأعضاء جولة كاملة. هو جوهر رسالة القافلة، لكنه قد يكلّفكم أهدافكم. لا يراه أحد غيرك.',`<button class="btn teal" data-a="ch" data-c="trR">أبلغ الفريق</button><button class="btn" data-a="ch" data-c="trI">أكمل الطريق</button>`);
     else if(g.trav&&!g.trav.auto)C=chal('المسافر التائه','',null,g.trav.rep?(g.trav.saved?'أُنقذ المسافر.':'أبلغت الفريق، والقرار عند القائد.'):'قررت إكمال الطريق.')}
@@ -1959,8 +1986,11 @@ function secretPanel(){
   if(r==='lead'&&!g.ann.sponsor)b.push(`<button class="btn teal" data-a="share" data-w="sponsor">أعلن شرط الجهة الراعية</button>`);
   if(!(g.ann.goal||{})[r])b.push(`<button class="btn" data-a="share" data-w="goal">أعلن هدفي للفريق</button>`);
   const bb=b.filter(x=>!x.includes('data-w="goal"'));const ann=(g.ann.goal||{})[r];
-  if(secOpen==='g')return `<h2 style="color:${RM[r].c}">هدفي الشخصي · ${RM[r].n}</h2><p style="font-size:18px">${GOALS[r]}</p>${ann?'<span class="tag ok">أعلنته للفريق</span>':`<p class="small mute">هدفك لا يعرفه أحد غيرك حتى تعلنه.</p><button class="btn teal" data-a="share" data-w="goal">أعلن هدفي للفريق</button>`}`;
-  return `<h2 style="color:${RM[r].c}">معلوماتي السرية · ${RM[r].n}</h2><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul>${C}${bb.length?`<div class="row" style="margin-top:8px">${bb.join('')}</div>`:''}`;
+  const pe=privEv();const tabs=[['s','معلومتي السرية'],['c','تحدياتي'],['g','هدفي الشخصي']];const nw=secNew();
+  const hd=`<h2 style="color:${RM[r].c}">أوراقي السرية · ${RM[r].n}</h2><div class="seg sect" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${secOpen===k}" class="${secOpen===k?'on':''}" data-a="secO" data-k="${k}">${l}${nw[k]&&secOpen!==k?'<span class="bdg">جديد</span>':''}</button>`).join('')}</div>`;
+  if(secOpen==='g')return hd+`<p style="font-size:18px">${GOALS[r]}</p>${ann?'<span class="tag ok">أعلنته للفريق</span>':`<p class="small mute">هدفك لا يعرفه أحد غيرك حتى تعلنه.</p><button class="btn teal" data-a="share" data-w="goal">أعلن هدفي للفريق</button>`}`;
+  if(secOpen==='c')return hd+(C||pe?`${pe}${C}`:'<p class="small mute">لا يوجد تحدٍّ لك الآن. حين يصلك تحدٍّ يظهر هنا، ويصلك تنبيه بوصوله.</p>');
+  return hd+`<ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul>${bb.length?`<div class="row" style="margin-top:8px">${bb.join('')}</div>`:''}<p class="small mute" style="margin-top:10px">ما لا يعرفه غيرك. أنت من يقرر ماذا تشارك، ومتى، وكيف.</p>`;
 }
 
 function teamList(){
@@ -2006,7 +2036,7 @@ function leaderConsole(){
   ${act.map(r=>{const sub=mv(r.id);
     const ctl=sub?`<b>${MOVE[sub.move]}</b>`:r.id==='lead'?'<span class="mute">من قرارك أعلاه</span>':`<select data-a="lo" data-id="${r.id}" id="lo_${r.id}" aria-label="قرار ${r.n}">${Object.entries(MOVE).map(o=>`<option value="${o[0]}" ${(lo[r.id]||'up')===o[0]?'selected':''}>${o[1]}${seats[r.id]?' (لم يُرسل)':''}</option>`).join('')}</select>`;
     return `<tr><td>${r.n}</td><td>${ctl}</td><td><button class="btn sm ${wantWater(r.id)?'on':''}" data-a="al" data-id="${r.id}">${wantWater(r.id)?'✓':'—'}</button>${sub&&sub.water?' <span class="tag">طلب</span>':''}</td></tr>`}).join('')}
-  </tbody></table></div>${G.trav&&G.trav.rep&&!G.trav.saved?`<div class="pp" style="border-color:var(--acc)"><b>المسافر التائه</b><p class="small" style="margin:4px 0">أبلغ الباحث عن مسافر تائه. إنقاذه يكلّف حصة ماء وبقاء المنقذ جولة كاملة. من ينقذه في هذه الجولة؟</p><select id="rescSel" data-a="resc" aria-label="المنقذ"><option value="">لا ننقذه هذه الجولة</option>${act.map(r=>`<option value="${r.id}" ${rescueBy===r.id?'selected':''}>${r.n}</option>`).join('')}</select></div>`:''}${(()=>{const nv=needVote();return nv.length?`<div class="pp" style="border-color:var(--bad);margin-top:10px"><b style="color:var(--bad)">بانتظار مشاركة: ${nv.map(id=>RM[id].n).join('، ')}</b><p class="small" style="margin:4px 0">اقتراح أو تصويت واحد على الأقل من كل عضو قبل إنهاء الجولة.</p><button class="btn sm" data-a="resolveX">تجاوز وإنهاء الجولة (يُسجَّل)</button></div><button class="btn pri big" style="margin-top:10px" disabled>أنهِ الجولة ${G.round}</button>`:`<button class="btn pri big" style="margin-top:10px" data-a="resolve">أنهِ الجولة ${G.round}</button>`})()}`;
+  </tbody></table></div>${G.trav&&G.trav.rep&&!G.trav.saved?`<div class="pp" style="border-color:var(--acc)"><b>المسافر التائه</b><p class="small" style="margin:4px 0">أبلغ الباحث عن مسافر تائه. إنقاذه يكلّف حصة ماء وبقاء المنقذ جولة كاملة. من ينقذه في هذه الجولة؟</p><select id="rescSel" data-a="resc" aria-label="المنقذ"><option value="">لا ننقذه هذه الجولة</option>${act.map(r=>`<option value="${r.id}" ${rescueBy===r.id?'selected':''}>${r.n}</option>`).join('')}</select></div>`:''}${(()=>{const nv=needVote();return nv.length?`<div class="pp" style="border-color:var(--bad);margin-top:10px"><b style="color:var(--bad)">بانتظار مشاركة: ${nv.map(id=>RM[id].n).join('، ')}</b><p class="small" style="margin:4px 0">اقتراح أو تصويت واحد على الأقل من كل عضو قبل إنهاء الجولة.</p><button class="btn sm" data-a="resolveX">تجاوز وإنهاء الجولة (يُسجَّل)</button></div><button class="btn pri big" style="margin-top:10px" disabled>أنهِ الجولة ${G.round}</button>`:G.prac?`<p class="small mute" style="margin-top:10px">جولة تجريبية: لا يُنهيها القائد، بل الميسّر حين ينتهي الجميع من التجربة.</p>`:`<button class="btn pri big" style="margin-top:10px" data-a="resolve">أنهِ الجولة ${G.round}</button>`})()}`;
 }
 const dmOf=u=>DMS.filter(x=>(!G||!G.gen||x.gen===G.gen)&&(x.from===u||x.to===u));
 function dmTabs(){if(local.on||!route.C||!me||!G)return '<div id="chtabs"></div>';const M=peerMates();if(!M.length)return '<div id="chtabs"></div>';
@@ -2014,9 +2044,10 @@ function dmTabs(){if(local.on||!route.C||!me||!G)return '<div id="chtabs"></div>
 function dmMsgs(){const m=peerMates().find(x=>x.u===CHT);if(!m){CHT='';return null}const L=dmOf(CHT);
   if(L.length){DMSEEN[CHT]=Math.max(DMSEEN[CHT]||0,...L.map(x=>x.t));try{localStorage.setItem('dmseen_'+route.C+'_'+route.T,JSON.stringify(DMSEEN))}catch(e){}}
   return `<div class="msgs" id="msgs"><div class="msg sys">مراسلة خاصة مع ${esc(m.l)}. لا يراها بقية أعضاء المجموعة، ويطّلع عليها فريق البرنامج لأغراض التقييم.</div>${L.map(x=>`<div class="msg ${x.from===uid?'me':''}"><b style="color:${RM[x.fr]?.c||'inherit'}">${x.from===uid?'أنت':esc(m.l)}</b><br>${esc(x.x)}</div>`).join('')}</div>`}
+const chatG=()=>chat.filter(c=>!c.gen||!G||c.gen===G.gen);
 function chatBox(){const dm=CHT?dmMsgs():null;const mate=CHT?peerMates().find(x=>x.u===CHT):null;
   if(dm)return `<div class="card"><h2>محادثة الفريق</h2>${dmTabs()}${dm}<form class="row" id="chatF"><input id="chatIn" style="flex:1" placeholder="رسالة خاصة إلى ${esc(mate.l)}" maxlength="400" value="${esc(draft)}" aria-label="رسالة خاصة"><button class="btn teal">إرسال</button></form></div>`;
-  return `<div class="card"><h2>محادثة الفريق</h2>${dmTabs()}<div class="msgs" id="msgs">${chat.length?chat.map(c=>c.role==='sys'?`<div class="msg sys">${esc(c.text)}</div>`:`<div class="msg"><b style="color:${RM[c.role]?.c||'inherit'}">${esc(rLbl(c))}</b><br>${esc(c.text)}</div>`).join(''):'<p class="small mute">النقاش الأساسي على المجموعة. استخدموا المحادثة لما تريدون توثيقه.</p>'}</div>
+  return `<div class="card"><h2>محادثة الفريق</h2>${dmTabs()}<div class="msgs" id="msgs">${chatG().length?chatG().map(c=>c.role==='sys'?`<div class="msg sys">${esc(c.text)}</div>`:`<div class="msg"><b style="color:${RM[c.role]?.c||'inherit'}">${esc(rLbl(c))}</b><br>${esc(c.text)}</div>`).join(''):'<p class="small mute">النقاش الأساسي على المجموعة. استخدموا المحادثة لما تريدون توثيقه.</p>'}</div>
    <form class="row" id="chatF"><input id="chatIn" style="flex:1" placeholder="اكتب رسالة للمجموعة كلها" maxlength="400" value="${esc(draft)}" aria-label="رسالة"><button class="btn teal">إرسال</button></form></div>`;
 }
 function logBox(){return `<div class="card log"><h2>سجل الرحلة</h2>${G.log.length?G.log.map(l=>`<h3>الجولة ${l.r} · ${WN[l.w]}</h3>${l.lines.map(s=>`<p>${esc(s)}</p>`).join('')}`).join(''):'<p class="small mute">ستظهر هنا نتائج كل جولة.</p>'}</div>`}
@@ -2093,13 +2124,13 @@ function gameView(){
      <div class="fc" style="padding:0"><div><small>النشرة العامة لهذه الجولة</small><strong>${fcS?WN[G.w[G.round-1]]:WN[G.pub[G.round-1]]}</strong><small>${fcS?'نشرها الراصد: مؤكدة':'دقتها نحو ٦٠٪'}</small></div><div><small>المسافة المتبقية للقائد</small><strong>${KM[5]-KM[G.m.lead.camp]} كم</strong><small>الجولات المتبقية: ${8-G.round}</small></div></div>
      ${(evBox()+bcastStrip()+flashBox())?`<div class="alrt">${evBox()}${bcastStrip()}${flashBox()}</div>`:''}</div>`;
   const GI='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="8" cy="9" r="3.2" fill="currentColor"/><circle cx="16" cy="9" r="3.2" fill="currentColor"/><path d="M2 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5zM12.5 19c.3-2.2-.3-3.9-1.6-5.1 1.3-.3 3-.4 5.1-.4 3.3 0 6 2.2 6 5.5z" fill="currentColor"/></svg>';
-  return `<div class="rp" style="--rc:${RM[me].c}"><div class="rtw">`+lastBanner()+rtBox()+`</div>`+`${brandRow()}${navRow(`${roleChip()}<span class="gchip">${GI}${local.on?'وضع الجهاز الواحد':'المجموعة '+route.T+(CFG&&cMode()==='online'?' · عن بُعد':'')}</span>${!local.on&&CFG&&grpMode(route.T)==='online'&&roomOf(route.T)?`<a class="btn sm teal" href="${roomOf(route.T)}" target="_blank" rel="noopener">غرفة المجموعة</a>`:''}`,netChip()+fzBtn())}${whoLine()?`<div class="subbar">${whoLine()}</div>`:''}`+
-   `<div class="gbar"><div class="st2w">${stats.map(s=>`<span class="st2 ${s[3]}">${pips(s[2])}<i class="si">${IC2[s[2]]}</i><b>${s[0]}</b><span>${s[1]}</span></span>`).join('')}</div>${G.over?'':`<div class="sbtns"><button class="btn sbtn" data-a="secO" data-k="s">${LOCKI}معلوماتي السرية${popups().some(x=>!x.pub)?'<span class="bdg">جديد</span>':''}</button><button class="btn sbtn" data-a="secO" data-k="g">${LOCKI}هدفي الشخصي</button></div>`}</div>`+
+  return `<div class="rp" style="--rc:${RM[me].c}"><div class="rtw">`+pracBanner()+lastBanner()+rtBox()+`</div>`+`${brandRow()}${navRow(`${roleChip()}<span class="gchip">${GI}${local.on?'وضع الجهاز الواحد':'المجموعة '+route.T+(CFG&&cMode()==='online'?' · عن بُعد':'')}</span>${!local.on&&CFG&&grpMode(route.T)==='online'&&roomOf(route.T)?`<a class="btn sm teal" href="${roomOf(route.T)}" target="_blank" rel="noopener">غرفة المجموعة</a>`:''}`,netChip()+fzBtn()+guideBtn())}${whoLine()?`<div class="subbar">${whoLine()}</div>`:''}`+
+   `<div class="gbar"><div class="st2w">${stats.map(s=>`<span class="st2 ${s[3]}">${pips(s[2])}<i class="si">${IC2[s[2]]}</i><b>${s[0]}</b><span>${s[1]}</span></span>`).join('')}</div>${G.over?'':`<div class="sbtns">${(()=>{const nw=secNew();return `<button class="btn sbtn" data-a="secO" data-k="${nw.c?'c':'s'}">${LOCKI}أوراقي السرية${nw.s||nw.c?'<span class="bdg">جديد</span>':''}</button>`})()}</div>`}</div>`+
    (local.on?`<div class="card" style="margin-bottom:14px"><div class="row"><span class="small">سلّم الجهاز إلى:</span>${ROLES.map(r=>`<button class="btn sm ${me===r.id?'on':''}" data-a="claim" data-id="${r.id}">${r.n}</button>`).join('')}</div></div>`:'')+
    (G.over?endBox()+(local.on||G.rev?teamSummary():''):`${rp}<div class="mpr"><div class="card scene mapc"><h2 class="mtl">خريطة تتبّع الرحلة</h2>${jmap(G)}${stamps(G)}</div><div class="tlc">${teamList()}</div></div>`)+
    `<div class="grid" style="margin-top:16px"><div class="col">${propBox()}${myDecision()}${chatBox()}</div>
     <div class="col">${leaderConsole()}${G.over?teamList():''}<div class="deskonly">${logBox()}</div>
-     ${local.on?'<button class="btn" data-a="nav" data-h="#">الخروج</button>':''}</div></div><div class="mobonly" style="margin-top:14px">${logBox()}</div>${secOpen&&!G.over?`<div class="popbg" data-a="secX"></div><div class="popw sec" role="dialog" aria-modal="true" style="border-top-color:${RM[me].c}">${secretPanel()}<div class="row" style="margin-top:14px"><button class="btn big" data-a="secX">إغلاق</button></div></div>`:''}</div>`;
+     ${local.on?'<button class="btn" data-a="nav" data-h="#">الخروج</button>':''}</div></div><div class="mobonly" style="margin-top:14px">${logBox()}</div>${roleOpen&&me?`<div class="popbg" data-a="roleX"></div><div class="popw sec" role="dialog" aria-modal="true" aria-label="بطاقة الدور" style="border-top-color:${RM[me].c}">${roleCard()}<div class="row" style="margin-top:14px"><button class="btn big" data-a="roleX">إغلاق</button></div></div>`:''}${secOpen&&!G.over?`<div class="popbg" data-a="secX"></div><div class="popw sec" role="dialog" aria-modal="true" style="border-top-color:${RM[me].c}">${secretPanel()}<div class="row" style="margin-top:14px"><button class="btn big" data-a="secX">إغلاق</button></div></div>`:''}</div>`;
 }
 
 /* ================= المؤشرات الآلية ================= */
@@ -2841,6 +2872,8 @@ const DSTEPS=[
  {ph:'قبل الورشة',at:'شكراً لك، حُفظت إجاباتك',t:'بعد إكمال القبلي واللقاء القبلي',w:'قبل الورشة',p:'يحضر اللقاء القبلي أو يشاهد تسجيله.',tm:'المدير يسجّل الحضور ويضيف رابط التسجيل.',s:()=>{MYC={pre:dmoPre()};CFG=dmoCfg({pre:true});route.show='preDone'},f:'part'},
  {ph:'يوم الورشة',at:'رحلتك خطوة بخطوة',t:'يوم الورشة: الدخول إلى المجموعة',w:'حين يفتح الميسّر يوم الورشة',p:'يدخل مجموعته من الجهاز والمتصفح نفسيهما.',tm:'الميسّر يفتح يوم الورشة من أعلى حسابه.',s:()=>{MYC={pre:dmoPre()};CFG=dmoCfg({pre:true,day:true})},f:'part'},
  {ph:'يوم الورشة',t:'اختيار الدور',w:'عند دخول المجموعة',p:'يتفق الأعضاء على الأدوار، ويختار كل منهم دوره.',tm:'الميسّر يتابع اكتمال المجموعات من غرفة القيادة.',s:()=>{MYC={pre:dmoPre(),table:1};CFG=dmoCfg({pre:true,day:true});route.k='table';route.T=1;G=dmoG();seats=dmoSeats(false);me=null},f:'table'},
+ {ph:'يوم الورشة',t:'الجولة التجريبية',w:'قبل الجولة الأولى، يبدؤها الميسّر',p:'يجرّب الشاشة 4 دقائق: أوراقه السرية، والاقتراح والتصويت، والمحادثة، والقرار. لا تُحتسب.',tm:'الميسّر يبدؤها من غرفة القيادة، ثم «أنهِ التجربة وجهّز الجولة 1».',s:()=>{MYC={pre:dmoPre(),table:1,role:'lead'};CFG=dmoCfg({pre:true,day:true});route.k='table';route.T=1;G=dmoG({round:1,prac:1});G.rt={r:1,st:Date.now()-60e3,dur:240};seats=dmoSeats(true);me='lead'},f:'table'},
+ {ph:'يوم الورشة',t:'أوراقي السرية',w:'في أي وقت أثناء الجولات',p:'ثلاث تبويبات: معلومتي السرية، وتحدياتي، وهدفي الشخصي. وصلاحيات دوره العامة في «بطاقة الدور».',tm:'—',s:()=>{MYC={pre:dmoPre(),table:1,role:'lead'};CFG=dmoCfg({pre:true,day:true});route.k='table';route.T=1;G=dmoG({round:3});G.rt={r:3,st:Date.now()-120e3,dur:600};seats=dmoSeats(true);me='lead';secOpen='c'},f:'table'},
  {ph:'يوم الورشة',t:'الجولة: نقاش ثم قرار',w:'سبع جولات يبدؤها الميسّر',p:'يناقش فريقه، ثم يرسل قراره الفردي قبل نهاية الوقت.',tm:'الميسّر يبدأ كل جولة ويغلقها، ويرسل الأحداث.',s:()=>{MYC={pre:dmoPre(),table:1,role:'lead'};CFG=dmoCfg({pre:true,day:true});route.k='table';route.T=1;G=dmoG({round:2});G.rt={r:2,st:Date.now()-150e3,dur:600};seats=dmoSeats(true);me='lead'},f:'table'},
  {ph:'يوم الورشة',t:'الدقيقة الأخيرة',w:'آخر دقيقة في الجولة',p:'تصبح الساعة حمراء، وفي آخر 30 ثانية تصدر صفارة يمكن كتمها.',tm:'—',s:()=>{MYC={pre:dmoPre(),table:1,role:'lead'};CFG=dmoCfg({pre:true,day:true});route.k='table';route.T=1;G=dmoG({round:2});G.rt={r:2,st:Date.now()-575e3,dur:600};seats=dmoSeats(true);me='lead'},f:'table'},
  {ph:'يوم الورشة',t:'تقييم أعضاء المجموعة',w:'بعد الجولة السابعة',p:'يقيّم ما لاحظه من أعضاء مجموعته (نحو 3 دقائق).',tm:'الميسّر ينتظر اكتمال التقييم قبل «أبرز المواقف».',s:()=>{MYC={pre:dmoPre(),table:1,role:'lead'};CFG=dmoCfg({pre:true,day:true});route.k='table';route.T=1;G=dmoG({round:7,over:true});seats=dmoSeats(true);me='lead';PEER={st:0,r:{},nom:{},add:{},tip:{},self:{},done:false,busy:false};PEERK=peerId()},f:'table'},
@@ -3219,10 +3252,12 @@ const mmss=x=>{x=Math.max(0,Math.ceil(x));return Math.floor(x/60)+':'+String(x%6
 function rtState(g){if(local.on||!g||g.over)return {k:'none'};const t=rtOf(g);if(!t)return {k:'wait',txt:'بانتظار الميسّر لبدء الجولة'};
   if(Date.now()<t.st)return {k:'sched',txt:'تبدأ الجولة بعد '+Math.ceil((t.st-Date.now())/1000)+' ث'};const l=rLeft(g);return l>TWARN?{k:'run',txt:'الوقت المتبقي '+mmss(l)}:l>0?{k:'last',txt:'تنبيه: بقي '+mmss(l)+' على نهاية الجولة'}:{k:'over',txt:'انتهى وقت الجولة'}}
 const TWARN=180;
-function lastBanner(){if(!G||G.over||local.on||rtState(G).k!=='last'||!me||!active(G.m[me]))return '';const sent=!!mv(me);return `<div class="lastb ${sent?'sent':''}" role="alert"><b>⏳ تنبيه آلي: بقيت أقل من 3 دقائق على نهاية الجولة ${G.round}</b><span>${sent?'أرسلت قرارك، ويمكنك تعديله قبل نهاية الجولة.':'لم ترسل قرارك بعد. أرسله الآن.'}</span></div>`}
+const PRACDUR=240;
+function pracBanner(){return G&&G.prac&&!G.over?`<div class="pracb" role="status"><b>جولة تجريبية · لا تُحتسب</b><span>جرّب الشاشة بحرية: افتح «أوراقي السرية» و«بطاقة الدور»، واقترح وصوّت، واكتب في المحادثة، واختر قراراً واطلب حصة ماء ثم «أرسل قراري». بعدها تبدأ الرحلة الحقيقية من جديد.</span></div>`:''}
+function lastBanner(){if(!G||G.over||local.on||rtState(G).k!=='last'||!me||!active(G.m[me]))return '';const sent=!!mv(me);return `<div class="lastb ${sent?'sent':''}" role="alert"><b>⏳ تنبيه آلي: بقيت أقل من 3 دقائق على نهاية ${G.prac?'الجولة التجريبية':'الجولة '+G.round}</b><span>${sent?'أرسلت قرارك، ويمكنك تعديله قبل نهاية الجولة.':'لم ترسل قرارك بعد. أرسله الآن.'}</span></div>`}
 /* ساعة الجولة: عدّ تنازلي واضح؛ كهرماني عند 3 دقائق، أحمر عند الدقيقة الأخيرة، وصفارة كل ثانية في آخر 30 ثانية (يكتمها زر صوت الإشعارات) */
 const RTRED=60,RTBEEP=30;
-function rtParts(){const s=rtState(G);if(s.k==='none')return null;const t=rtOf(G),n=G.round,dm=t?Math.round(t.dur/60):0,du=dm?`مدة الجولة ${dm} ${dm>=3&&dm<=10?'دقائق':'دقيقة'}`:'';
+function rtParts(){const s=rtState(G);if(s.k==='none')return null;const t=rtOf(G),n=G.prac?'التجريبية':G.round,dm=t?Math.round(t.dur/60):0,du=dm?`مدة الجولة ${dm} ${dm>=3&&dm<=10?'دقائق':'دقيقة'}`:'';
   if(s.k==='wait')return {c:'wait',big:'--:--',lab:`الجولة ${n} · بانتظار الميسّر لبدء الجولة`,sub:'',p:100};
   if(s.k==='sched')return {c:'wait',big:mmss((t.st-Date.now())/1000),lab:`الجولة ${n} تبدأ بعد`,sub:du,p:100};
   const l=rLeft(G);if(l<=0)return {c:'over',big:'00:00',lab:`انتهى وقت الجولة ${n}`,sub:du,p:0};
@@ -3244,6 +3279,9 @@ function tStat(T){const g=AT[T];if(!g)return null;const se=AS2[T]||{},mm=AM[T]||
   const act=ROLES.filter(r=>se[r.id]&&!g.m[r.id].out&&!g.m[r.id].top);const dec=act.filter(r=>mm[`${g.gen}_${g.round}_${r.id}`]).length;
   const vot=act.filter(r=>pp.some(p=>p.by===r.id||(p.votes||{})[r.id]!==undefined)).length;const E=g.evt&&g.evt[g.round];const ed=E?!!((g.evd||{})[g.round]):null;return {g,act:act.length,dec,vot,E,ed}}
 async function tblUpd(T,p){try{await db.doc(`cohorts/${route.C}/tables/${T}`).update(p)}catch(x){toast('تعذّر التحديث للمجموعة '+T)}}
+async function pracStart(T){const g=AT[T];if(!g||g.over||g.round!==1||g.prac)return;await tblUpd(T,{prac:1,rt:{r:1,st:Date.now(),dur:PRACDUR}});logA('بدأ جولة تجريبية للمجموعة '+T)}
+/* إنهاء التجربة: حالة لعبة جديدة (جيل جديد) مع بقاء المقاعد والأدوار، فلا ينتقل شيء من التجربة إلى الرحلة ولا إلى التقارير */
+async function pracEnd(T){const C=route.C;try{const ng={...newGameState(),pracDone:1};await db.doc(`cohorts/${C}/tables/${T}`).set(ng);await db.collection(`cohorts/${C}/tables/${T}/chat`).add({t:Date.now(),role:'sys',gen:ng.gen,text:'انتهت الجولة التجريبية. تبدأ الرحلة الحقيقية الآن من واحة الأحساء، ولا يُحتسب شيء مما جرى في التجربة.'});logA('أنهى الجولة التجريبية للمجموعة '+T);toast('انتهت التجربة في المجموعة '+T)}catch(x){toast('تعذّر إنهاء التجربة في المجموعة '+T)}}
 async function startRound(T){const g=AT[T];if(!g||g.over)return;await tblUpd(T,{rt:{r:g.round,st:Date.now(),dur:durOf(g.round)}})}
 async function revealT(T){const g=AT[T];if(!g||!g.over)return;await tblUpd(T,{rev:true})}
 /* التراجع عن إغلاق آخر جولة (الميسّر أو المدير): يعيد حالة المجموعة كما كانت قبل الإغلاق، وتبقى قرارات الأعضاء */
@@ -3344,8 +3382,8 @@ function peerHTML(p,edit){if(!p||(!p.n&&!p.self))return '';const w=['','نادر
 function ctrlBox(){peerSub();const n=CFG.tables||0;const o=CFG.open||{};const rows=[];let waiting=0,running=0,toReveal=0;
   for(let T=1;T<=n;T++){const s=tStat(T);if(!s){rows.push(`<tr><td><b>${T}</b></td><td colspan="5" class="mute">غير مجهّزة</td></tr>`);continue}const g=s.g;const st=g.over?{k:'done'}:rtState(g);
     if(!g.over&&st.k==='wait')waiting++;if(!g.over&&(st.k==='run'||st.k==='over'))running++;if(g.over&&!g.rev)toReveal++;
-    const pn=Object.values(AS2[T]||{}).filter(x=>x&&x.uid&&!x.bot).length,pc=(PEERC||{})[T]||0;const lbl=g.over?(g.rev?'<span class="tag ok">انتهت · عُرضت المواقف</span>':`<span class="tag warn">انتهت · بانتظار عرض المواقف</span><br><span class="small" style="color:${pc>=pn&&pn?'var(--ok)':'var(--warn)'}">تقييم الأعضاء: ${pc} من ${pn}</span>`):st.k==='wait'?'<span class="tag">بانتظار البدء</span>':st.k==='sched'?`<span class="tag">${st.txt}</span>`:st.k==='run'?`<span class="tag ok">جارية · ${mmss(rLeft(g))}</span>`:'<span class="tag bad">انتهى الوقت</span>';
-    let btn=g.over?(g.rev?'':`<button class="btn sm teal" data-a="revT" data-t="${T}">اعرض «أبرز المواقف والأحداث»</button>`):(st.k==='wait'||st.k==='sched')?`<button class="btn sm teal" data-a="startT" data-t="${T}">ابدأ الجولة ${g.round}</button>`:`<button class="btn sm pri" data-a="closeT" data-t="${T}">أغلق الجولة ${g.round}</button>`;
+    const pn=Object.values(AS2[T]||{}).filter(x=>x&&x.uid&&!x.bot).length,pc=(PEERC||{})[T]||0;const lbl=g.prac&&!g.over?`<span class="tag warn">جولة تجريبية${rtOf(g)?(rLeft(g)>0?' · '+mmss(rLeft(g)):' · انتهى وقتها'):''}</span>`:g.over?(g.rev?'<span class="tag ok">انتهت · عُرضت المواقف</span>':`<span class="tag warn">انتهت · بانتظار عرض المواقف</span><br><span class="small" style="color:${pc>=pn&&pn?'var(--ok)':'var(--warn)'}">تقييم الأعضاء: ${pc} من ${pn}</span>`):st.k==='wait'?'<span class="tag">بانتظار البدء</span>':st.k==='sched'?`<span class="tag">${st.txt}</span>`:st.k==='run'?`<span class="tag ok">جارية · ${mmss(rLeft(g))}</span>`:'<span class="tag bad">انتهى الوقت</span>';
+    let btn=g.over?(g.rev?'':`<button class="btn sm teal" data-a="revT" data-t="${T}">اعرض «أبرز المواقف والأحداث»</button>`):g.prac?`<button class="btn sm pri" data-a="pracEnd" data-t="${T}">أنهِ التجربة وجهّز الجولة 1</button>`:(st.k==='wait'||st.k==='sched')?`<button class="btn sm teal" data-a="startT" data-t="${T}">ابدأ الجولة ${g.round}</button>${g.round===1&&!g.pracDone&&st.k==='wait'?` <button class="btn sm" data-a="pracT" data-t="${T}" title="جولة قصيرة (4 دقائق) للتعرّف على الشاشة، لا تُحتسب">جولة تجريبية</button>`:''}`:`<button class="btn sm pri" data-a="closeT" data-t="${T}">أغلق الجولة ${g.round}</button>`;
      if(g.undo&&g.undo.g&&!g.rev)btn+=UNDOT===T?` <button class="btn sm" style="color:var(--bad)" data-a="undoT2" data-t="${T}">تأكيد التراجع عن الجولة ${g.undo.r}</button> <button class="btn sm" data-a="undoTX">إلغاء</button>`:` <button class="btn sm" data-a="undoT" data-t="${T}" title="يعيد المجموعة إلى ما قبل إغلاق الجولة ${g.undo.r}، بقرارات أعضائها كما كانت">تراجع عن إغلاق الجولة ${g.undo.r}</button>`;
     rows.push(`<tr class="${st.k==='over'?'late':''}"><td><b>${T}</b>${CFG.mode&&CFG.mode!=='in'?`<br><span class="small mute">${MODEN[grpMode(T)]}</span>${grpMode(T)==='online'&&roomOf(T)?` <a class="small" href="${roomOf(T)}" target="_blank" rel="noopener">الغرفة</a>`:''}`:''}</td><td>${g.over?'—':g.round+' / 7'}</td><td>${lbl}</td><td>${g.over?'—':`<span style="color:${s.dec<s.act?'var(--warn)':'var(--ok)'}">${s.dec}/${s.act}</span>`}</td><td>${g.over?'—':`<span style="color:${s.vot<s.act?'var(--bad)':'var(--ok)'}">${s.vot}/${s.act}</span>`}${s.E&&!g.over?` · حدث: ${s.ed?'<span style="color:var(--ok)">حُسم</span>':'<span style="color:var(--bad)">لم يُحسم</span>'}`:''}</td><td>${(()=>{const gp=grpPres(T);return gp.L.length?`<span style="color:${gp.off.length?'var(--bad)':'var(--ok)'};font-weight:700">${gp.on}/${gp.L.length}</span>`:'—'})()}</td><td>${btn}</td></tr>`)}
   const team=(TEAM&&TEAM.list)||[];const comps=CORE;
@@ -3354,7 +3392,7 @@ function ctrlBox(){peerSub();const n=CFG.tables||0;const o=CFG.open||{};const ro
   return `<div class="card ctrl"><h2>غرفة القيادة</h2><p class="small mute">ابدأ الجولات وأغلقها، واعرض «أبرز المواقف والأحداث»، وتابع المجموعات كلها من هنا. عند الإغلاق تُحسب الجولة بالقرارات المرسلة، ومن لم يقرر يُحسب له «بقاء» دون ماء.</p>
    <div class="row" style="margin:8px 0">${[['day','يوم الورشة'],['post','التقييم الذاتي البعدي']].map(([k,l])=>`<button class="btn sm ${o[k]?'on':''}" data-a="openTg" data-k="${k}">${l}: ${o[k]?'مفتوح':'مغلق'}</button>`).join('')}</div>
    ${dayCfg()}
-   <div class="row" style="margin:10px 0"><button class="btn teal" data-a="startAll" ${waiting?'':'disabled'}>ابدأ الجولة لكل المجموعات المنتظرة (${waiting})</button><button class="btn pri" data-a="closeAll" ${running?'':'disabled'}>أغلق جولات كل المجموعات الجارية (${running})</button><button class="btn" data-a="revAll" ${toReveal?'':'disabled'}>اعرض «أبرز المواقف والأحداث» لكل المجموعات المنتهية (${toReveal})</button></div>
+   <div class="row" style="margin:10px 0">${(()=>{const pw=[],pe=[];for(let T=1;T<=n;T++){const g=(tStat(T)||{}).g;if(!g||g.over)continue;if(g.prac)pe.push(T);else if(g.round===1&&!g.pracDone&&rtState(g).k==='wait')pw.push(T)}return (pw.length?`<button class="btn" data-a="pracAll">جولة تجريبية لكل المجموعات (${pw.length})</button>`:'')+(pe.length?`<button class="btn pri" data-a="pracEndAll">أنهِ التجربة في كل المجموعات (${pe.length})</button>`:'')})()}<button class="btn teal" data-a="startAll" ${waiting?'':'disabled'}>ابدأ الجولة لكل المجموعات المنتظرة (${waiting})</button><button class="btn pri" data-a="closeAll" ${running?'':'disabled'}>أغلق جولات كل المجموعات الجارية (${running})</button><button class="btn" data-a="revAll" ${toReveal?'':'disabled'}>اعرض «أبرز المواقف والأحداث» لكل المجموعات المنتهية (${toReveal})</button></div>
    <div class="scroll"><table class="t"><thead><tr><th>المجموعة</th><th>الجولة</th><th>الحالة</th><th>القرارات</th><th>المشاركة في التصويت</th><th>المتواجدون</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
    ${prog?`<h3>متابعة الملاحظين</h3><div class="scroll"><table class="t"><thead><tr><th>الملاحظ</th><th>المجموعات</th><th>اكتمل تقييمهم</th><th>تقارير معتمدة</th></tr></thead><tbody>${prog}</tbody></table></div>`:''}
    ${reps.length?`<h3>التقارير المعتمدة (للاطلاع)</h3><div class="row">${reps.map(([u,r])=>`<button class="btn sm ${showRepU===u?'on':''}" data-a="viewRep" data-u="${u}">${esc(r.name||'مشارك')}</button>`).join('')}</div>${showRepU&&OREP[showRepU]?`<div style="margin-top:10px">${reportHTML(OREP[showRepU].d,OREP[showRepU].name||'')}</div>`:''}`:''}
@@ -3532,6 +3570,11 @@ async function onClick(e,b,a,d){
   if(a==='secO'){if(secOpen&&secOpen!==d.k&&SECT)logE('close',{k:secOpen,dur:Math.round((Date.now()-SECT)/1000)});secOpen=d.k;SECT=Date.now();logE('open',{k:d.k});return render()}
   if(a==='secX'){if(secOpen&&SECT)logE('close',{k:secOpen,dur:Math.round((Date.now()-SECT)/1000)});secOpen=null;SECT=0;return render()}
   if(a==='popX'){popMark(d.id);return render()}
+  if(a==='popGo'){popMark(d.id);secOpen=d.k;SECT=Date.now();logE('open',{k:d.k});return render()}
+  if(a==='guideO'){guideOpen=true;if(route.k==='part'&&db&&uid&&route.C&&!(MYC&&MYC.sg)){db.doc(`people/${uid}/c/${route.C}`).set({sg:Date.now()},{merge:true}).catch(()=>{})}else if(G&&me)logE('open',{k:'guide'});return render()}
+  if(a==='guideX'){guideOpen=false;return render()}
+  if(a==='roleO'){roleOpen=true;logE('open',{k:'r'});return render()}
+  if(a==='roleX'){roleOpen=false;return render()}
   if(a==='bell'){bellOpen=!bellOpen;if(bellOpen&&ntfIsPart()&&db&&uid)NTF.filter(n=>!n.read).forEach(n=>db.doc(`people/${uid}/ntf/${n.id}`).update({read:true}).catch(()=>{}));if(!bellOpen){const now=Date.now();bellSeen=now;try{localStorage.setItem(seenKey(),String(now))}catch(x){}}return render()}
   if(a==='bDis'){bDis=d.id;return render()}
   if(a==='board'){showBoard=!showBoard;return render()}if(a==='bTr'){BTR=d.k;return render()}if(a==='bG'){BG=+d.k;return render()}
@@ -3551,6 +3594,7 @@ async function onClick(e,b,a,d){
   if(a==='send'&&!rStarted(G)){toast('لم يبدأ الميسّر الجولة بعد');return}
   if(a==='send'){const s=mv(me);const mvv=(s&&s.move)||draftMove||'up',wt=s?!!s.water:draftWater;const ok=await setMove(me,{r:G.round,role:me,move:mvv,water:wt,t:Date.now()});logE('decide',{move:mvv,water:wt,dt:(Date.now()-G.rs)/1000,hp:G.m[me].hp,camp:G.m[me].camp});draftMove=null;draftWater=false;if(ok!==false)toast('أُرسل قرارك. القافلة تنتظر بقية الفريق.');return render()}
   if(a==='al'){const want=!wantWater(d.id);const cnt=ROLES.filter(r=>active(G.m[r.id])&&r.id!==d.id&&wantWater(r.id)).length;if(want&&cnt>=G.water){toast('لا يكفي الماء المتاح');return}alloc[d.id]=want;return render()}
+  if((a==='resolve'||a==='resolveX')&&G&&G.prac){toast('هذه جولة تجريبية لا تُحتسب، والميسّر هو من ينهيها.');return}
   if(a==='resolve'){if(!rStarted(G)){toast('لم يبدأ الميسّر الجولة بعد');return}return resolve()}
   if(a==='share'){
     const w=d.w;
@@ -3575,7 +3619,11 @@ async function onClick(e,b,a,d){
   // الملاحظ
   if(a==='tgT'){const T=+d.t;if(!obsAllowed().includes(T)){toast('هذه المجموعة ليست ضمن مجموعاتك');return}myTables=myTables.includes(T)?myTables.filter(x=>x!==T):[...myTables,T].sort((x,y)=>x-y);obsTablesSave();if(!myTables.includes(T)&&obsSubs[T]){obsSubs[T].forEach(f=>f());delete obsSubs[T]}obsSub();return render()}
   if(a==='startT')return startRound(+d.t);
-  if(a==='closeT')return forceClose(+d.t);
+  if(a==='closeT'){const g=AT[+d.t];if(g&&g.prac)return pracEnd(+d.t);return forceClose(+d.t)}
+  if(a==='pracT')return pracStart(+d.t);
+  if(a==='pracEnd')return pracEnd(+d.t);
+  if(a==='pracAll'){for(let T=1;T<=CFG.tables;T++){const g=AT[T];if(g&&!g.over&&!g.prac&&g.round===1&&!g.pracDone&&rtState(g).k==='wait')await pracStart(T)}return}
+  if(a==='pracEndAll'){for(let T=1;T<=CFG.tables;T++){const g=AT[T];if(g&&g.prac)await pracEnd(T)}return}
   if(a==='frLoad'){return frLoad()}
   if(a==='renC'){RENC=!RENC;render();setTimeout(()=>{const i=$('renN');i&&(i.focus(),i.select())},50);return}
   if(a==='renX'){RENC=false;return render()}
