@@ -158,21 +158,36 @@ for (const [i, p] of P.entries()) {
   });
 }
 
-await step('التقييم الذاتي القبلي للمشارك 1', async () => {
-  const p = P[0];
-  const acts = await actsOf(p); const st = acts.find(x => x.a === 'startAs' || x.a === 'asStart');
-  if (!st) throw new Error('زر بدء التقييم غير ظاهر: ' + acts.map(x => x.a).join(','));
-  await clickA(p, st.a, st.k || null, { wait: 1500 }); await shot(p, 'as-intro'); await dump(p, 'as-intro');
-  const s2 = (await actsOf(p)).find(x => x.a === 'asStart'); if (s2) await clickA(p, 'asStart', null, { wait: 1200 });
-  for (let q = 0; q < 60; q++) {
-    const ac = await actsOf(p); const an = ac.filter(x => x.a === 'ans' || x.a === 'ansN');
-    if (!an.length) break;
-    if (q === 0 || q === 20) { await shot(p, 'as-q' + q); await dump(p, 'as-q' + q); }
-    const pick = an[q % an.length]; await p.page.locator(`[data-a="${pick.a}"]`).filter({ visible: true }).nth(an.indexOf(pick)).click(); await sleep(450);
-  }
-  await settle(p.page, 2500); await shot(p, 'as-done'); await dump(p, 'as-done');
-});
 
+async function runAssess(p, tag, verbose) {
+  const seen = {};
+  for (let q = 0; q < 160; q++) {
+    const ac = await actsOf(p); const A = new Set(ac.map(x => x.a));
+    const key = [...A].filter(x => !['nav', 'back', 'fz', 'bell', 'sndTg', 'asQuit'].includes(x)).join(',');
+    seen[key] = (seen[key] || 0) + 1;
+    if (verbose && seen[key] === 1) { await shot(p, `${tag}-${q}`); await dump(p, `${tag}-${q}`); }
+    if (seen[key] > 40) throw new Error('حلقة متكررة في التقييم عند: ' + key);
+    if (A.has('asStart')) { await clickA(p, 'asStart', null, { wait: 1000 }); continue; }
+    if (A.has('ans')) { await p.page.locator('[data-a="ans"]').filter({ visible: true }).nth(q % 2).click(); await sleep(380); continue; }
+    if (A.has('ctxLv')) { const b = p.page.locator('[data-a="ctxLv"]').filter({ visible: true }); const n = await b.count(); for (let i = 0; i < n; i++) { try { await b.nth(i).click({ timeout: 1500 }); } catch (e) { } } }
+    for (const f of ['ctxF', 'folF', 'planF']) {
+      if (await p.page.locator('#' + f).filter({ visible: true }).count()) { await autofill(p, 3); await p.page.locator(`#${f} button[type=submit], #${f} button:not([type])`).filter({ visible: true }).last().click(); await settle(p.page, 1500); }
+    }
+    const nx = ['behDone', 'momNext', 'focusSet', 'focusNext', 'fq', 'fpl'].find(x => A.has(x));
+    if (nx) { await autofill(p, 3); await clickA(p, nx, null, { wait: 1200 }); continue; }
+    if (!A.has('ctxLv')) break;
+  }
+  await settle(p.page, 2000);
+}
+const startAssess = async p => { await p.page.goto(BASE + '#c-' + C); await settle(p.page, 2500); const ac = await actsOf(p); const st = ac.find(x => x.a === 'startAs'); if (st) await clickA(p, 'startAs', st.k || null, { wait: 1500 }); return !!st; };
+
+for (const [i, p] of P.entries()) {
+  await step(`التقييم الذاتي القبلي للمشارك ${i + 1}`, async () => {
+    if (!(await startAssess(p))) { await dump(p, 'no-startAs'); throw new Error('زر بدء التقييم غير ظاهر'); }
+    await runAssess(p, 'pre', i === 0);
+    await shot(p, 'pre-done'); await dump(p, 'pre-done');
+  });
+}
 await step('لوحة المدير بعد التسجيل', async () => {
   await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 3000);
   for (const k of ['ov', 'des']) { await clickA(owner, 'adt', k, { wait: 1800 }); await shot(owner, 'after-' + k); await dump(owner, 'after-' + k); }
