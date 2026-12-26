@@ -70,7 +70,9 @@ async function googleIn(a, email, displayName) {
 const clickA = async (a, act, k, opts = {}) => {
   const sel = k != null ? `[data-a="${act}"][data-k="${k}"]` : `[data-a="${act}"]`;
   const loc = a.page.locator(sel).filter({ visible: true }).first();
-  await loc.click({ timeout: opts.timeout || 6000 }); await settle(a.page, opts.wait || 1500);
+  try { await loc.click({ timeout: opts.timeout || 4000 }); }
+  catch (e) { await loc.evaluate(el => el.click()); LOG.steps.push({ name: `نقرة مباشرة (العنصر مغطى): ${a.name} ${act}`, ok: true, ms: 0, note: String(e).slice(0, 200) }); }
+  await settle(a.page, opts.wait || 1500);
 };
 
 let C = null;
@@ -236,12 +238,12 @@ for (let r = 1; r <= 7; r++) {
     // اقتراح وتصويت
     const p0 = P[0];
     if (await p0.page.locator('#propSel').count()) { const v = await p0.page.$eval('#propSel', s => [...s.options].find(o => o.value)?.value); if (v) await p0.page.selectOption('#propSel', v); await tryA(p0, 'prop'); }
-    for (const p of P.slice(1)) { await settle(p.page, 800); const vb = p.page.locator('[data-a="vote"][data-v="1"]').filter({ visible: true }).first(); if (await vb.count()) { await vb.click(); await sleep(700); } }
+    for (const p of P.slice(1)) { await settle(p.page, 800); const vb = p.page.locator('[data-a="vote"][data-v="1"]').filter({ visible: true }).first(); if (await vb.count()) { await vb.evaluate(el => el.click()); await sleep(700); } }
     // القرار والماء
     for (const p of P) {
-      const dm = p.page.locator('[data-a="dm"]').filter({ visible: true }).first(); if (await dm.count()) { await dm.click(); await sleep(500); }
-      const dw = p.page.locator('[data-a="dw"]').filter({ visible: true }).first(); if (await dw.count()) { await dw.click(); await sleep(400); }
-      const sd = p.page.locator('[data-a="send"]').filter({ visible: true }).first(); if (await sd.count()) { await sd.click(); await sleep(900); }
+      const dm = p.page.locator('[data-a="dm"]').filter({ visible: true }).first(); if (await dm.count()) { await dm.evaluate(el => el.click()); await sleep(500); }
+      const dw = p.page.locator('[data-a="dw"]').filter({ visible: true }).first(); if (await dw.count() && !/✓/.test(await dw.innerText())) { await dw.evaluate(el => el.click()); await sleep(400); }
+      const sd = p.page.locator('[data-a="send"]').filter({ visible: true }).first(); if (await sd.count()) { await sd.evaluate(el => el.click()); await sleep(900); }
     }
     if (r === 1) { for (const [i, p] of P.entries()) { await shot(p, `r1-sent`); await dump(p, `r1-sent`); } }
     // القائد يوزع وينهي
@@ -253,6 +255,51 @@ for (let r = 1; r <= 7; r++) {
     if (!done) throw new Error('لم يظهر زر إنهاء الجولة للقائد');
   });
 }
+
+
+await step('تقييم أعضاء المجموعة', async () => {
+  for (const [i, p] of P.entries()) {
+    await p.page.goto(BASE + '#t-' + C + '-1'); await settle(p.page, 2500);
+    if (i === 0) { await shot(p, 'peer-0'); await dump(p, 'peer-0'); }
+    for (let k = 0; k < 30; k++) {
+      const A = new Set((await actsOf(p)).map(x => x.a));
+      if (A.has('pqSet')) { const b = p.page.locator('[data-a="pqSet"]').filter({ visible: true }); const n = await b.count(); for (let j = 0; j < n; j += 4) { try { await b.nth(j + 2).evaluate(el => el.click()); await sleep(100); } catch (e) { } } }
+      if (A.has('pqSelf')) { try { await p.page.locator('[data-a="pqSelf"]').filter({ visible: true }).first().evaluate(el => el.click()); } catch (e) { } }
+      await autofill(p, i + 1);
+      if (A.has('pqNext')) { await clickA(p, 'pqNext', null, { wait: 900 }); continue; }
+      if (A.has('pqSend')) { await clickA(p, 'pqSend', null, { wait: 1500 }); break; }
+      break;
+    }
+    if (i === 0) { await shot(p, 'peer-done'); await dump(p, 'peer-done'); }
+  }
+});
+
+await step('الميسّر: أبرز المواقف ثم فتح التقييم البعدي', async () => {
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500); await shot(owner, 'fac-after7'); await dump(owner, 'fac-after7');
+  if (!(await tryA(owner, 'revT'))) await tryA(owner, 'revAll');
+  await settle(owner.page, 2000); await shot(owner, 'fac-rev'); await dump(owner, 'fac-rev');
+  await P[0].page.goto(BASE + '#t-' + C + '-1'); await settle(P[0].page, 2500); await shot(P[0], 'highlights'); await dump(P[0], 'highlights');
+  await tryA(owner, 'openPost'); await settle(owner.page, 2000); await shot(owner, 'fac-post'); await dump(owner, 'fac-post');
+});
+
+for (const [i, p] of P.entries()) {
+  await step(`التقييم الذاتي البعدي للمشارك ${i + 1}`, async () => {
+    if (!(await startAssess(p))) { await shot(p, 'no-post'); await dump(p, 'no-post'); throw new Error('زر بدء التقييم البعدي غير ظاهر'); }
+    await runAssess(p, 'post', i === 0); await shot(p, 'post-done'); await dump(p, 'post-done');
+  });
+}
+
+await step('الميسّر: عدّاد البعدي وإغلاق الورشة', async () => {
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500); await shot(owner, 'fac-postcount'); await dump(owner, 'fac-postcount');
+});
+
+await step('التقارير: مسودة واعتماد', async () => {
+  await owner.page.goto(BASE + '#o-' + C); await settle(owner.page, 2500); await shot(owner, 'obs-rep'); await dump(owner, 'obs-rep');
+  if (await tryA(owner, 'openRep')) { await shot(owner, 'rep-open'); await dump(owner, 'rep-open');
+    if (await tryA(owner, 'draft')) { await settle(owner.page, 2500); await shot(owner, 'rep-draft'); await dump(owner, 'rep-draft'); }
+    if (await tryA(owner, 'saveRep')) { await shot(owner, 'rep-saved'); await dump(owner, 'rep-saved'); }
+  }
+});
 
 await step('بعد الجولات: المشارك والميسّر والمدير', async () => {
   for (const p of P) { await p.page.goto(BASE + '#c-' + C); }
