@@ -173,7 +173,8 @@ async function runAssess(p, tag, verbose) {
     for (const f of ['ctxF', 'folF', 'planF']) {
       if (await p.page.locator('#' + f).filter({ visible: true }).count()) { await autofill(p, 3); await p.page.locator(`#${f} button[type=submit], #${f} button:not([type])`).filter({ visible: true }).last().click(); await settle(p.page, 1500); }
     }
-    const nx = ['behDone', 'momNext', 'focusSet', 'focusNext', 'fq', 'fpl'].find(x => A.has(x));
+    if (A.has('fq')) { const b = p.page.locator('[data-a="fq"]').filter({ visible: true }); const n = await b.count(); for (let i = 0; i < n; i += 4) { try { await b.nth(i + ((i / 4) % 4)).click({ timeout: 1500 }); await sleep(120); } catch (e) { } } }
+    const nx = ['behDone', 'momNext', 'focusSet', 'focusNext', 'fpl'].find(x => A.has(x));
     if (nx) { await autofill(p, 3); await clickA(p, nx, null, { wait: 1200 }); continue; }
     if (!A.has('ctxLv')) break;
   }
