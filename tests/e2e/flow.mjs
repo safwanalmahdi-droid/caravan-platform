@@ -320,6 +320,7 @@ await step('التقارير: مسودة واعتماد', async () => {
   await shot(owner, 'obs-rate'); await dump(owner, 'obs-rate');
   if (!(await owner.page.locator('[data-a="openRep"]').filter({ visible: true }).count())) { const os = owner.page.locator('[data-a="obsSel"]').filter({ visible: true }).first(); if (await os.count()) { await os.evaluate(el => el.click()); await settle(owner.page, 1500); await shot(owner, 'obs-sel'); await dump(owner, 'obs-sel'); } }
   if (!(await owner.page.locator('[data-a="openRep"]').filter({ visible: true }).count())) { await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500); await shot(owner, 'fac-reps'); await dump(owner, 'fac-reps'); }
+  { const lv = owner.page.locator('[data-a="lvl"][data-v="3"]').filter({ visible: true }); const n = await lv.count(); for (let i = 0; i < n; i++) { try { await lv.nth(i).evaluate(el => el.click()); await sleep(500); } catch (e) { } } await settle(owner.page, 1500); LOG.steps.push({ name: 'تحديد المستويات: ' + n, ok: n >= 4, ms: 0 }); }
   const or = owner.page.locator('[data-a="openRep"]').filter({ visible: true }).first();
   if (!(await or.count())) throw new Error('زر فتح التقرير غير ظاهر');
   await or.evaluate(el => el.click()); await settle(owner.page, 2500); await shot(owner, 'rep-open'); await dump(owner, 'rep-open');
