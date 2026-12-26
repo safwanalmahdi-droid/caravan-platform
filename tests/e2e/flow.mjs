@@ -242,7 +242,7 @@ for (let r = 1; r <= 7; r++) {
     // القرار والماء
     for (const p of P) {
       const dm = p.page.locator('[data-a="dm"]').filter({ visible: true }).first(); if (await dm.count()) { await dm.evaluate(el => el.click()); await sleep(500); }
-      const dw = p.page.locator('[data-a="dw"]').filter({ visible: true }).first(); if (await dw.count() && !/✓/.test(await dw.innerText())) { await dw.evaluate(el => el.click()); await sleep(400); }
+      const dw = p.page.locator('[data-a="dw"]').filter({ visible: true }).first(); if (P.indexOf(p) < 2 && r % 2 === 1 && await dw.count() && !/✓/.test(await dw.innerText())) { await dw.evaluate(el => el.click()); await sleep(400); }
       const sd = p.page.locator('[data-a="send"]').filter({ visible: true }).first(); if (await sd.count()) { await sd.evaluate(el => el.click()); await sleep(900); }
     }
     if (r === 1) { for (const [i, p] of P.entries()) { await shot(p, `r1-sent`); await dump(p, `r1-sent`); } }
@@ -263,14 +263,14 @@ await step('تقييم أعضاء المجموعة', async () => {
     if (i === 0) { await shot(p, 'peer-0'); await dump(p, 'peer-0'); }
     for (let k = 0; k < 30; k++) {
       const A = new Set((await actsOf(p)).map(x => x.a));
-      if (A.has('pqSet')) { const b = p.page.locator('[data-a="pqSet"]').filter({ visible: true }); const n = await b.count(); for (let j = 0; j < n; j += 4) { try { await b.nth(j + 2).evaluate(el => el.click()); await sleep(100); } catch (e) { } } }
-      if (A.has('pqSelf')) { try { await p.page.locator('[data-a="pqSelf"]').filter({ visible: true }).first().evaluate(el => el.click()); } catch (e) { } }
+      if (A.has('pqSet')) { const b = p.page.locator('[data-a="pqSet"]').filter({ visible: true }); const n = await b.count(); for (let j = 0; j < n; j += 5) { try { await b.nth(j + 1 + (j / 5) % 3).evaluate(el => el.click()); await sleep(120); } catch (e) { } } }
+      if (A.has('pqSelf')) { const b = p.page.locator('[data-a="pqSelf"]').filter({ visible: true }); const n = await b.count(); for (let j = 0; j < n; j += 4) { try { await b.nth(j + 2).evaluate(el => el.click()); await sleep(120); } catch (e) { } } }
       await autofill(p, i + 1);
       if (A.has('pqNext')) { await clickA(p, 'pqNext', null, { wait: 900 }); continue; }
       if (A.has('pqSend')) { await clickA(p, 'pqSend', null, { wait: 1500 }); break; }
       break;
     }
-    if (i === 0) { await shot(p, 'peer-done'); await dump(p, 'peer-done'); }
+    await shot(p, 'peer-done'); await dump(p, 'peer-done');
   }
 });
 
@@ -294,11 +294,24 @@ await step('الميسّر: عدّاد البعدي وإغلاق الورشة', 
 });
 
 await step('التقارير: مسودة واعتماد', async () => {
-  await owner.page.goto(BASE + '#o-' + C); await settle(owner.page, 2500); await shot(owner, 'obs-rep'); await dump(owner, 'obs-rep');
-  if (await tryA(owner, 'openRep')) { await shot(owner, 'rep-open'); await dump(owner, 'rep-open');
-    if (await tryA(owner, 'draft')) { await settle(owner.page, 2500); await shot(owner, 'rep-draft'); await dump(owner, 'rep-draft'); }
-    if (await tryA(owner, 'saveRep')) { await shot(owner, 'rep-saved'); await dump(owner, 'rep-saved'); }
-  }
+  await owner.page.goto(BASE + '#o-' + C); await settle(owner.page, 2500);
+  await tryA(owner, 'obsMode', 'rate'); await shot(owner, 'obs-rate'); await dump(owner, 'obs-rate');
+  const or = owner.page.locator('[data-a="openRep"]').filter({ visible: true }).first();
+  if (!(await or.count())) throw new Error('زر فتح التقرير غير ظاهر');
+  await or.evaluate(el => el.click()); await settle(owner.page, 2500); await shot(owner, 'rep-open'); await dump(owner, 'rep-open');
+  if (await tryA(owner, 'draft')) { await settle(owner.page, 3000); await shot(owner, 'rep-draft'); await dump(owner, 'rep-draft'); }
+  await autofill(owner, 1);
+  const ap = owner.page.locator('[data-a="saveRep"][data-s="approved"]').filter({ visible: true }).first();
+  if (!(await ap.count())) throw new Error('زر اعتماد التقرير غير ظاهر');
+  await ap.evaluate(el => el.click()); await settle(owner.page, 2500); await shot(owner, 'rep-saved'); await dump(owner, 'rep-saved');
+});
+
+await step('فتح مرحلة التقرير', async () => { await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500); await clickA(owner, 'adt', 'stg', { wait: 1500 }); await tryA(owner, 'openTg', 'report'); await shot(owner, 'stg-report'); await dump(owner, 'stg-report'); });
+
+await step('المشارك 1: التقرير واعتماد الخطة', async () => {
+  const p = P[0]; await p.page.goto(BASE + '#c-' + C); await settle(p.page, 3000); await shot(p, 'rep-home'); await dump(p, 'rep-home');
+  if (await p.page.locator('#adoptF').count()) { await autofill(p, 1); await p.page.locator('#adoptF button[type=submit], #adoptF button:not([type])').filter({ visible: true }).last().click(); await settle(p.page, 2500); await shot(p, 'adopted'); await dump(p, 'adopted'); }
+  else throw new Error('نموذج اعتماد الخطة غير ظاهر للمشارك (قد يحتاج فتح مرحلة التقرير)');
 });
 
 await step('بعد الجولات: المشارك والميسّر والمدير', async () => {
