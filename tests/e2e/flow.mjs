@@ -182,11 +182,15 @@ async function runAssess(p, tag, verbose) {
   }
   await settle(p.page, 2000);
 }
-const startAssess = async p => { await p.page.goto(BASE + '#c-' + C); await settle(p.page, 2500); const ac = await actsOf(p); const st = ac.find(x => x.a === 'startAs'); if (st) await clickA(p, 'startAs', st.k || null, { wait: 1500 }); return !!st; };
+const startAssess = async (p, kind) => { await p.page.goto(BASE + '#c-' + C); await settle(p.page, 2500); const ac = await actsOf(p); const st = ac.find(x => x.a === 'startAs' && (!kind || x.k === kind)); if (!st) return false;
+  const html = await p.page.locator(`[data-a="startAs"][data-k="${st.k}"]`).first().evaluate(e => e.outerHTML);
+  await p.page.locator(`[data-a="startAs"][data-k="${st.k}"]`).first().evaluate(e => e.click()); await settle(p.page, 1500);
+  const h = await p.page.evaluate(() => (document.querySelector('#app h1, #app .hd h1, #app h2') || {}).innerText || '');
+  LOG.steps.push({ name: `بدء التقييم ${st.k} لـ ${p.name}`, ok: true, ms: 0, note: html.slice(0, 200) + ' => ' + h.slice(0, 80) }); return true; };
 
 for (const [i, p] of P.entries()) {
   await step(`التقييم الذاتي القبلي للمشارك ${i + 1}`, async () => {
-    if (!(await startAssess(p))) { await dump(p, 'no-startAs'); throw new Error('زر بدء التقييم غير ظاهر'); }
+    if (!(await startAssess(p, 'pre'))) { await dump(p, 'no-startAs'); throw new Error('زر بدء التقييم غير ظاهر'); }
     await runAssess(p, 'pre', i === 0);
     await shot(p, 'pre-done'); await dump(p, 'pre-done');
   });
@@ -284,18 +288,23 @@ await step('الميسّر: أبرز المواقف ثم فتح التقييم �
 
 for (const [i, p] of P.entries()) {
   await step(`التقييم الذاتي البعدي للمشارك ${i + 1}`, async () => {
-    if (!(await startAssess(p))) { await shot(p, 'no-post'); await dump(p, 'no-post'); throw new Error('زر بدء التقييم البعدي غير ظاهر'); }
+    if (!(await startAssess(p, 'post'))) { await shot(p, 'no-post'); await dump(p, 'no-post'); throw new Error('زر بدء التقييم البعدي غير ظاهر'); }
     await runAssess(p, 'post', i === 0); await shot(p, 'post-done'); await dump(p, 'post-done');
   });
 }
 
 await step('الميسّر: عدّاد البعدي وإغلاق الورشة', async () => {
-  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500); await shot(owner, 'fac-postcount'); await dump(owner, 'fac-postcount');
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500);
+  const diag = await owner.page.evaluate(async C => { const fs = firebase.firestore(); const q = await fs.collection('people').where('cohorts', 'array-contains', C).get(); const out = []; for (const d of q.docs) { const x = await fs.doc(`people/${d.id}/c/${C}`).get(); const c = x.exists ? x.data() : {}; out.push({ id: d.id.slice(0, 6), role: c.role, table: c.table, aT: c.aT, pre: !!c.pre, post: !!c.post, peer: !!c.peer }); } return out; }, C);
+  LOG.steps.push({ name: 'تشخيص عدّاد البعدي', ok: true, ms: 0, note: JSON.stringify(diag) });
+  await tryA(owner, 'postCnt'); await settle(owner.page, 2500); await shot(owner, 'fac-postcount'); await dump(owner, 'fac-postcount');
 });
 
 await step('التقارير: مسودة واعتماد', async () => {
   await owner.page.goto(BASE + '#o-' + C); await settle(owner.page, 2500);
   await tryA(owner, 'obsMode', 'rate'); await shot(owner, 'obs-rate'); await dump(owner, 'obs-rate');
+  if (!(await owner.page.locator('[data-a="openRep"]').filter({ visible: true }).count())) { const os = owner.page.locator('[data-a="obsSel"]').filter({ visible: true }).first(); if (await os.count()) { await os.evaluate(el => el.click()); await settle(owner.page, 1500); await shot(owner, 'obs-sel'); await dump(owner, 'obs-sel'); } }
+  if (!(await owner.page.locator('[data-a="openRep"]').filter({ visible: true }).count())) { await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500); await shot(owner, 'fac-reps'); await dump(owner, 'fac-reps'); }
   const or = owner.page.locator('[data-a="openRep"]').filter({ visible: true }).first();
   if (!(await or.count())) throw new Error('زر فتح التقرير غير ظاهر');
   await or.evaluate(el => el.click()); await settle(owner.page, 2500); await shot(owner, 'rep-open'); await dump(owner, 'rep-open');
