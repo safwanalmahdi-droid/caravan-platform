@@ -217,6 +217,19 @@ await step('لوحة المدير بعد التسجيل', async () => {
   for (const k of ['ov', 'des']) { await clickA(owner, 'adt', k, { wait: 1800 }); await shot(owner, 'after-' + k); await dump(owner, 'after-' + k); }
 });
 
+await step('نظرة عامة: إشعار لمشارك واحد بقالب', async () => {
+  await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500); await clickA(owner, 'adt', 'ov', { wait: 1500 });
+  const b = owner.page.locator('[data-a="pmOpen"][data-k="n"]').first(); if (!(await b.count())) throw new Error('زر الإشعار غير ظاهر');
+  await b.evaluate(el => el.click()); await settle(owner.page, 800);
+  await owner.page.locator('[data-a="pmT"][data-k="pre"]').first().evaluate(el => el.click()); await settle(owner.page, 600);
+  const v = await owner.page.locator('#pmX').inputValue(); if (!/القبلي/.test(v)) throw new Error('القالب لم يُملأ');
+  await shot(owner, 'pm-box');
+  await owner.page.locator('[data-a="pmSend"]').first().evaluate(el => el.click()); await settle(owner.page, 2500);
+  if (await owner.page.locator('#pmX').count()) throw new Error('لم يُرسل الإشعار');
+  const n = await P[0].page.evaluate(async () => { const fs = firebase.firestore(); const u = firebase.auth().currentUser.uid; return (await fs.collection('people/' + u + '/ntf').get()).size });
+  LOG.steps.push({ name: 'إشعارات المشارك 1: ' + n, ok: n >= 1, ms: 0 });
+});
+
 await step('شاشة الميسّر قبل الجولات', async () => { await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 3000); await shot(owner, 'fac-before'); await dump(owner, 'fac-before'); });
 
 await step('شاشة المشارك 1 بعد فتح يوم الورشة', async () => { const p = P[0]; await p.page.goto(BASE + '#c-' + C); await settle(p.page, 3000); await shot(p, 'home-day'); await dump(p, 'home-day'); });
