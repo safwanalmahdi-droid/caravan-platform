@@ -260,6 +260,16 @@ await step('الميسّر: الجولة التجريبية ثم الجولة ا
   await settle(P[0].page, 1500); await shot(P[0], 'prac'); await dump(P[0], 'prac');
   if (!(await tryA(owner, 'pracEnd'))) await tryA(owner, 'pracEndAll');
   await settle(owner.page, 1500); await shot(owner, 'fac-prac-end'); await dump(owner, 'fac-prac-end');
+  // إعادة الجولة التجريبية ثم إنهاؤها مرة ثانية
+  const again = await tryA(owner, 'pracT') || await tryA(owner, 'pracAll');
+  if (!again) throw new Error('لا يظهر زر إعادة الجولة التجريبية');
+  await settle(owner.page, 1500);
+  if (!(await tryA(owner, 'pracEnd'))) await tryA(owner, 'pracEndAll');
+  await settle(owner.page, 1500); await shot(owner, 'fac-prac-end2');
+});
+await step('غرفة القيادة: إطارا الإعدادات والجولات وإدارة المشاركين', async () => {
+  const n = await owner.page.locator('.ctlF').count(); if (n < 3) throw new Error('الإطارات ' + n);
+  if (!(await owner.page.locator('#moveF').count())) throw new Error('نقل المشارك ليس داخل غرفة القيادة');
 });
 await diagC('بعد التجربة');
 
@@ -271,6 +281,7 @@ for (let r = 1; r <= 7; r++) {
     for (const p of P) { await p.page.goto(BASE + '#t-' + C + '-1'); }
     await settle(P[4].page, 3000);
     if (r === 1) { await shot(P[0], 'r1-start'); await dump(P[0], 'r1-start'); }
+    if (r === 1) { await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2000); await clickA(owner, 'closeT', null, { wait: 800 }); if (!(await has(owner, 'closeT2'))) throw new Error('لا تأكيد لإغلاق الجولة'); await shot(owner, 'close-confirm'); await clickA(owner, 'closeX', null, { wait: 600 }); }
     // اقتراح وتصويت
     const p0 = P[0];
     if (await p0.page.locator('#propSel').count()) { const v = await p0.page.$eval('#propSel', s => [...s.options].find(o => o.value)?.value); if (v) await p0.page.selectOption('#propSel', v); await tryA(p0, 'prop'); }
