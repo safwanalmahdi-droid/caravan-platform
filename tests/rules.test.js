@@ -105,6 +105,8 @@ test('الميسّر: دفعته فقط', async () => {
   await assertSucceeds(setDoc(doc(db, 'intk/2'), { st: 'inv', c: C, em: 'i@x.com', n: 2 }));
   await assertFails(setDoc(doc(db, 'intk/2'), { st: 'inv', c: C2, em: 'i@x.com' }));
   await assertFails(getDoc(doc(db, 'intk/3')));
+  await assertSucceeds(setDoc(doc(db, 'intk/x_new'), { st: 'inv', c: C, em: 'n@x.com' }));
+  await assertFails(setDoc(doc(db, 'intk/x_new2'), { st: 'inv', c: C2, em: 'n@x.com' }));
   await assertFails(getDocs(collection(db, 'intk')));
   await assertFails(getDoc(doc(db, 'sys/secrets')));
   await assertFails(setDoc(doc(db, 'staff/fac@x.com'), { cohorts: [C, C2] }));   // لا يوسّع صلاحيته

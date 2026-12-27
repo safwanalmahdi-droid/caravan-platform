@@ -152,6 +152,7 @@ service cloud.firestore {
       // فريق الدفعة (الميسّر) يرى مدعوّي دفعته ويحدّث تذكيرهم، دون تغيير الدفعة
       allow read: if isStaff() && resource.data.get('c', '') != '' && teamFor(resource.data.c);
       allow update: if isStaff() && resource.data.get('c', '') != '' && teamFor(resource.data.c) && request.resource.data.get('c', '') == resource.data.c;
+      allow create: if isStaff() && request.resource.data.get('c', '') != '' && teamFor(request.resource.data.c);
     }
     match /staff/{e} {
       allow get: if isOwner() || (em() != '' && em() == e);
