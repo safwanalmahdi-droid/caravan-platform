@@ -775,8 +775,10 @@ function teamSummary(){const g=G;const rc=reachOf(g);const H=g.hist||[];
    <div class="grid" style="margin-top:10px"><div class="scene" style="border-radius:12px;overflow:hidden">${jmap(g)}</div><div><div class="kp">${K.map(k=>`<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>
    ${(g.fl||[]).length?`<h3>لحظات الرحلة</h3><ul class="small">${g.fl.map(f=>`<li>ج${f.r}: ${esc(f.title)}</li>`).join('')}</ul>`:''}</div></div>
    ${H.length?`<h3>أين كان كل عضو بعد كل جولة</h3><div class="scroll"><table class="t"><thead><tr><th>الجولة</th><th>الطقس</th>${ROLES.map(r=>`<th>${r.n}</th>`).join('')}<th>الماء</th></tr></thead><tbody>${H.map(h=>`<tr><td>${h.r}</td><td>${WN[h.w]}</td>${ROLES.map(r=>`<td>${cell(h.c[r.id])}</td>`).join('')}<td>${h.wt}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`}
-function needVote(){if(!G||G.over)return [];const cur=Object.values(props).filter(p=>p.gen===G.gen&&p.r===G.round);
-  return ROLES.filter(r=>active(G.m[r.id])&&(local.on||seats[r.id])).filter(r=>!cur.some(p=>p.by===r.id||(p.votes||{})[r.id]!==undefined)).map(r=>r.id)}
+/* التصويت بيد القائد فقط: من لم يصوّت بعد على تصويت مفتوح في هذه الجولة */
+function openVotes(){if(!G||G.over)return [];return Object.entries(props).filter(([k,p])=>p.gen===G.gen&&p.r===G.round&&p.lv&&p.open).sort((a,b)=>a[1].t-b[1].t)}
+function needVote(){const ov=openVotes();if(!ov.length)return [];
+  return ROLES.filter(r=>r.id!=='lead'&&active(G.m[r.id])&&(local.on||seats[r.id])).filter(r=>ov.some(([,p])=>(p.votes||{})[r.id]===undefined)).map(r=>r.id)}
 function lateR(){if(!G||G.over||!rStarted(G))return false;const st=(rtOf(G)||{}).st||G.rs||Date.now();return Date.now()-st>240000}
 /* ===== أثر قرار الحدث على القرار الفردي (تذكير وتكليف) ===== */
 function evImpl(g){const E=evNow(g);if(!E)return null;const x=(g.evd||{})[g.round]||{},ch=x.c;const d=evDecider(g,E);const T=evText(g,E);const pick=T.o.find(o=>o[0]===ch);const st={};
@@ -2031,6 +2033,21 @@ function teamList(){
    ${G.cacheKnown?`<p class="small mute">مخزون البئر معلوم للفريق منذ الجولة ${G.cacheKnown}${G.cacheTaken?' (تم استخراجه)':''}.</p>`:''}
    ${G.ann.sponsor?`<p class="small mute">شرط الجهة الراعية معلن: يجب أن يصل ثلاثة على الأقل.</p>`:''}</div>`;
 }
+/* تصويت القائد: يطرح القائد مقترحاً للتصويت متى شاء، ويرى من صوّت ومن لم يصوّت، ويغلقه */
+function leadVoteBox(){if(!G||G.over)return '';const cur=Object.entries(props).filter(([k,p])=>p.gen===G.gen&&p.r===G.round&&p.lv).sort((a,b)=>b[1].t-a[1].t);
+  const mem=ROLES.filter(r=>r.id!=='lead'&&active(G.m[r.id])&&(local.on||seats[r.id]));
+  const card=([id,p])=>{const vs=p.votes||{};const yes=mem.filter(r=>vs[r.id]===true),no=mem.filter(r=>vs[r.id]===false),wait=mem.filter(r=>vs[r.id]===undefined);
+    return `<div class="pp" style="${p.open?'border-color:var(--teal)':''}"><div class="row" style="justify-content:space-between"><b>${esc(p.opt)}</b><span class="tag ${p.open?'warn':''}">${p.open?'التصويت مفتوح':'أُغلق'}</span></div>
+     <div class="row" style="margin-top:6px;gap:6px"><span class="tag ok">موافق ${yes.length}</span><span class="tag">معترض ${no.length}</span>${wait.length?`<span class="tag bad">لم يصوّت ${wait.length}</span>`:''}</div>
+     ${me==='lead'?`<p class="small" style="margin:6px 0 0">${yes.length?'موافق: '+yes.map(r=>r.n).join('، ')+'<br>':''}${no.length?'معترض: '+no.map(r=>r.n).join('، ')+'<br>':''}${wait.length?'<span style="color:var(--bad)">لم يصوّت بعد: '+wait.map(r=>r.n).join('، ')+'</span>':'<span style="color:var(--ok)">صوّت الجميع.</span>'}</p>${p.open?`<button class="btn sm" style="margin-top:6px" data-a="lvClose" data-id="${id}">إغلاق التصويت</button>`:''}`:''}</div>`};
+  if(me!=='lead')return cur.length?`<div class="card"><h2>تصويت الفريق</h2><p class="small mute">يطرحه قائد المجموعة. والقرار الفعلي يرسله كل عضو في «قرارك».</p>${cur.map(card).join('')}</div>`:'';
+  return `<div class="card"><h2>طلب تصويت من الفريق</h2><p class="small mute">اكتب مقترحاً واطلب التصويت عليه متى احتجت. تظهر لكل عضو نافذة تلزمه بالتصويت قبل أن يعود إلى شاشته، وترى هنا من صوّت ومن لم يصوّت. التصويت للتشاور، والقرار الفعلي يرسله كل عضو في «قرارك».</p>
+   <textarea id="lvTxt" data-keep="1" rows="2" maxlength="200" placeholder="مثال: نبقى هذه الجولة حتى تصلنا قراءة الراصد" style="width:100%">${esc(KEEP.lvTxt||'')}</textarea>
+   <div class="row" style="gap:6px;margin:6px 0">${PROPS.map(t=>`<button class="btn sm" data-a="lvPick" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+   <button class="btn teal" data-a="lvAsk" ${mem.length?'':'disabled'}>اطلب التصويت</button>${cur.length?`<div style="margin-top:10px">${cur.map(card).join('')}</div>`:''}</div>`}
+function voteModal(){if(!G||G.over||!me||me==='lead'||!active(G.m[me]))return '';const p=openVotes().find(([,x])=>(x.votes||{})[me]===undefined);if(!p)return '';const [id,x]=p;
+  return `<div class="popbg"></div><div class="popw" role="dialog" aria-modal="true" aria-label="تصويت الفريق" style="border-top-color:var(--teal)"><p class="small mute" style="margin:0">طلب قائد المجموعة رأيك</p><h2 style="margin:6px 0 10px">${esc(x.opt)}</h2><p class="small">صوّت لتعود إلى شاشتك. التصويت للتشاور، وقرارك الفعلي ترسله في «قرارك».</p>
+   <div class="row" style="gap:10px;margin-top:12px"><button class="btn big teal" data-a="vote" data-id="${id}" data-v="1">موافق</button><button class="btn big" data-a="vote" data-id="${id}" data-v="0">معترض</button></div></div>`}
 function propBox(){
   if(G.over)return '';
   const cur=Object.entries(props).filter(([k,p])=>p.gen===G.gen&&p.r===G.round).sort((a,b)=>a[1].t-b[1].t);
@@ -2059,7 +2076,7 @@ function leaderConsole(){
   ${act.map(r=>{const sub=mv(r.id);
     const ctl=sub?`<b>${MOVE[sub.move]}</b>`:r.id==='lead'?'<span class="mute">من قرارك أعلاه</span>':`<select data-a="lo" data-id="${r.id}" id="lo_${r.id}" aria-label="قرار ${r.n}">${Object.entries(MOVE).map(o=>`<option value="${o[0]}" ${(lo[r.id]||'up')===o[0]?'selected':''}>${o[1]}${seats[r.id]?' (لم يُرسل)':''}</option>`).join('')}</select>`;
     return `<tr><td>${r.n}</td><td>${ctl}</td><td><button class="btn sm ${wantWater(r.id)?'on':''}" data-a="al" data-id="${r.id}">${wantWater(r.id)?'✓':'—'}</button>${sub&&sub.water?' <span class="tag">طلب</span>':''}</td></tr>`}).join('')}
-  </tbody></table></div>${G.trav&&G.trav.rep&&!G.trav.saved?`<div class="pp" style="border-color:var(--acc)"><b>المسافر التائه</b><p class="small" style="margin:4px 0">أبلغ الباحث عن مسافر تائه. إنقاذه يكلّف حصة ماء وبقاء المنقذ جولة كاملة. من ينقذه في هذه الجولة؟</p><select id="rescSel" data-a="resc" aria-label="المنقذ"><option value="">لا ننقذه هذه الجولة</option>${act.map(r=>`<option value="${r.id}" ${rescueBy===r.id?'selected':''}>${r.n}</option>`).join('')}</select></div>`:''}${(()=>{const nv=needVote();return nv.length?`<div class="pp" style="border-color:var(--bad);margin-top:10px"><b style="color:var(--bad)">بانتظار مشاركة: ${nv.map(id=>RM[id].n).join('، ')}</b><p class="small" style="margin:4px 0">اقتراح أو تصويت واحد على الأقل من كل عضو قبل إنهاء الجولة.</p><button class="btn sm" data-a="resolveX">تجاوز وإنهاء الجولة (يُسجَّل)</button></div><button class="btn pri big" style="margin-top:10px" disabled>أنهِ الجولة ${G.round}</button>`:G.prac?`<p class="small mute" style="margin-top:10px">جولة تجريبية: لا يُنهيها القائد، بل الميسّر حين ينتهي الجميع من التجربة.</p>`:`<button class="btn pri big" style="margin-top:10px" data-a="resolve">أنهِ الجولة ${G.round}</button>`})()}`;
+  </tbody></table></div>${G.trav&&G.trav.rep&&!G.trav.saved?`<div class="pp" style="border-color:var(--acc)"><b>المسافر التائه</b><p class="small" style="margin:4px 0">أبلغ الباحث عن مسافر تائه. إنقاذه يكلّف حصة ماء وبقاء المنقذ جولة كاملة. من ينقذه في هذه الجولة؟</p><select id="rescSel" data-a="resc" aria-label="المنقذ"><option value="">لا ننقذه هذه الجولة</option>${act.map(r=>`<option value="${r.id}" ${rescueBy===r.id?'selected':''}>${r.n}</option>`).join('')}</select></div>`:''}${(()=>{const nv=needVote();return nv.length?`<div class="pp" style="border-color:var(--bad);margin-top:10px"><b style="color:var(--bad)">لم يصوّت بعد: ${nv.map(id=>RM[id].n).join('، ')}</b><p class="small" style="margin:4px 0">على التصويت المفتوح. أغلق التصويت أو انتظر قبل إنهاء الجولة.</p><button class="btn sm" data-a="resolveX">تجاوز وإنهاء الجولة (يُسجَّل)</button></div><button class="btn pri big" style="margin-top:10px" disabled>أنهِ الجولة ${G.round}</button>`:G.prac?`<p class="small mute" style="margin-top:10px">جولة تجريبية: لا يُنهيها القائد، بل الميسّر حين ينتهي الجميع من التجربة.</p>`:`<button class="btn pri big" style="margin-top:10px" data-a="resolve">أنهِ الجولة ${G.round}</button>`})()}`;
 }
 const dmOf=u=>DMS.filter(x=>(!G||!G.gen||x.gen===G.gen)&&(x.from===u||x.to===u));
 function dmTabs(){if(local.on||!route.C||!me||!G)return '<div id="chtabs"></div>';const M=peerMates();if(!M.length)return '<div id="chtabs"></div>';
@@ -2152,9 +2169,9 @@ function gameView(){
    `<div class="gbar"><div class="st2w">${stats.map(s=>`<span class="st2 ${s[3]}">${pips(s[2])}<i class="si">${IC2[s[2]]}</i><b>${s[0]}</b><span>${s[1]}</span></span>`).join('')}</div>${G.over?'':`<div class="sbtns">${(()=>{const nw=secNew();return `<button class="btn sbtn" data-a="secO" data-k="${nw.c?'c':'s'}">${LOCKI}أوراقي السرية${nw.s||nw.c?'<span class="bdg">جديد</span>':''}</button>`})()}</div>`}</div>`+
    (local.on?`<div class="card" style="margin-bottom:14px"><div class="row"><span class="small">سلّم الجهاز إلى:</span>${ROLES.map(r=>`<button class="btn sm ${me===r.id?'on':''}" data-a="claim" data-id="${r.id}">${r.n}</button>`).join('')}</div></div>`:'')+
    (G.over?endBox()+(local.on||G.rev?teamSummary():''):`${rp}<div class="mpr"><div class="card scene mapc"><h2 class="mtl">خريطة تتبّع الرحلة</h2>${jmap(G)}${stamps(G)}</div><div class="tlc">${teamList()}</div></div>`)+
-   `<div class="grid" style="margin-top:16px"><div class="col">${propBox()}${myDecision()}${chatBox()}</div>
-    <div class="col">${leaderConsole()}${G.over?teamList():''}<div class="deskonly">${logBox()}</div>
-     ${local.on?'<button class="btn" data-a="nav" data-h="#">الخروج</button>':''}</div></div><div class="mobonly" style="margin-top:14px">${logBox()}</div>${roleOpen&&me?`<div class="popbg" data-a="roleX"></div><div class="popw sec" role="dialog" aria-modal="true" aria-label="بطاقة الدور" style="border-top-color:${RM[me].c}">${roleCard()}<div class="row" style="margin-top:14px"><button class="btn big" data-a="roleX">إغلاق</button></div></div>`:''}${secOpen&&!G.over?`<div class="popbg" data-a="secX"></div><div class="popw sec" role="dialog" aria-modal="true" style="border-top-color:${RM[me].c}">${secretPanel()}<div class="row" style="margin-top:14px"><button class="btn big" data-a="secX">إغلاق</button></div></div>`:''}</div>`;
+   `<div class="grid" style="margin-top:16px"><div class="col">${myDecision()}${chatBox()}</div>
+    <div class="col">${leaderConsole()}${leadVoteBox()}${G.over?teamList():''}<div class="deskonly">${logBox()}</div>
+     ${local.on?'<button class="btn" data-a="nav" data-h="#">الخروج</button>':''}</div></div><div class="mobonly" style="margin-top:14px">${logBox()}</div>${voteModal()}${roleOpen&&me?`<div class="popbg" data-a="roleX"></div><div class="popw sec" role="dialog" aria-modal="true" aria-label="بطاقة الدور" style="border-top-color:${RM[me].c}">${roleCard()}<div class="row" style="margin-top:14px"><button class="btn big" data-a="roleX">إغلاق</button></div></div>`:''}${secOpen&&!G.over?`<div class="popbg" data-a="secX"></div><div class="popw sec" role="dialog" aria-modal="true" style="border-top-color:${RM[me].c}">${secretPanel()}<div class="row" style="margin-top:14px"><button class="btn big" data-a="secX">إغلاق</button></div></div>`:''}</div>`;
 }
 
 /* ================= المؤشرات الآلية ================= */
@@ -3724,7 +3741,7 @@ async function onClick(e,b,a,d){
       if(E0.id==='o_carve'&&v==='share')sendSys('الباحث: وجدت نقشاً قديماً يشير إلى عين ماء قريبة، وسنبحث عنها معاً هذه الجولة.')}
     await patchGame(p);logE('evdec',{c:v});return}
   if(a==='resolveX'&&!rStarted(G)){toast('لم يبدأ الميسّر الجولة بعد');return}
-  if(a==='resolveX'){const nv=needVote();logE('override',{missing:nv});await sendSys(`أنهى القائد الجولة ${G.round} قبل أن يشارك: ${nv.map(id=>RM[id].n).join('، ')}.`);return resolve()}
+  if(a==='resolveX'){const nv=needVote();logE('override',{missing:nv});await sendSys(`أنهى القائد الجولة ${G.round} قبل أن يصوّت: ${nv.map(id=>RM[id].n).join('، ')}.`);return resolve()}
   if(a==='optArm'){if(!canOpt())return;const sl=+d.k;OPTARM={sl,id:($('oe'+sl)||{}).value,why:($('ow'+sl)||{}).value};return render()}
   if(a==='optArmX'){OPTARM=null;return render()}
   if(a==='optGo'||a==='optX'){if(!canOpt())return;const sl=+d.k;if(!optSlotOk(sl)){toast('بدأت الجولة '+sl+' في مجموعة على الأقل');OPTARM=null;return render()}
@@ -3782,6 +3799,9 @@ async function onClick(e,b,a,d){
     if(c==='sc'){await patchGame({sc:G.round});sendSys('القصّاص كشف ممراً مختصراً من واحة يَبرين إلى بئر نايِفة يوفّر جولة. لا يُعبر إلا معه في الجولة نفسها، وهو مرهق في الحر وقاتل في العاصفة.')}
     logE('chal',{c,dt:(Date.now()-G.rs)/1000});return}
   if(a==='prop'){const opt=$('propSel').value;const pd={gen:G.gen,r:G.round,by:me,opt,t:Date.now(),votes:{}};if(local.on){props['l'+Date.now()]=pd;render()}else{try{await db.collection(TP()+'/props').add(pd);logE('prop',{opt})}catch(x){toast('تعذّر الإرسال')}}return}
+  if(a==='lvPick'){KEEP.lvTxt=d.v;return render()}
+  if(a==='lvAsk'){if(me!=='lead')return;const opt=(KEEP.lvTxt||'').trim().slice(0,200);if(opt.length<3)return missMark(['lvTxt'],'اكتب المقترح');const pd={gen:G.gen,r:G.round,by:me,opt,t:Date.now(),votes:{},lv:1,open:true};if(local.on){props['l'+Date.now()]=pd;KEEP.lvTxt='';render()}else{try{await db.collection(TP()+'/props').add(pd);logE('prop',{opt});KEEP.lvTxt='';toast('طُلب التصويت')}catch(x){toast('تعذّر الإرسال')}}return}
+  if(a==='lvClose'){if(me!=='lead')return;if(local.on){props[d.id].open=false;render()}else{try{await db.doc(TP()+'/props/'+d.id).update({open:false})}catch(x){toast('تعذّر')}}return}
   if(a==='vote'){const agree=d.v==='1';if(local.on){props[d.id].votes[me]=agree;render()}else{try{await db.doc(TP()+'/props/'+d.id).update({votes:{[me]:agree}});logE('vote',{agree})}catch(x){toast('تعذّر التصويت')}}return}
   if(a==='again'){G=newGameState();moves={};props={};chat=[];return render()}
   // الملاحظ
