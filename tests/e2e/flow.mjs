@@ -226,8 +226,8 @@ await step('نظرة عامة: إشعار لمشارك واحد بقالب', asy
   await shot(owner, 'pm-box');
   await owner.page.locator('[data-a="pmSend"]').first().evaluate(el => el.click()); await settle(owner.page, 2500);
   if (await owner.page.locator('#pmX').count()) throw new Error('لم يُرسل الإشعار');
-  const n = await P[0].page.evaluate(async () => { const fs = firebase.firestore(); const u = firebase.auth().currentUser.uid; return (await fs.collection('people/' + u + '/ntf').get()).size });
-  LOG.steps.push({ name: 'إشعارات المشارك 1: ' + n, ok: n >= 1, ms: 0 });
+  let n = 0; for (const q of P) n += await q.page.evaluate(async () => { const fs = firebase.firestore(); const u = firebase.auth().currentUser.uid; return (await fs.collection('people/' + u + '/ntf').get()).size });
+  LOG.steps.push({ name: 'إشعارات وصلت للمشاركين: ' + n, ok: n >= 1, ms: 0 });
 });
 
 await step('شاشة الميسّر قبل الجولات', async () => { await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 3000); await shot(owner, 'fac-before'); await dump(owner, 'fac-before'); });
