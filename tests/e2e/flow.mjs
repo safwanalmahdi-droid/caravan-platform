@@ -269,12 +269,12 @@ await step('الميسّر: الجولة التجريبية ثم الجولة ا
 });
 await step('إضافة مشارك برابط دعوة', async () => {
   await clickA(owner, 'crPh', 'pre', { wait: 1200 });
-  await clickA(owner, 'pRep', 'new', { wait: 800 });
+  await owner.page.locator('[data-a="pRep"][data-u="new"]').first().evaluate(el => el.click()); await settle(owner.page, 800);
   await owner.page.fill('#paN', 'مدعو برابط'); await owner.page.locator('#paN').dispatchEvent('input');
   await owner.page.locator('[data-a="pLink"]').first().evaluate(el => el.click()); await settle(owner.page, 2500);
   const t = await owner.page.locator('code').first().textContent(); if (!/#c-/.test(t || '')) throw new Error('لا رابط: ' + t);
   await shot(owner, 'add-link');
-  await clickA(owner, 'pRepX', null, { wait: 600 });
+  await owner.page.locator('[data-a="pRepX"]').first().evaluate(el => el.click()); await settle(owner.page, 1500);
   if (!(await owner.page.getByText('مدعو برابط').count())) throw new Error('لم يظهر في المدعوين');
 });
 await step('غرفة القيادة: مرحلة قبل الورشة وبعدها', async () => {
