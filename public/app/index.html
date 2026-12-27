@@ -2937,17 +2937,17 @@ function admLog(){return `<div class="card"><div class="row" style="justify-cont
   <p class="small mute">من قبِل، ومن نقل، ومن حذف، ومن بدأ الجولات أو أغلقها، ومتى. يراه فريق البرنامج فقط.</p>
   <div class="scroll"><table class="t"><thead><tr><th>الوقت</th><th>من</th><th>الإجراء</th></tr></thead><tbody>${ALOG.map(l=>`<tr><td class="small">${tAt(l.t)}</td><td>${esc(l.who)}</td><td>${esc(l.what)}</td></tr>`).join('')||'<tr><td colspan="3" class="mute">لا نشاط مسجّل بعد.</td></tr>'}</tbody></table></div></div>`}
 /* ===== المدعوون إلى الدفعة ولم يسجّلوا بعد (من طلبات الاهتمام والدعوات بالبريد)، مع تذكير بالبريد ===== */
-async function invMark(C,em,nm){em=String(em||'').trim().toLowerCase();if((!OWNER&&route.k!=='fac')||!db||!emOk(em))return;
-  const hit=Object.entries(IST).find(([,v])=>v&&v.c===C&&String(v.em||'').toLowerCase()===em);const id=hit?hit[0]:'x_'+C+'_'+hex(await sha('inv:'+em)).slice(0,24);const cur=IST[id]||{};if(cur.st==='reg')return;
-  const doc={...cur,st:'inv',c:C,em,nm:nm||cur.nm||'',h:{...(cur.h||{}),inv:(cur.h||{}).inv||Date.now()},inv:Date.now(),n:(cur.n||0)+1,t:Date.now()};try{await db.doc('intk/'+id).set(doc);IST[id]=doc}catch(e){}}
+async function invMark(C,em,nm,ex){em=String(em||'').trim().toLowerCase();ex=ex||{};if((!OWNER&&route.k!=='fac')||!db||(!emOk(em)&&!ex.tk))return;
+  const hit=emOk(em)&&Object.entries(IST).find(([,v])=>v&&v.c===C&&String(v.em||'').toLowerCase()===em);const id=hit?hit[0]:'x_'+C+'_'+hex(await sha('inv:'+(emOk(em)?em:'tk:'+ex.tk))).slice(0,24);const cur=IST[id]||{};if(cur.st==='reg')return;
+  const doc={...cur,...ex,st:'inv',c:C,em,nm:nm||cur.nm||'',h:{...(cur.h||{}),inv:(cur.h||{}).inv||Date.now()},inv:Date.now(),n:(cur.n||0)+1,t:Date.now()};try{await db.doc('intk/'+id).set(doc);IST[id]=doc}catch(e){}}
 let INRB='';
 function invitedBox(){if(!OWNER&&route.k!=='fac')return '';const C=route.C;const ems=new Set(PEOPLE.map(p=>String(p.email||'').trim().toLowerCase()).filter(Boolean));
-  const L=Object.entries(IST).filter(([,v])=>v&&v.c===C&&(v.st==='pre'||v.st==='inv')&&!ems.has(String(v.em||'').toLowerCase())).sort((a,b)=>((b[1].h||{}).inv||b[1].t||0)-((a[1].h||{}).inv||a[1].t||0));
+  const tks=new Set(Object.values(PC||{}).map(c=>c&&c.ptk).filter(Boolean));const L=Object.entries(IST).filter(([,v])=>v&&v.c===C&&(v.st==='pre'||v.st==='inv')&&!(v.em&&ems.has(String(v.em||'').toLowerCase()))&&!(v.tk&&tks.has(v.tk))).sort((a,b)=>((b[1].h||{}).inv||b[1].t||0)-((a[1].h||{}).inv||a[1].t||0));
   const reg=Object.values(IST).filter(v=>v&&v.c===C&&v.st==='reg').length;const inv=Object.values(IST).filter(v=>v&&v.c===C&&['inv','reg'].includes(v.st)).length;
   if(!L.length&&!inv)return `<div class="card" style="margin-bottom:14px"><h2 style="margin:0">المدعوون إلى الدفعة</h2><p class="small mute" style="margin:6px 0 0">لا مدعوين بعد. يظهر هنا كل من تدعوه من «طلبات الاهتمام» أو بالبريد من شاشة الدعوات، ومعه حالته (دُعي ولم يسجّل، أو سجّل) وزر «تذكير بالبريد». ومن يسجّل ينتقل إلى جدول المعنيين أدناه.</p></div>`;
   return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">المدعوون إلى الدفعة</h2><span class="small mute">دُعي ${inv} · سجّل منهم ${reg} · لم يسجّل ${L.filter(([,v])=>v.st==='inv').length}${L.some(([,v])=>v.st==='pre')?` · مقبول مبدئياً لم يُدعَ ${L.filter(([,v])=>v.st==='pre').length}`:''}</span></div>
    <p class="small mute" style="margin:6px 0 10px">من دُعي ولم يسجّل بعد. ومن سجّل ينتقل تلقائياً إلى جدول «المعنيون بالدفعة» أدناه، وتظهر فيه مراحله.</p>
-   ${L.length?`<div class="scroll"><table class="t"><thead><tr><th>الاسم</th><th>البريد</th><th>الحالة</th><th>آخر دعوة</th><th></th></tr></thead><tbody>${L.map(([id,v])=>`<tr><td><b>${esc(v.nm||'—')}</b></td><td dir="ltr" class="small">${esc(v.em||'')}</td><td>${v.st==='inv'?'<span class="tag warn">دُعي ولم يسجّل</span>':'<span class="tag">مقبول مبدئياً</span>'}</td><td class="small">${(v.h||{}).inv||v.inv?tAt(v.inv||(v.h||{}).inv):'—'}${v.n>1?` · ${v.n} مرات`:''}</td>
+   ${L.length?`<div class="scroll"><table class="t"><thead><tr><th>الاسم</th><th>البريد</th><th>الحالة</th><th>آخر دعوة</th><th></th></tr></thead><tbody>${L.map(([id,v])=>`<tr><td><b>${esc(v.nm||'—')}</b></td><td dir="ltr" class="small">${esc(v.em||(v.via==='link'?'رابط شخصي':''))}</td><td>${v.st==='inv'?'<span class="tag warn">دُعي ولم يسجّل</span>':'<span class="tag">مقبول مبدئياً</span>'}</td><td class="small">${(v.h||{}).inv||v.inv?tAt(v.inv||(v.h||{}).inv):'—'}${v.n>1?` · ${v.n} مرات`:''}</td>
     <td>${MCP&&emOk(v.em)?`<button class="btn sm ${v.st==='inv'?'':'teal'}" data-a="invRem" data-k="${esc(id)}" ${INRB?'disabled':''}>${INRB===id?'جارٍ الإرسال…':v.st==='inv'?'تذكير بالبريد':'أرسل الدعوة'}</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small" style="margin:0">سجّل كل المدعوين.</p>'}</div>`}
 async function invRemind(id){const v=IST[id];if(!v||INRB||!MCP)return;const C=route.C;INRB=id;render();
   try{const tk=await preMake(C,{name:v.nm||'',email:v.em});const x={a:{name:v.nm||'',email:v.em}};const c={...CFG,id:C};const m=intInvite(x,c,tk);
@@ -2994,12 +2994,27 @@ async function pmSend(){if(PMBUSY||!PMSG)return;const L=pmTargets();const text=(
 let PREP=null,PRBUSY=false;
 function pAddBox(p){return `<tr class="pdet"><td colspan="9"><div class="card" style="margin:0;border:2px solid var(--teal)"><div class="row" style="justify-content:space-between"><b>${p?'استبدال '+esc(p.name||'المشارك')+' بمشارك آخر':'إضافة مشارك إلى الدفعة'}</b><button class="btn sm" data-a="pRepX">إغلاق</button></div>
   <p class="small mute" style="margin:4px 0 8px">${p?'تصل المشارك الجديد دعوة شخصية برابط التسجيل، ويُخرج '+esc(p.name||'المشارك')+' من الدفعة (تُحذف بياناته فيها). ':'تصله دعوة شخصية برابط التسجيل من بريدك، ويظهر في «المدعوون» حتى يسجّل. '}</p>
-  <div class="g2"><div><label for="paN">الاسم</label><input id="paN" data-keep="1" value="${esc(KEEP.paN||'')}"></div><div><label for="paE">البريد الإلكتروني</label><input id="paE" data-keep="1" type="email" dir="ltr" value="${esc(KEEP.paE||'')}"></div></div>
-  <div class="row" style="margin-top:8px"><button class="btn pri" data-a="pRepGo" data-u="${p?p.id:'new'}" ${PRBUSY||!MCP?'disabled':''}>${PRBUSY?'جارٍ الإرسال…':p?'استبدال وإرسال الدعوة':'إرسال الدعوة'}</button>${MCP?'':'<span class="small mute">الإرسال من Gmail غير متاح في هذا العرض.</span>'}</div></div></td></tr>`}
+  <div class="g3"><div><label for="paN">الاسم</label><input id="paN" data-keep="1" value="${esc(KEEP.paN||'')}"></div><div><label for="paE">البريد الإلكتروني ${'<span class="small mute">(للإرسال بالبريد)</span>'}</label><input id="paE" data-keep="1" type="email" dir="ltr" value="${esc(KEEP.paE||'')}"></div><div><label for="paP">الجوال <span class="small mute">(اختياري، لواتساب)</span></label><input id="paP" data-keep="1" type="tel" dir="ltr" placeholder="05xxxxxxxx" value="${esc(KEEP.paP||'')}"></div></div>
+  <div class="row" style="margin-top:8px;gap:8px"><button class="btn pri" data-a="pRepGo" data-u="${p?p.id:'new'}" ${PRBUSY||!MCP?'disabled':''}>${PRBUSY?'جارٍ الإرسال…':p?'استبدال وإرسال الدعوة بالبريد':'إرسال الدعوة بالبريد'}</button><button class="btn teal" data-a="pLink" data-u="${p?p.id:'new'}" ${PRBUSY?'disabled':''}>${p?'استبدال وإنشاء رابط دعوة':'إنشاء رابط ورمز دعوة'}</button>${MCP?'':'<span class="small mute">الإرسال من Gmail غير متاح في هذا العرض، واستعمل رابط الدعوة.</span>'}</div>
+  ${PLINK?`<div class="pp" style="margin-top:10px;border:2px solid var(--teal)"><b>دعوة ${esc(PLINK.nm)} جاهزة للإرسال بأي وسيلة</b>
+   <p class="small" style="margin:6px 0 2px">الرابط الشخصي:</p><div class="row" style="gap:6px"><code dir="ltr" style="flex:1;word-break:break-all">${esc(PLINK.link)}</code><button class="btn sm" data-a="pCopy" data-k="link">نسخ الرابط</button></div>
+   <p class="small" style="margin:8px 0 2px">رمز الدعوة (يُلصق في المنصة في خانة «رمز الدفعة أو رمز الدعوة»):</p><div class="row" style="gap:6px"><code dir="ltr" style="flex:1">${esc(PLINK.code)}</code><button class="btn sm" data-a="pCopy" data-k="code">نسخ الرمز</button></div>
+   <p class="small" style="margin:8px 0 2px">نص الرسالة:</p><textarea readonly rows="6" style="width:100%">${esc(PLINK.msg)}</textarea>
+   <div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" data-a="pCopy" data-k="msg">نسخ الرسالة</button><a class="btn sm teal" href="${esc(PLINK.wa)}" target="_blank" rel="noopener">إرسال عبر واتساب</a></div>
+   <p class="small mute" style="margin:6px 0 0">الرابط خاص بهذا الشخص. يظهر في «المدعوون» حتى يسجّل منه.</p></div>`:''}</div></td></tr>`}
+let PLINK=null;
+async function pLink(u){if(PRBUSY)return;const nm=(KEEP.paN||'').trim(),em=(KEEP.paE||'').trim().toLowerCase(),ph=(KEEP.paP||'').replace(/[^\d]/g,'');if(nm.length<2)return missMark(['paN'],'اكتب الاسم');if(em&&!emOk(em))return missMark(['paE'],'البريد غير صحيح، أو اتركه فارغاً');
+  const C=route.C;PRBUSY=true;render();
+  try{const tk=await preMake(C,{name:nm,email:em,phone:ph.replace(/^966/,'0')});const link=`${platLink(CFG.link)}#c-${C}-${tk}`,code=`${C}-${tk}`;
+    const msg=[`السلام عليكم ${nm}،`,'',`يسعدنا دعوتك إلى «قافلة الربع الخالي»، نشاط المحاكاة الافتراضي للقيادات، في دفعة «${CFG.name||C}».`,'',`رابطك الشخصي للتسجيل وبدء الرحلة:`,link,'',`وإن لم يفتح الرابط: افتح ${platLink(CFG.link)} والصق رمز دعوتك ${code} في خانة «رمز الدفعة أو رمز الدعوة».`,'','الرابط خاص بك فلا تشاركه.','',...sigTxt().split('\n')].join('\n');
+    const wn=ph?ph.replace(/^0/,'966').replace(/^(?!966)/,''):'';PLINK={nm,link,code,msg,wa:`https://wa.me/${wn}?text=${encodeURIComponent(msg)}`};
+    await invMark(C,em,nm,{tk,via:'link',ph:ph||''});
+    if(u!=='new'){const old=PEOPLE.find(p=>p.id===u);await delPerson(u);logA(`استبدال ${(old&&old.name)||'مشارك'} بـ ${nm} (رابط دعوة)`)}else logA('رابط دعوة لمشارك: '+nm)}
+  catch(e){toast('تعذّر إنشاء الرابط: '+((e&&e.message)||''),7000)}PRBUSY=false;render()}
 async function pRepGo(u){if(PRBUSY)return;const nm=(KEEP.paN||'').trim(),em=(KEEP.paE||'').trim().toLowerCase();if(nm.length<2)return missMark(['paN'],'اكتب الاسم');if(!emOk(em))return missMark(['paE'],'اكتب بريداً صحيحاً');
   if(PEOPLE.some(p=>String(p.email||'').trim().toLowerCase()===em))return toast('هذا البريد مسجّل في الدفعة');const C=route.C;PRBUSY=true;render();
-  try{const tk=await preMake(C,{name:nm,email:em});const m=intInvite({a:{name:nm,email:em}},{...CFG,id:C},tk);
-    await gTimed(MCP.callTool('Gmail','send_message',{to:[em],subject:m.subject,body:m.body,html:mailHTML(m.subject,m.body,'ppl')}));await invMark(C,em,nm);
+  try{const tk=await preMake(C,{name:nm,email:em});const m=intInvite({a:{name:nm,email:em}},{...CFG,id:C},tk);m.body=m.body.replace(/شكراً لتسجيل اهتمامك[^\n]*\n/,'يسعدنا دعوتك إلى «قافلة الربع الخالي»، نشاط المحاكاة الافتراضي للقيادات.\n').replace('يسعدنا قبولك مبدئياً في دفعة','مقعدك محجوز في دفعة');
+    await gTimed(MCP.callTool('Gmail','send_message',{to:[em],subject:m.subject,body:m.body,html:mailHTML(m.subject,m.body,'ppl')}));await invMark(C,em,nm,{tk,via:'mail'});
     if(u!=='new'){const old=PEOPLE.find(p=>p.id===u);await delPerson(u);logA(`استبدال ${(old&&old.name)||'مشارك'} بـ ${nm}`)}else logA('دعوة مشارك: '+nm);
     PREP=null;KEEP.paN='';KEEP.paE='';toast(u!=='new'?'تم الاستبدال وأُرسلت الدعوة':'أُرسلت الدعوة')}catch(e){toast('تعذّر: '+((e&&e.message)||'الإرسال'),7000)}PRBUSY=false;render()}
 function teamPeople(){const T=TEAM||{};const rows=[];const add=(key,kind,o)=>{if(o&&(o.name||o.email))rows.push({key,kind,o})};
@@ -3800,9 +3815,11 @@ async function onClick(e,b,a,d){
   if(a==='delArm'){delArm=d.u;return render()}
   if(a==='delP')return delPerson(d.u);
   if(a==='delArmX'){delArm=null;return render()}
-  if(a==='pRep'){PREP=PREP===d.u?null:d.u;KEEP.paN='';KEEP.paE='';return render()}
-  if(a==='pRepX'){PREP=null;return render()}
+  if(a==='pRep'){PREP=PREP===d.u?null:d.u;KEEP.paN='';KEEP.paE='';KEEP.paP='';PLINK=null;return render()}
+  if(a==='pRepX'){PREP=null;PLINK=null;return render()}
   if(a==='pRepGo')return pRepGo(d.u);
+  if(a==='pLink')return pLink(d.u);
+  if(a==='pCopy'&&PLINK){const t=PLINK[d.k]||'';try{await navigator.clipboard.writeText(t);toast('نُسخ')}catch(x){prompt2(t)}return}
   if(a==='teamPer'){try{await db.doc(`obs/${route.C}/cfg/team`).set({...(TEAM||{}),per:+d.v,list:(TEAM&&TEAM.list)||[]})}catch(x){toast('تعذّر الحفظ')}return}
   if(a==='obsTab'){obsTab=+d.t;return render()}if(a==='msgT'){MSGT=d.k;return render()}if(a==='idOpen'){IDOPEN=!IDOPEN;return render()}
   if(a==='supAdd'){if(!SUPER)return;const em=(($('supEm')||{}).value||'').trim().toLowerCase(),nm=(($('supNm')||{}).value||'').trim();
