@@ -1462,14 +1462,14 @@ function supView(){const top=head('إعدادات المنصة','إدارة ال
     const tile=(n,l,k)=>`<button class="utile ${fl===k?'on':''}" data-a="uFl" data-k="${k}"><b>${n}</b><span>${l}</span></button>`;
     const act=x=>{if(x.role==='sup')return '<span class="small mute">ثابت</span>';const del1=x.role==='mgr'?'supDel1':'visDel1',del2=x.role==='mgr'?'supDel2':'visDel2',dk=x.role==='mgr'?x.em:'v:'+x.em;
       if(SUPDEL===dk)return `<button class="btn sm" style="color:var(--bad)" data-a="${del2}" data-e="${esc(x.em)}">تأكيد الإزالة</button> <button class="btn sm" data-a="supDelX">تراجع</button>`;
-      return `<div class="row" style="gap:4px;flex-wrap:wrap"><button class="btn sm" data-a="uEd" data-k="${esc(x.k)}">تعديل</button>${x.role==='vis'?`<button class="btn sm" data-a="uExt" data-e="${esc(x.em)}" title="تمديد الصلاحية 30 يوماً">تمديد شهر</button>`:''}<button class="btn sm" data-a="${del1}" data-e="${esc(x.em)}">إزالة</button></div>`};
+      return `<div class="row" style="gap:4px;flex-wrap:wrap">${MCP&&emOk(x.em)?`<button class="btn sm ${PMSG&&PMSG.u===x.k?'on':''}" data-a="pmOpen" data-u="${esc(x.k)}" data-k="e" data-e="${esc(x.em)}" data-n="${esc(x.name||'')}">بريد</button>`:''}<button class="btn sm" data-a="uEd" data-k="${esc(x.k)}">تعديل</button>${x.role==='vis'?`<button class="btn sm" data-a="uExt" data-e="${esc(x.em)}" title="تمديد الصلاحية 30 يوماً">تمديد شهر</button>`:''}<button class="btn sm" data-a="${del1}" data-e="${esc(x.em)}">إزالة</button></div>`};
     const edit=x=>`<tr class="ued"><td colspan="5"><div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap"><div style="flex:1;min-width:160px"><label for="uEdN">الاسم</label><input id="uEdN" value="${esc(x.name||'')}"></div>${x.role==='vis'?`<div style="min-width:170px"><label for="uEdX">تنتهي صلاحيته في</label><input id="uEdX" type="date" value="${dD(x.exp)}"><p class="small mute" style="margin:2px 0 0">اتركه فارغاً لصلاحية دائمة.</p></div>`:''}<button class="btn pri" data-a="uSave" data-k="${esc(x.k)}">حفظ</button><button class="btn" data-a="uEdX">إلغاء</button></div>${x.role==='vis'?`<div style="margin-top:10px"><label>الدفعات التي يطّلع عليها <span class="small mute">(لا تحدد شيئاً = كل الدفعات)</span></label>${scopeBox('uEdC',x.cohorts||[])}</div>`:''}</td></tr>`;
     const row=x=>{const st=x.role==='vis'?vst(x):null;return `<tr><td data-l="المستخدم"><b>${esc(x.name||'—')}</b><div class="small mute" dir="ltr" style="text-align:right">${esc(x.em)}</div></td><td data-l="الصفة"><span class="tag ${x.role==='sup'?'ok':''}">${RL[x.role]}</span></td><td data-l="الصلاحيات"><ul class="uperm">${(scoped(x)?PERMS[x.role]:PERM[x.role]).map(p=>`<li>${p}</li>`).join('')}</ul>${x.role==='vis'?`<div class="small" style="margin-top:4px"><b>الدفعات:</b> ${scoped(x)?x.cohorts.map(C=>esc(cnm(C))).join('، '):'كل الدفعات'}</div>`:''}${st?`<span class="tag ${st[0]}" style="margin-top:4px;display:inline-block">المدة: ${st[1]}</span>`:''}</td><td data-l="أضافه" class="small mute">${x.by?esc(x.by):''}${x.t?'<br>'+dt(x.t):''}</td><td data-l="">${act(x)}</td></tr>${UED===x.k?edit(x):''}`};
     const dur=KEEP.uDur||'30',role=KEEP.uRole||'mgr';
     body=`<section class="card"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-end"><div><h2 style="margin:0">المستخدمون</h2><p class="small mute" style="margin:4px 0 0">قائمة عامة لكل الدفعات: المشرف العام، ومدراء البرنامج، والزوار. أعضاء فرق الدفعات يُديرهم مدير البرنامج من «فريق الدفعة».</p></div>
      <div style="min-width:220px"><label for="uQ" class="sr">بحث</label><input id="uQ" placeholder="ابحث بالاسم أو البريد ثم Enter" value="${esc(KEEP.uq||'')}"></div></div>
      <div class="utiles">${tile(U.length,'الكل','all')}${tile(SUPV.mgrs.length,'مدراء البرنامج','mgr')}${tile(nVis,'الزوار','vis')}${tile(nExp,'زيارات منتهية','exp')}</div>
-     <div style="overflow-x:auto"><table class="stack utab" style="width:100%"><thead><tr><th>المستخدم</th><th>الصفة</th><th>الصلاحيات</th><th>أضافه</th><th></th></tr></thead><tbody>${L.map(row).join('')||'<tr><td colspan="5" class="mute">لا نتائج.</td></tr>'}</tbody></table></div></section>
+     <div style="overflow-x:auto"><table class="stack utab" style="width:100%"><thead><tr><th>المستخدم</th><th>الصفة</th><th>الصلاحيات</th><th>أضافه</th><th></th></tr></thead><tbody>${L.map(x=>row(x)+(PMSG&&PMSG.u===x.k?pmBox(PMSG.ext):'')).join('')||'<tr><td colspan="5" class="mute">لا نتائج.</td></tr>'}</tbody></table></div></section>
      <section class="card" style="margin-top:14px"><h2>إضافة مستخدم</h2>
      <div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap">
       <div style="min-width:150px"><label for="uRole">الصفة</label><select id="uRole" data-a="uRole"><option value="mgr" ${role==='mgr'?'selected':''}>مدير البرنامج</option><option value="vis" ${role==='vis'?'selected':''}>زائر (اطلاع فقط)</option></select></div>
@@ -2877,7 +2877,7 @@ function admOverview(stats){const C=route.C;
   const nG=+CFG.tables||0;return `<div class="ckpi"><div class="big"><span>${esc(CFG.name||C)} · المتواجدون الآن</span><b>${onN}</b><span>من ${tot} مسجّلين في الدفعة</span></div><div><span>غير متواجدين</span><b>${tot-onN}</b><span>من مشاركي الدفعة</span></div><div><span>المجموعات</span><b>${nG}</b><span>في هذه الدفعة</span></div></div>
   ${cohLens()}
   ${needBk?`<div class="card bkc" style="margin-top:14px"><b>نسخة احتياطية لليوم</b><p class="small">يوم الورشة مفتوح. نزّل نسخة احتياطية من بيانات المنصة بعد كل يوم ورشة.</p><button class="btn" data-a="backup">نزّل النسخة الآن</button></div>`:''}
-  <div id="ovPpl" style="margin-top:14px">${invitedBox()}${admPeople()}</div>
+  <div id="ovPpl" style="margin-top:14px">${invitedBox()}${admPeople()}${teamPeople()}</div>
   ${stats}
   <div id="ovLog" style="margin-top:14px">${admLog()}</div>`}
 function admDesign(){return journeyHTML()}
@@ -2944,9 +2944,9 @@ let INRB='';
 function invitedBox(){if(!OWNER&&route.k!=='fac')return '';const C=route.C;const ems=new Set(PEOPLE.map(p=>String(p.email||'').trim().toLowerCase()).filter(Boolean));
   const L=Object.entries(IST).filter(([,v])=>v&&v.c===C&&(v.st==='pre'||v.st==='inv')&&!ems.has(String(v.em||'').toLowerCase())).sort((a,b)=>((b[1].h||{}).inv||b[1].t||0)-((a[1].h||{}).inv||a[1].t||0));
   const reg=Object.values(IST).filter(v=>v&&v.c===C&&v.st==='reg').length;const inv=Object.values(IST).filter(v=>v&&v.c===C&&['inv','reg'].includes(v.st)).length;
-  if(!L.length&&!inv)return '';
+  if(!L.length&&!inv)return `<div class="card" style="margin-bottom:14px"><h2 style="margin:0">المدعوون إلى الدفعة</h2><p class="small mute" style="margin:6px 0 0">لا مدعوين بعد. يظهر هنا كل من تدعوه من «طلبات الاهتمام» أو بالبريد من شاشة الدعوات، ومعه حالته (دُعي ولم يسجّل، أو سجّل) وزر «تذكير بالبريد». ومن يسجّل ينتقل إلى جدول المعنيين أدناه.</p></div>`;
   return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">المدعوون إلى الدفعة</h2><span class="small mute">دُعي ${inv} · سجّل منهم ${reg} · لم يسجّل ${L.filter(([,v])=>v.st==='inv').length}${L.some(([,v])=>v.st==='pre')?` · مقبول مبدئياً لم يُدعَ ${L.filter(([,v])=>v.st==='pre').length}`:''}</span></div>
-   <p class="small mute" style="margin:6px 0 10px">من دُعي ولم يسجّل بعد. ومن سجّل ينتقل تلقائياً إلى جدول «المشاركون» أدناه، وتظهر فيه مراحله.</p>
+   <p class="small mute" style="margin:6px 0 10px">من دُعي ولم يسجّل بعد. ومن سجّل ينتقل تلقائياً إلى جدول «المعنيون بالدفعة» أدناه، وتظهر فيه مراحله.</p>
    ${L.length?`<div class="scroll"><table class="t"><thead><tr><th>الاسم</th><th>البريد</th><th>الحالة</th><th>آخر دعوة</th><th></th></tr></thead><tbody>${L.map(([id,v])=>`<tr><td><b>${esc(v.nm||'—')}</b></td><td dir="ltr" class="small">${esc(v.em||'')}</td><td>${v.st==='inv'?'<span class="tag warn">دُعي ولم يسجّل</span>':'<span class="tag">مقبول مبدئياً</span>'}</td><td class="small">${(v.h||{}).inv||v.inv?tAt(v.inv||(v.h||{}).inv):'—'}${v.n>1?` · ${v.n} مرات`:''}</td>
     <td>${MCP&&emOk(v.em)?`<button class="btn sm ${v.st==='inv'?'':'teal'}" data-a="invRem" data-k="${esc(id)}" ${INRB?'disabled':''}>${INRB===id?'جارٍ الإرسال…':v.st==='inv'?'تذكير بالبريد':'أرسل الدعوة'}</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small" style="margin:0">سجّل كل المدعوين.</p>'}</div>`}
 async function invRemind(id){const v=IST[id];if(!v||INRB||!MCP)return;const C=route.C;INRB=id;render();
@@ -2969,26 +2969,35 @@ function pmText(k){const sc=CFG.sched||{},fm=CFG.fm||{};
 function pmBox(p){const k=PMSG.k,t=PMSG.t||'free';return `<tr class="pdet"><td colspan="9"><div class="card" style="margin:0;border:2px solid var(--teal)">
   <div class="row" style="justify-content:space-between"><b>${k==='e'?'رسالة بالبريد إلى':'إشعار داخل المنصة إلى'} ${p?esc(p.name||'المشارك'):'المحدّدين ('+pmTargets().length+')'}</b><button class="btn sm" data-a="pmClose">إغلاق</button></div>
   <p class="small mute" style="margin:4px 0 8px">${k==='e'?'تُرسل من بريدك في Gmail بتصميم رسائل البرنامج، ومعها رابط المنصة.':'يظهر له عند جرس «الإشعارات» في المنصة، مع تنبيه فوري إن كان متصلاً.'}${p?'':' تصل لكل شخص رسالة مستقلة باسمه.'}</p>
-  <div class="row" style="gap:6px;margin-bottom:8px">${PMT.map(([v,l])=>`<button class="nch ${t===v?'on':''}" data-a="pmT" data-k="${v}">${l}</button>`).join('')}</div>
+  <div class="row" style="gap:6px;margin-bottom:8px">${(p&&p.tm?PMT.filter(x=>x[0]==='free'):PMT).map(([v,l])=>`<button class="nch ${t===v?'on':''}" data-a="pmT" data-k="${v}">${l}</button>`).join('')}</div>
   <label for="pmX" class="sr">نص الرسالة</label><textarea id="pmX" data-keep="1" rows="4" placeholder="اكتب الرسالة">${esc(KEEP.pmX||'')}</textarea>
   <div class="row" style="margin-top:8px"><button class="btn pri" data-a="pmSend" ${PMBUSY?'disabled':''}>${PMBUSY?'جارٍ الإرسال…':k==='e'?'أرسل البريد':'أرسل الإشعار'}</button></div></div></td></tr>`}
-const pmTargets=()=>PMSG&&PMSG.u==='*'?PEOPLE.filter(x=>SELP.has(x.id)):PEOPLE.filter(x=>PMSG&&x.id===PMSG.u);
+const pmTargets=()=>!PMSG?[]:PMSG.u==='*'?PEOPLE.filter(x=>SELP.has(x.id)):PMSG.ext?[PMSG.ext]:PEOPLE.filter(x=>x.id===PMSG.u);
 async function pmSend(){if(PMBUSY||!PMSG)return;const L=pmTargets();const text=(KEEP.pmX||'').trim();if(!L.length)return toast('لم يُحدَّد أحد');if(!text)return missMark(['pmX'],'اكتب نص الرسالة');
   const C=route.C,lbl=(PMT.find(x=>x[0]===(PMSG.t||'free'))||[])[1]||'رسالة من فريق البرنامج',isE=PMSG.k==='e';PMBUSY=true;render();let ok=0;const bad=[];
-  const subj=`${PMSG.t&&PMSG.t!=='free'?lbl:'رسالة من فريق البرنامج'} · قافلة الربع الخالي · ${CFG.name||C}`;
+  const subj=`${PMSG.t&&PMSG.t!=='free'?lbl:'رسالة من فريق البرنامج'} · قافلة الربع الخالي${CFG&&route.C?' · '+(CFG.name||C):''}`;
   const t=Date.now(),from={r:ntfSenderRole(),n:myName()},gid=t.toString(36)+Math.random().toString(36).slice(2,6);
   for(const p of L){try{
     if(isE){if(!MCP)throw new Error('Gmail غير متاح');const em=(p.email||'').trim();if(!emOk(em))throw new Error('لا بريد صالح');
-      const body=[`السلام عليكم ${p.name||''}،`,'',text,'',`رابط المنصة: ${platLink(CFG.link)}`,'',...sigTxt().split('\n')].join('\n');
+      const body=[`السلام عليكم ${p.name||''}،`,'',text,'',`رابط المنصة: ${platLink((CFG||{}).link)}${p.tm?'':''}`,'',...sigTxt().split('\n')].join('\n');
       await gTimed(MCP.callTool('Gmail','send_message',{to:[em],subject:subj,body,html:mailHTML(subj,body,'ppl')}))}
     else await db.doc(`people/${p.id}/ntf/${gid}_${p.id.slice(0,6)}`).set({C,t,from,text});
     ok++}catch(e){bad.push((p.name||'مشارك')+': '+((e&&e.message)||'تعذّر'));if(isE&&e&&/إذن|Gmail/.test(e.message||'')&&!ok)break}}
   if(!isE&&ok){try{await db.doc(`obs/${C}/ntf/${gid}`).set({t,from,text,to:[],np:ok,by:uid})}catch(e){}}
-  if(ok)logA(`${isE?'بريد':'إشعار'} (${lbl}) إلى ${L.length===1?(L[0].name||'مشارك'):ok+' مشاركين'}`);
+  if(ok&&route.C)logA(`${isE?'بريد':'إشعار'} (${lbl}) إلى ${L.length===1?(L[0].name||'مشارك'):ok+' مشاركين'}`);
   PMBUSY=false;
   if(!bad.length){PMSG=null;KEEP.pmX='';toast(`أُرسل ${isE?'البريد':'الإشعار'}${L.length>1?' إلى '+ok:''}`)}
   else toast(`${ok?`أُرسل إلى ${ok}، و`:''}تعذّر: ${bad.slice(0,3).join(' · ')}`,8000);
   render()}
+/* أفراد الفريق داخل «إدارة المعنيين»: لمدير البرنامج كل الأدوار مع تغيير الدور والاستبدال والإزالة، وللميسّر الملاحظون */
+function teamPeople(){const T=TEAM||{};const rows=[];const add=(key,kind,o)=>{if(o&&(o.name||o.email))rows.push({key,kind,o})};
+  add('coord','coord',T.coord);(T.coordx||[]).forEach((o,i)=>add('kx'+i,'coordx',o));add('fac','fac',T.fac);(T.facx||[]).forEach((o,i)=>add('fx'+i,'facx',o));(T.list||[]).forEach((o,i)=>add('o'+i,o&&o.x?'obsx':'obs',o));
+  const L=OWNER?rows:rows.filter(x=>x.kind==='obs'||x.kind==='obsx');
+  if(!L.length)return OWNER?'':'';
+  return `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${OWNER?'فريق الدفعة':'الملاحظون'} (${L.length})</h2>${OWNER?'<span class="small mute">الإضافة من «تصميم الدفعة ← فريق الدفعة»</span>':''}</div>
+   <div class="scroll"><table class="t"><thead><tr><th>الاسم</th><th>الدور</th><th>البريد</th><th></th></tr></thead><tbody>${L.map(({key,kind,o})=>{const u='tm:'+key;const em=String(o.email||'').trim();
+    return `<tr><td><b>${esc(o.name||'—')}</b></td><td><span class="tag">${TMR[kind]}</span>${(kind==='obs'||kind==='obsx')&&o.tables&&o.tables.length?`<br><span class="small mute">المجموعات ${o.tables.join('، ')}</span>`:''}</td><td dir="ltr" class="small">${esc(em||'—')}</td>
+     <td><div class="row" style="gap:4px">${MCP&&emOk(em)?`<button class="btn sm ${PMSG&&PMSG.u===u?'on':''}" data-a="pmOpen" data-u="${esc(u)}" data-k="e" data-e="${esc(em)}" data-n="${esc(o.name||'')}">بريد</button>`:''}${OWNER?tmActs(key):''}</div></td></tr>${PMSG&&PMSG.u===u?pmBox(PMSG.ext):''}`}).join('')}</tbody></table></div></div>`}
 function teamEms(){const S=new Set(((window.CARAVAN||{}).owners||[]).map(e=>String(e).toLowerCase()));const T=TEAM||{};[T.fac,...(T.list||[]),...(T.facx||[]),T.coord,...(T.coordx||[])].forEach(o=>{if(o&&o.email)S.add(String(o.email).trim().toLowerCase())});return S}
 const isTm=p=>teamEms().has(String((p&&p.email)||'').trim().toLowerCase());
 function admPeople(){const C=route.C;setTimeout(()=>seenBackfill(C),1500);const q=PQ.trim();
@@ -3496,7 +3505,7 @@ function ctrlBox(){peerSub();const n=CFG.tables||0;const o=CFG.open||{};const ro
 `;
   const ph=crPhase(n);
   const tabs=`<div class="crtabs" role="tablist">${[['pre','قبل الورشة'],['day','يوم الورشة'],['post','بعد الورشة']].map(([k,l])=>`<button role="tab" aria-selected="${ph===k}" class="${ph===k?'on':''}" data-a="crPh" data-k="${k}">${l}</button>`).join('')}</div>`;
-  const ppl=t=>`<div class="ctlF"><h3>إدارة المعنيين</h3><p class="small mute">${t}</p>${invitedBox()}<div id="ovPpl">${admPeople()}</div></div>`;
+  const ppl=t=>`<div class="ctlF"><h3>إدارة المعنيين</h3><p class="small mute">${t}</p>${invitedBox()}<div id="ovPpl">${admPeople()}</div>${teamPeople()}</div>`;
   const pre=`<div class="ctlF"><h3>التحضير للورشة</h3><p class="small mute">تابع من سجّل ومن أكمل التقييم الذاتي القبلي، وذكّر المدعوين ومن لم يكمل. وعند موعد الورشة انتقل إلى «يوم الورشة».</p>
    <div class="row" style="margin:8px 0">${[['day','يوم الورشة'],['post','التقييم الذاتي البعدي']].map(([k,l])=>`<button class="btn sm ${o[k]?'on':''}" data-a="openTg" data-k="${k}">${l}: ${o[k]?'مفتوح':'مغلق'}</button>`).join('')}</div>${dayCfg()}</div>
    ${ppl('المدعوون ومن لم يسجّل بعد، ثم المسجّلون بمراحلهم. أمام كل شخص «إشعار» داخل المنصة أو «بريد»، مع قوالب جاهزة (تذكير بالتقييم القبلي، تأكيد موعد الورشة…).')}`;
@@ -3577,7 +3586,7 @@ async function onClick(e,b,a,d){
   if(a==='adt'){const k=d.k||'ov';if(k==='ppl'||k==='log'){ADT='ov';render();setTimeout(()=>{const e=document.getElementById(k==='ppl'?'ovPpl':'ovLog');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},60);return}ADT=k;return render()}
   if(a==='pf'){PF=d.k;return render()}
   if(a==='pdet'){PDET=PDET===d.u?null:d.u;return render()}
-  if(a==='pmOpen'){PMBUSY=false;if(PMSG&&PMSG.u===d.u&&PMSG.k===d.k){PMSG=null;return render()}PMSG={u:d.u,k:d.k,t:'free'};KEEP.pmX='';return render()}
+  if(a==='pmOpen'){PMBUSY=false;if(PMSG&&PMSG.u===d.u&&PMSG.k===d.k){PMSG=null;return render()}PMSG={u:d.u,k:d.k,t:'free'};if(d.e)PMSG.ext={id:d.u,name:d.n||'',email:d.e,tm:1};KEEP.pmX='';return render()}
   if(a==='pmClose'){PMSG=null;PMBUSY=false;return render()}
   if(a==='pmT'){if(!PMSG)return;PMSG.t=d.k;KEEP.pmX=pmText(d.k);return render()}
   if(a==='pmSend')return pmSend();
