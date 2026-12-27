@@ -300,9 +300,13 @@ for (let r = 1; r <= 7; r++) {
     if (r === 1) { await shot(P[0], 'r1-start'); await dump(P[0], 'r1-start'); }
     if (r === 1) { await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2000); await clickA(owner, 'closeT', null, { wait: 800 }); if (!(await has(owner, 'closeT2'))) throw new Error('لا تأكيد لإغلاق الجولة'); await shot(owner, 'close-confirm'); await clickA(owner, 'closeX', null, { wait: 600 }); }
     // اقتراح وتصويت
-    const p0 = P[0];
-    if (await p0.page.locator('#propSel').count()) { const v = await p0.page.$eval('#propSel', s => [...s.options].find(o => o.value)?.value); if (v) await p0.page.selectOption('#propSel', v); await tryA(p0, 'prop'); }
-    for (const p of P.slice(1)) { await settle(p.page, 800); const vb = p.page.locator('[data-a="vote"][data-v="1"]').filter({ visible: true }).first(); if (await vb.count()) { await vb.evaluate(el => el.click()); await sleep(700); } }
+    // تصويت يطلبه القائد، ونافذة إلزامية عند الأعضاء
+    let ld = null; for (const p of P) { if (await p.page.locator('[data-a="lvAsk"]').count()) { ld = p; break } }
+    if (r === 1 && !ld) throw new Error('لا يظهر «طلب تصويت» للقائد');
+    if (r === 1 && (await P.find(p => p !== ld).page.locator('#propSel').count())) throw new Error('لوحة الاقتراحات القديمة ما زالت ظاهرة');
+    if (ld && r <= 2) { await ld.page.locator('[data-a="lvPick"]').first().evaluate(el => el.click()); await sleep(500); await clickA(ld, 'lvAsk', null, { wait: 2000 }); }
+    let vn = 0; for (const p of P) { if (p === ld) continue; await settle(p.page, 1200); const vb = p.page.locator('.popw [data-a="vote"][data-v="1"]').first(); if (await vb.count()) { if (r === 1 && !vn) await shot(p, 'vote-modal'); await vb.evaluate(el => el.click()); vn++; await sleep(700); } }
+    if (r === 1) { LOG.steps.push({ name: 'نوافذ التصويت المعروضة: ' + vn, ok: vn >= 1, ms: 0 }); if (ld) { await settle(ld.page, 1500); await shot(ld, 'vote-leader'); } }
     // القرار والماء
     for (const p of P) {
       const dm = p.page.locator('[data-a="dm"]').filter({ visible: true }).first(); if (await dm.count()) { await dm.evaluate(el => el.click()); await sleep(500); }
