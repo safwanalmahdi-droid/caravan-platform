@@ -202,7 +202,15 @@ for (const [i, p] of P.entries()) {
     await runAssess(p, 'pre', i === 0);
     await shot(p, 'pre-done'); await dump(p, 'pre-done');
   });
-await diagC('بعد القبلي');
+
+if (i === 0) await step('عارض دليل المشارك داخل المنصة', async () => {
+  const p = P[0]; if (!(await has(p, 'gdOpen'))) { await p.page.goto(BASE + '#c-' + C); await settle(p.page, 2000); }
+  await clickA(p, 'gdOpen', null, { wait: 2500 });
+  const n = await p.page.locator('#gdv img').count(); if (n !== 40) throw new Error('عدد صفحات الدليل ' + n);
+  await p.page.waitForFunction(() => { const im = document.querySelector('#gdv img'); return im && im.complete && im.naturalWidth > 0 }, null, { timeout: 15000 });
+  await shot(p, 'guide-view'); await p.page.click('#gdvX'); await sleep(400);
+  if (await p.page.locator('#gdv').count()) throw new Error('لم يُغلق العارض');
+});await diagC('بعد القبلي');
 }
 await step('لوحة المدير بعد التسجيل', async () => {
   await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 3000);
