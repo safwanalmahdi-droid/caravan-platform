@@ -2650,7 +2650,7 @@ function invBox(){const PM=MSGT==='invp';const L=invMsgs();const ready=!!MCP,rc=
 async function invSend(){if(!MCP||INVBUSY)return;const L=invMsgs().filter(m=>INVS[m.to]!=='ok');INVBUSY=true;let ok=0;
   const need=invRecips().filter(r=>r.xtra&&!INVTK[r.to]);let lastErr='';for(const r of need){try{const ix=await intByEmail(r.to);INVTK[r.to]=await preMake(route.C,ix?{name:ix.a.name||'',email:r.to,phone:(ix.a.phone||'').replace(/[^\d]/g,'').replace(/^966/,'0'),org:ix.a.org||'',title:ix.a.title||'',gender:/أنثى|ذكر/.test(ix.a.gender||'')?ix.a.gender:''}:{name:'',email:r.to});if(ix)intSet([ix.id],{st:'inv',c:route.C}).catch(()=>{})}catch(e){lastErr='تعذّر إنشاء الرابط الشخصي: '+((e&&(e.message||e.code))||'')}}
   const L2=need.length?invMsgs().filter(m=>INVS[m.to]!=='ok'):L;
-  for(const m of L2){if(m.xtra&&!INVTK[m.to]){INVS[m.to]='x';INVE[m.to]=lastErr;continue}INVS[m.to]='..';render();try{const rr=await MCP.callTool('Gmail','send_message',{to:[m.to],subject:m.subject,body:m.body,html:mailHTML(m.subject,m.body,m.k),});if(rr&&rr.payload&&rr.payload.queued){INVS[m.to]='..';INVQ=1}else{INVS[m.to]='ok';ok++}}catch(e){INVS[m.to]='x';INVE[m.to]=lastErr=String((e&&(e.message||e.code))||e||'');
+  for(const m of L2){if(m.xtra&&!INVTK[m.to]){INVS[m.to]='x';INVE[m.to]=lastErr;continue}INVS[m.to]='..';render();try{const rr=await MCP.callTool('Gmail','send_message',{to:[m.to],subject:m.subject,body:m.body,html:mailHTML(m.subject,m.body,m.k),});if(rr&&rr.payload&&rr.payload.queued){INVS[m.to]='..';INVQ=1}else{INVS[m.to]='ok';ok++}if(m.k==='ppl'&&m.xtra)invMark(route.C,m.to,m.who)}catch(e){INVS[m.to]='x';INVE[m.to]=lastErr=String((e&&(e.message||e.code))||e||'');
     if(e&&(e.code==='server_not_connected'||e.code==='needs_reauth'||e.code==='not_granted'||e.code==='not_in_manifest'||e.code==='blocked_by_policy')){toast(e.code==='needs_reauth'?'انتهى إذن Gmail، اضغط «أرسل» مجدداً للسماح':'لم يُمنح إذن الإرسال من Gmail');break}}}
   INVBUSY=false;if(INVQ){const nq=L2.filter(m=>INVS[m.to]==='..').length;INVQ=0;logA(`أرسل ${nq} دعوات بالبريد`);toast('ننقلك إلى Google للسماح بالإرسال من Gmail، ثم تُرسل الرسائل تلقائياً عند عودتك');render();return}if(ok)logA(`أرسل ${ok} دعوات بالبريد`);toast(ok?`أُرسلت ${ok} دعوات`:'لم تُرسل أي دعوة'+(lastErr?': '+lastErr.slice(0,140):''));render()}
 function teamBox(){const per=(TEAM&&TEAM.per)||0;const L=((TEAM&&TEAM.list)||[]).filter(o=>!(o&&o.x));const sl=teamSlots();const oo=obsOn();
@@ -2854,7 +2854,7 @@ function admOverview(stats){const C=route.C;
   const nG=+CFG.tables||0;return `<div class="ckpi"><div class="big"><span>${esc(CFG.name||C)} · المتواجدون الآن</span><b>${onN}</b><span>من ${tot} مسجّلين في الدفعة</span></div><div><span>غير متواجدين</span><b>${tot-onN}</b><span>من مشاركي الدفعة</span></div><div><span>المجموعات</span><b>${nG}</b><span>في هذه الدفعة</span></div></div>
   ${cohLens()}
   ${needBk?`<div class="card bkc" style="margin-top:14px"><b>نسخة احتياطية لليوم</b><p class="small">يوم الورشة مفتوح. نزّل نسخة احتياطية من بيانات المنصة بعد كل يوم ورشة.</p><button class="btn" data-a="backup">نزّل النسخة الآن</button></div>`:''}
-  <div id="ovPpl" style="margin-top:14px">${admPeople()}</div>
+  <div id="ovPpl" style="margin-top:14px">${invitedBox()}${admPeople()}</div>
   ${stats}
   <div id="ovLog" style="margin-top:14px">${admLog()}</div>`}
 function admDesign(){return journeyHTML()}
@@ -2913,6 +2913,50 @@ function demoView(){if(!CFG)return '';const i=DSTEP,st=DSTEPS[i],PH=[...new Set(
 function admLog(){return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">سجل النشاط</h2><form id="nmF" class="row"><label for="tmName" style="margin:0">اسمك في السجل</label><input id="tmName" value="${esc(myName())}" style="width:180px"><button class="btn sm">حفظ</button></form></div>
   <p class="small mute">من قبِل، ومن نقل، ومن حذف، ومن بدأ الجولات أو أغلقها، ومتى. يراه فريق البرنامج فقط.</p>
   <div class="scroll"><table class="t"><thead><tr><th>الوقت</th><th>من</th><th>الإجراء</th></tr></thead><tbody>${ALOG.map(l=>`<tr><td class="small">${tAt(l.t)}</td><td>${esc(l.who)}</td><td>${esc(l.what)}</td></tr>`).join('')||'<tr><td colspan="3" class="mute">لا نشاط مسجّل بعد.</td></tr>'}</tbody></table></div></div>`}
+/* ===== المدعوون إلى الدفعة ولم يسجّلوا بعد (من طلبات الاهتمام والدعوات بالبريد)، مع تذكير بالبريد ===== */
+async function invMark(C,em,nm){em=String(em||'').trim().toLowerCase();if(!OWNER||!db||!emOk(em))return;
+  const hit=Object.entries(IST).find(([,v])=>v&&v.c===C&&String(v.em||'').toLowerCase()===em);const id=hit?hit[0]:'x_'+C+'_'+hex(await sha('inv:'+em)).slice(0,24);const cur=IST[id]||{};if(cur.st==='reg')return;
+  const doc={...cur,st:'inv',c:C,em,nm:nm||cur.nm||'',h:{...(cur.h||{}),inv:(cur.h||{}).inv||Date.now()},inv:Date.now(),n:(cur.n||0)+1,t:Date.now()};try{await db.doc('intk/'+id).set(doc);IST[id]=doc}catch(e){}}
+let INRB='';
+function invitedBox(){if(!OWNER)return '';const C=route.C;const ems=new Set(PEOPLE.map(p=>String(p.email||'').trim().toLowerCase()).filter(Boolean));
+  const L=Object.entries(IST).filter(([,v])=>v&&v.c===C&&(v.st==='pre'||v.st==='inv')&&!ems.has(String(v.em||'').toLowerCase())).sort((a,b)=>((b[1].h||{}).inv||b[1].t||0)-((a[1].h||{}).inv||a[1].t||0));
+  const reg=Object.values(IST).filter(v=>v&&v.c===C&&v.st==='reg').length;const inv=Object.values(IST).filter(v=>v&&v.c===C&&['inv','reg'].includes(v.st)).length;
+  if(!L.length&&!inv)return '';
+  return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">المدعوون إلى الدفعة</h2><span class="small mute">دُعي ${inv} · سجّل منهم ${reg} · لم يسجّل ${L.filter(([,v])=>v.st==='inv').length}${L.some(([,v])=>v.st==='pre')?` · مقبول مبدئياً لم يُدعَ ${L.filter(([,v])=>v.st==='pre').length}`:''}</span></div>
+   <p class="small mute" style="margin:6px 0 10px">من دُعي ولم يسجّل بعد. ومن سجّل ينتقل تلقائياً إلى جدول «المشاركون» أدناه، وتظهر فيه مراحله.</p>
+   ${L.length?`<div class="scroll"><table class="t"><thead><tr><th>الاسم</th><th>البريد</th><th>الحالة</th><th>آخر دعوة</th><th></th></tr></thead><tbody>${L.map(([id,v])=>`<tr><td><b>${esc(v.nm||'—')}</b></td><td dir="ltr" class="small">${esc(v.em||'')}</td><td>${v.st==='inv'?'<span class="tag warn">دُعي ولم يسجّل</span>':'<span class="tag">مقبول مبدئياً</span>'}</td><td class="small">${(v.h||{}).inv||v.inv?tAt(v.inv||(v.h||{}).inv):'—'}${v.n>1?` · ${v.n} مرات`:''}</td>
+    <td>${MCP&&emOk(v.em)?`<button class="btn sm ${v.st==='inv'?'':'teal'}" data-a="invRem" data-k="${esc(id)}" ${INRB?'disabled':''}>${INRB===id?'جارٍ الإرسال…':v.st==='inv'?'تذكير بالبريد':'أرسل الدعوة'}</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small" style="margin:0">سجّل كل المدعوين.</p>'}</div>`}
+async function invRemind(id){const v=IST[id];if(!v||INRB||!MCP)return;const C=route.C;INRB=id;render();
+  try{const tk=await preMake(C,{name:v.nm||'',email:v.em});const x={a:{name:v.nm||'',email:v.em}};const c={...CFG,id:C};const m=intInvite(x,c,tk);
+    const subj=v.st==='inv'?`تذكير بالتسجيل · قافلة الربع الخالي · ${CFG.name||C}`:m.subject;const body=v.st==='inv'?m.body.replace(/شكراً لتسجيل اهتمامك[^\n]*\n/,'نذكّرك بدعوتك إلى «قافلة الربع الخالي»، نشاط المحاكاة الافتراضي للقيادات، ولم تكمل تسجيلك بعد.\n'):m.body;
+    await MCP.callTool('Gmail','send_message',{to:[v.em],subject:subj,body,html:mailHTML(subj,body,'ppl')});await invMark(C,v.em,v.nm);logA((v.st==='inv'?'تذكير بالتسجيل إلى ':'دعوة إلى ')+(v.nm||v.em));toast('أُرسل البريد')}
+  catch(e){toast('تعذّر الإرسال: تأكد من ربط Gmail')}INRB='';render()}
+/* ===== رسالة لمشارك واحد من «نظرة عامة»: إشعار داخل المنصة أو بريد (للمدير فقط) ===== */
+let PMSG=null,PMBUSY=false;
+const PMT=[['pre','تذكير بالتقييم القبلي'],['day','تأكيد موعد الورشة'],['post','تذكير بالتقييم البعدي'],['plan','اعتماد الخطة'],['fu','لقاء المتابعة'],['free','نص حر']];
+function pmText(k){const sc=CFG.sched||{},fm=CFG.fm||{};
+  if(k==='pre')return 'تذكير: لم تكمل التقييم الذاتي القبلي بعد. افتح رابطك واضغط «ابدأ» في صفحة رحلتك، ويستغرق نحو 10 دقائق، وهو من متطلبات الشهادة.';
+  if(k==='day')return `تأكيد: ورشة المحاكاة ${sc.d?`يوم ${dAr(sc.d)}${sc.f?` من ${sc.f} إلى ${sc.t||''}`:''}`:'في الموعد الذي يبلغكم به فريق البرنامج'}، ${MODEN[cMode()]||''}${cMode()!=='online'&&CFG.venue?' في '+CFG.venue:''}. ادخل المنصة من الجهاز والمتصفح نفسيهما اللذين سجّلت منهما، وحضور الورشة كاملة من متطلبات الشهادة.`;
+  if(k==='post')return 'تذكير: لم تكمل التقييم الذاتي البعدي بعد. افتح رابطك وأكمله من صفحة رحلتك (نحو 10 دقائق)، وهو من متطلبات الشهادة.';
+  if(k==='plan')return '«تقرير الأداء وخطة التحسين» متاح في صفحة رحلتك. راجعه، وعدّل صياغة خطتك إن شئت، ثم اضغط «اعتمدت خطتي»، فاعتماد الخطة من متطلبات الشهادة.';
+  if(k==='fu')return `تذكير بلقاء المتابعة بعد 30 يوماً${fm.d?` يوم ${dAr(fm.d)}${fm.f?` من ${fm.f} إلى ${fm.t||''}`:''}`:''}، عن بُعد لمدة ساعة تقريباً، وتجد رابطه في صفحة رحلتك. احضر ومعك خطتك، فحضوره وتقديم التغذية الراجعة فيه من متطلبات الشهادة.`;
+  return ''}
+function pmBox(p){const k=PMSG.k,t=PMSG.t||'free';return `<tr class="pdet"><td colspan="9"><div class="card" style="margin:0;border:2px solid var(--teal)">
+  <div class="row" style="justify-content:space-between"><b>${k==='e'?'رسالة بالبريد إلى':'إشعار داخل المنصة إلى'} ${esc(p.name||'المشارك')}</b><button class="btn sm" data-a="pmClose">إغلاق</button></div>
+  <p class="small mute" style="margin:4px 0 8px">${k==='e'?'تُرسل من بريدك في Gmail بتصميم رسائل البرنامج، ومعها رابط المنصة.':'يظهر له عند جرس «الإشعارات» في المنصة، مع تنبيه فوري إن كان متصلاً.'}</p>
+  <div class="row" style="gap:6px;margin-bottom:8px">${PMT.map(([v,l])=>`<button class="nch ${t===v?'on':''}" data-a="pmT" data-k="${v}">${l}</button>`).join('')}</div>
+  <label for="pmX" class="sr">نص الرسالة</label><textarea id="pmX" data-keep="1" rows="4" placeholder="اكتب الرسالة">${esc(KEEP.pmX||'')}</textarea>
+  <div class="row" style="margin-top:8px"><button class="btn pri" data-a="pmSend" ${PMBUSY?'disabled':''}>${PMBUSY?'جارٍ الإرسال…':k==='e'?'أرسل البريد':'أرسل الإشعار'}</button></div></div></td></tr>`}
+async function pmSend(){if(PMBUSY||!PMSG)return;const p=PEOPLE.find(x=>x.id===PMSG.u);const text=(KEEP.pmX||'').trim();if(!p)return;if(!text)return missMark(['pmX'],'اكتب نص الرسالة');
+  const C=route.C,lbl=(PMT.find(x=>x[0]===(PMSG.t||'free'))||[])[1]||'رسالة من فريق البرنامج';PMBUSY=true;render();
+  try{if(PMSG.k==='e'){if(!MCP)throw new Error('Gmail غير متاح');const subj=`${PMSG.t&&PMSG.t!=='free'?lbl:'رسالة من فريق البرنامج'} · قافلة الربع الخالي · ${CFG.name||C}`;
+      const body=[`السلام عليكم ${p.name||''}،`,'',text,'',`رابط المنصة: ${platLink(CFG.link)}`,'',...sigTxt().split('\n')].join('\n');
+      await MCP.callTool('Gmail','send_message',{to:[(p.email||'').trim()],subject:subj,body,html:mailHTML(subj,body,'ppl')});logA('بريد إلى '+(p.name||'مشارك')+': '+lbl);toast('أُرسل البريد')}
+    else{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),t=Date.now(),from={r:ntfSenderRole(),n:myName()};
+      await db.doc(`people/${p.id}/ntf/${id}`).set({C,t,from,text});try{await db.doc(`obs/${C}/ntf/${id}`).set({t,from,text,to:[],np:1,by:uid})}catch(e){}logA('إشعار إلى '+(p.name||'مشارك')+': '+lbl);toast('أُرسل الإشعار')}
+    PMSG=null;KEEP.pmX=''}
+  catch(e){toast('تعذّر الإرسال'+(PMSG&&PMSG.k==='e'?': تأكد من ربط Gmail':''))}
+  PMBUSY=false;render()}
 function admPeople(){const C=route.C;setTimeout(()=>seenBackfill(C),1500);const q=PQ.trim();
   const F={all:['الكل',()=>true],pend:['بانتظار القبول',p=>CFG.admit==='approval'&&!ADM[p.id]],nopre:['لم يكمل القبلي',p=>!PC[p.id]?.pre],off:['غير متواجد الآن',p=>presOf(p.id).s!=='on'],on:['متفاعل الآن',p=>presOf(p.id).s==='on']};
   const L=PEOPLE.filter(p=>(!q||[p.name,p.org,p.title].some(v=>(v||'').includes(q)))&&F[PF][1](p));
@@ -2921,7 +2965,8 @@ function admPeople(){const C=route.C;setTimeout(()=>seenBackfill(C),1500);const 
    return `<tr class="${SELP.has(p.id)?'selr':''}"><td><input type="checkbox" data-sel="${p.id}" aria-label="تحديد ${esc(p.name)}" ${SELP.has(p.id)?'checked':''} style="width:20px;height:20px;min-height:auto"></td><td><b>${esc(p.name)}</b><br><span class="small mute">${esc(p.org)} · ${esc(p.title)}</span></td>
     ${CFG.admit==='approval'?`<td>${ad&&ad.s==='ok'?'<span class="tag ok">مقبول</span>':ad&&ad.s==='no'?'<span class="tag bad">مرفوض</span>':'<span class="tag">بانتظار</span>'}</td>`:''}
     <td>${presChip(p.id)}</td><td><div class="phs">${ph(c)}</div></td><td>${c.table?'م'+c.table+' · '+esc(rLbl(c)):c.aT?'م'+c.aT:'—'}</td><td>${pr.tm?fmtT(pr.tm):'—'}</td>
-    <td><button class="btn sm ${open?'on':''}" data-a="pdet" data-u="${p.id}">${open?'إغلاق':'التفاصيل'}</button></td></tr>
+    <td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm ${PMSG&&PMSG.u===p.id&&PMSG.k==='n'?'on':''}" data-a="pmOpen" data-u="${p.id}" data-k="n" title="إشعار داخل المنصة">إشعار</button>${MCP&&emOk((p.email||'').trim())?`<button class="btn sm ${PMSG&&PMSG.u===p.id&&PMSG.k==='e'?'on':''}" data-a="pmOpen" data-u="${p.id}" data-k="e" title="رسالة بالبريد">بريد</button>`:''}<button class="btn sm ${open?'on':''}" data-a="pdet" data-u="${p.id}">${open?'إغلاق':'التفاصيل'}</button></div></td></tr>
+    ${PMSG&&PMSG.u===p.id?pmBox(p):''}
     ${open?`<tr class="pdet"><td colspan="9"><div class="g2"><div class="small"><b>البيانات</b><br>${esc(p.gender||'—')} · ${esc(p.age||'—')} · خبرة ${esc(p.exp||'—')}<br><span dir="ltr">${esc(p.email)}</span> · <span dir="ltr">${esc(p.phone)}</span><br>وافق على التعليمات ${p.termsV?'(الإصدار '+esc(p.termsV)+') ':''}${p.termsAt?'في '+tAt(p.termsAt):''}<br>التقرير: ${rep?(rep.status==='approved'?'معتمد':'مسودة'):'—'}</div>
      <div class="row" style="align-content:flex-start">${CFG.admit==='approval'?`${!ad||ad.s!=='ok'?`<button class="btn sm teal" data-a="admit" data-u="${p.id}" data-v="ok">قبول</button>`:''}${!ad||ad.s!=='no'?`<button class="btn sm" data-a="admit" data-u="${p.id}" data-v="no">رفض</button>`:''}`:''}
       ${c.table?`<select class="mvT" data-u="${p.id}" aria-label="نقل ${esc(p.name)}" style="width:auto"><option value="">نقل إلى…</option>${Array.from({length:CFG.tables},(_,i)=>i+1).filter(T=>T!==c.table).map(T=>`<option value="${T}">مجموعة ${T}</option>`).join('')}</select>`:''}
@@ -3479,6 +3524,11 @@ async function onClick(e,b,a,d){
   if(a==='adt'){const k=d.k||'ov';if(k==='ppl'||k==='log'){ADT='ov';render();setTimeout(()=>{const e=document.getElementById(k==='ppl'?'ovPpl':'ovLog');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},60);return}ADT=k;return render()}
   if(a==='pf'){PF=d.k;return render()}
   if(a==='pdet'){PDET=PDET===d.u?null:d.u;return render()}
+  if(a==='pmOpen'){if(PMSG&&PMSG.u===d.u&&PMSG.k===d.k){PMSG=null;return render()}PMSG={u:d.u,k:d.k,t:'free'};KEEP.pmX='';return render()}
+  if(a==='pmClose'){PMSG=null;return render()}
+  if(a==='pmT'){if(!PMSG)return;PMSG.t=d.k;KEEP.pmX=pmText(d.k);return render()}
+  if(a==='pmSend')return pmSend();
+  if(a==='invRem')return invRemind(d.k);
   if(a==='bulkClr'){SELP.clear();return render()}
   if(a==='bulkAdmit'){const L=[...SELP];for(const u of L){try{await db.doc(`cfg/${route.C}/adm/${u}`).set({s:'ok',t:Date.now()})}catch(x){}}logA('قبل '+L.length+' مشاركين دفعة واحدة');SELP.clear();toast('قُبل المحدّدون');return render()}
   if(a==='bulkT'){const T=+(($('bulkT')||{}).value||0);if(!T){missMark(['bulkT'],'اختر المجموعة');return}const L=[...SELP];for(const u of L){await asgW(u,{aT:T});try{await db.doc(`people/${u}/c/${route.C}`).set({aT:T},{merge:true})}catch(x){}}logA(`وزّع ${L.length} مشاركين على المجموعة ${T}`);SELP.clear();loadPC();toast('وُزّع المحدّدون');return render()}
