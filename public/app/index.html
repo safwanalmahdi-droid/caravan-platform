@@ -2966,21 +2966,28 @@ function pmText(k){const sc=CFG.sched||{},fm=CFG.fm||{};
   if(k==='fu')return `تذكير بلقاء المتابعة بعد 30 يوماً${fm.d?` يوم ${dAr(fm.d)}${fm.f?` من ${fm.f} إلى ${fm.t||''}`:''}`:''}، عن بُعد لمدة ساعة تقريباً، وتجد رابطه في صفحة رحلتك. احضر ومعك خطتك، فحضوره وتقديم التغذية الراجعة فيه من متطلبات الشهادة.`;
   return ''}
 function pmBox(p){const k=PMSG.k,t=PMSG.t||'free';return `<tr class="pdet"><td colspan="9"><div class="card" style="margin:0;border:2px solid var(--teal)">
-  <div class="row" style="justify-content:space-between"><b>${k==='e'?'رسالة بالبريد إلى':'إشعار داخل المنصة إلى'} ${esc(p.name||'المشارك')}</b><button class="btn sm" data-a="pmClose">إغلاق</button></div>
-  <p class="small mute" style="margin:4px 0 8px">${k==='e'?'تُرسل من بريدك في Gmail بتصميم رسائل البرنامج، ومعها رابط المنصة.':'يظهر له عند جرس «الإشعارات» في المنصة، مع تنبيه فوري إن كان متصلاً.'}</p>
+  <div class="row" style="justify-content:space-between"><b>${k==='e'?'رسالة بالبريد إلى':'إشعار داخل المنصة إلى'} ${p?esc(p.name||'المشارك'):'المحدّدين ('+pmTargets().length+')'}</b><button class="btn sm" data-a="pmClose">إغلاق</button></div>
+  <p class="small mute" style="margin:4px 0 8px">${k==='e'?'تُرسل من بريدك في Gmail بتصميم رسائل البرنامج، ومعها رابط المنصة.':'يظهر له عند جرس «الإشعارات» في المنصة، مع تنبيه فوري إن كان متصلاً.'}${p?'':' تصل لكل شخص رسالة مستقلة باسمه.'}</p>
   <div class="row" style="gap:6px;margin-bottom:8px">${PMT.map(([v,l])=>`<button class="nch ${t===v?'on':''}" data-a="pmT" data-k="${v}">${l}</button>`).join('')}</div>
   <label for="pmX" class="sr">نص الرسالة</label><textarea id="pmX" data-keep="1" rows="4" placeholder="اكتب الرسالة">${esc(KEEP.pmX||'')}</textarea>
   <div class="row" style="margin-top:8px"><button class="btn pri" data-a="pmSend" ${PMBUSY?'disabled':''}>${PMBUSY?'جارٍ الإرسال…':k==='e'?'أرسل البريد':'أرسل الإشعار'}</button></div></div></td></tr>`}
-async function pmSend(){if(PMBUSY||!PMSG)return;const p=PEOPLE.find(x=>x.id===PMSG.u);const text=(KEEP.pmX||'').trim();if(!p)return;if(!text)return missMark(['pmX'],'اكتب نص الرسالة');
-  const C=route.C,lbl=(PMT.find(x=>x[0]===(PMSG.t||'free'))||[])[1]||'رسالة من فريق البرنامج';PMBUSY=true;render();
-  try{if(PMSG.k==='e'){if(!MCP)throw new Error('Gmail غير متاح');const subj=`${PMSG.t&&PMSG.t!=='free'?lbl:'رسالة من فريق البرنامج'} · قافلة الربع الخالي · ${CFG.name||C}`;
+const pmTargets=()=>PMSG&&PMSG.u==='*'?PEOPLE.filter(x=>SELP.has(x.id)):PEOPLE.filter(x=>PMSG&&x.id===PMSG.u);
+async function pmSend(){if(PMBUSY||!PMSG)return;const L=pmTargets();const text=(KEEP.pmX||'').trim();if(!L.length)return toast('لم يُحدَّد أحد');if(!text)return missMark(['pmX'],'اكتب نص الرسالة');
+  const C=route.C,lbl=(PMT.find(x=>x[0]===(PMSG.t||'free'))||[])[1]||'رسالة من فريق البرنامج',isE=PMSG.k==='e';PMBUSY=true;render();let ok=0;const bad=[];
+  const subj=`${PMSG.t&&PMSG.t!=='free'?lbl:'رسالة من فريق البرنامج'} · قافلة الربع الخالي · ${CFG.name||C}`;
+  const t=Date.now(),from={r:ntfSenderRole(),n:myName()},gid=t.toString(36)+Math.random().toString(36).slice(2,6);
+  for(const p of L){try{
+    if(isE){if(!MCP)throw new Error('Gmail غير متاح');const em=(p.email||'').trim();if(!emOk(em))throw new Error('لا بريد صالح');
       const body=[`السلام عليكم ${p.name||''}،`,'',text,'',`رابط المنصة: ${platLink(CFG.link)}`,'',...sigTxt().split('\n')].join('\n');
-      await gTimed(MCP.callTool('Gmail','send_message',{to:[(p.email||'').trim()],subject:subj,body,html:mailHTML(subj,body,'ppl')}));logA('بريد إلى '+(p.name||'مشارك')+': '+lbl);toast('أُرسل البريد')}
-    else{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),t=Date.now(),from={r:ntfSenderRole(),n:myName()};
-      await db.doc(`people/${p.id}/ntf/${id}`).set({C,t,from,text});try{await db.doc(`obs/${C}/ntf/${id}`).set({t,from,text,to:[],np:1,by:uid})}catch(e){}logA('إشعار إلى '+(p.name||'مشارك')+': '+lbl);toast('أُرسل الإشعار')}
-    PMSG=null;KEEP.pmX=''}
-  catch(e){toast('تعذّر الإرسال: '+((e&&e.message)||(PMSG&&PMSG.k==='e'?'تأكد من إذن Gmail':'')),7000)}
-  PMBUSY=false;render()}
+      await gTimed(MCP.callTool('Gmail','send_message',{to:[em],subject:subj,body,html:mailHTML(subj,body,'ppl')}))}
+    else await db.doc(`people/${p.id}/ntf/${gid}_${p.id.slice(0,6)}`).set({C,t,from,text});
+    ok++}catch(e){bad.push((p.name||'مشارك')+': '+((e&&e.message)||'تعذّر'));if(isE&&e&&/إذن|Gmail/.test(e.message||'')&&!ok)break}}
+  if(!isE&&ok){try{await db.doc(`obs/${C}/ntf/${gid}`).set({t,from,text,to:[],np:ok,by:uid})}catch(e){}}
+  if(ok)logA(`${isE?'بريد':'إشعار'} (${lbl}) إلى ${L.length===1?(L[0].name||'مشارك'):ok+' مشاركين'}`);
+  PMBUSY=false;
+  if(!bad.length){PMSG=null;KEEP.pmX='';toast(`أُرسل ${isE?'البريد':'الإشعار'}${L.length>1?' إلى '+ok:''}`)}
+  else toast(`${ok?`أُرسل إلى ${ok}، و`:''}تعذّر: ${bad.slice(0,3).join(' · ')}`,8000);
+  render()}
 function admPeople(){const C=route.C;setTimeout(()=>seenBackfill(C),1500);const q=PQ.trim();
   const F={all:['الكل',()=>true],pend:['بانتظار القبول',p=>CFG.admit==='approval'&&!ADM[p.id]],nopre:['لم يكمل القبلي',p=>!PC[p.id]?.pre],off:['غير متواجد الآن',p=>presOf(p.id).s!=='on'],on:['متفاعل الآن',p=>presOf(p.id).s==='on']};
   const L=PEOPLE.filter(p=>(!q||[p.name,p.org,p.title].some(v=>(v||'').includes(q)))&&F[PF][1](p));
@@ -3000,7 +3007,7 @@ function admPeople(){const C=route.C;setTimeout(()=>seenBackfill(C),1500);const 
   const sel=[...SELP].filter(u=>PEOPLE.some(p=>p.id===u));
   return dupBox()+`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">المشاركون (${PEOPLE.length})</h2><div class="row"><label for="pq" class="sr">بحث</label><input id="pq" data-keep="1" placeholder="ابحث بالاسم أو الجهة" value="${esc(PQ)}" style="width:220px">${DL?'<button class="btn sm" data-a="csv">تنزيل CSV</button>':''}</div></div>
    <div class="row" style="margin:10px 0">${Object.entries(F).filter(([k])=>k!=='pend'||CFG.admit==='approval').map(([k,[l,fn]])=>`<button class="btn sm ${PF===k?'on':''}" data-a="pf" data-k="${k}">${l} · ${PEOPLE.filter(fn).length}</button>`).join('')}</div>
-   ${sel.length?`<div class="bulk"><b>محدّد ${sel.length}</b>${CFG.admit==='approval'?'<button class="btn sm teal" data-a="bulkAdmit">قبول المحدّدين</button>':''}${CFG.assign&&CFG.assign!=='self'?`<select id="bulkT" aria-label="مجموعة" style="width:auto"><option value="">توزيع على مجموعة…</option>${Array.from({length:CFG.tables},(_,i)=>`<option value="${i+1}">مجموعة ${i+1}</option>`).join('')}</select><button class="btn sm" data-a="bulkT">تطبيق</button>`:''}<button class="btn sm" data-a="bulkClr">إلغاء التحديد</button></div>`:''}
+   ${sel.length?`<div class="bulk"><b>محدّد ${sel.length}</b>${CFG.admit==='approval'?'<button class="btn sm teal" data-a="bulkAdmit">قبول المحدّدين</button>':''}${CFG.assign&&CFG.assign!=='self'?`<select id="bulkT" aria-label="مجموعة" style="width:auto"><option value="">توزيع على مجموعة…</option>${Array.from({length:CFG.tables},(_,i)=>`<option value="${i+1}">مجموعة ${i+1}</option>`).join('')}</select><button class="btn sm" data-a="bulkT">تطبيق</button>`:''}<button class="btn sm ${PMSG&&PMSG.u==='*'&&PMSG.k==='n'?'on':''}" data-a="pmOpen" data-u="*" data-k="n">إشعار للمحدّدين</button>${MCP?`<button class="btn sm ${PMSG&&PMSG.u==='*'&&PMSG.k==='e'?'on':''}" data-a="pmOpen" data-u="*" data-k="e">بريد للمحدّدين</button>`:''}<button class="btn sm" data-a="bulkClr">إلغاء التحديد</button></div>${PMSG&&PMSG.u==='*'?`<table style="width:100%"><tbody>${pmBox(null)}</tbody></table>`:''}`:''}
    <div class="scroll"><table class="t"><thead><tr><th><input type="checkbox" data-sel="*" aria-label="تحديد الكل" style="width:20px;height:20px;min-height:auto" ${L.length&&L.every(p=>SELP.has(p.id))?'checked':''}></th><th>المشارك</th>${CFG.admit==='approval'?'<th>القبول</th>':''}<th>الحالة الآن</th><th>المراحل</th><th>المجموعة والدور</th><th>المدة في المحاكاة</th><th></th></tr></thead><tbody>${L.map(row).join('')||'<tr><td colspan="9" class="mute">لا نتائج.</td></tr>'}</tbody></table></div></div>`}
 
 const CHC={pre:'#c9ad7f',post:'var(--teal)',fol:'var(--warn)'},LVC=['','#ead8b4','#d9a84e','#4fa39f','#0a5867'];
@@ -3567,8 +3574,8 @@ async function onClick(e,b,a,d){
   if(a==='adt'){const k=d.k||'ov';if(k==='ppl'||k==='log'){ADT='ov';render();setTimeout(()=>{const e=document.getElementById(k==='ppl'?'ovPpl':'ovLog');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},60);return}ADT=k;return render()}
   if(a==='pf'){PF=d.k;return render()}
   if(a==='pdet'){PDET=PDET===d.u?null:d.u;return render()}
-  if(a==='pmOpen'){if(PMSG&&PMSG.u===d.u&&PMSG.k===d.k){PMSG=null;return render()}PMSG={u:d.u,k:d.k,t:'free'};KEEP.pmX='';return render()}
-  if(a==='pmClose'){PMSG=null;return render()}
+  if(a==='pmOpen'){PMBUSY=false;if(PMSG&&PMSG.u===d.u&&PMSG.k===d.k){PMSG=null;return render()}PMSG={u:d.u,k:d.k,t:'free'};KEEP.pmX='';return render()}
+  if(a==='pmClose'){PMSG=null;PMBUSY=false;return render()}
   if(a==='pmT'){if(!PMSG)return;PMSG.t=d.k;KEEP.pmX=pmText(d.k);return render()}
   if(a==='pmSend')return pmSend();
   if(a==='invRem')return invRemind(d.k);
