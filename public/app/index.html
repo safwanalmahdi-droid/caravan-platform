@@ -1020,9 +1020,9 @@ async function intAct(a,d,el){
     const L=(INT.list||[]).filter(x=>ISEL.has(x.id));
     if(a==='ipre'){const n=await intSet(L.map(x=>x.id),{st:'pre',c:c.id});toast(`قُبل ${n} مبدئياً وأُسندوا إلى «${c.name||c.id}»`);ISEL.clear();return render(),true}
     if(!MCP){toast('إرسال البريد يحتاج ربط Gmail');return true}
-    let ok=0,bad=0;for(const x of L){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.a.email||'')){bad++;continue}IBUSY=`جارٍ الإرسال ${ok+bad+1}/${L.length}`;render();let tk=null;try{tk=await preMake(c.id,{name:x.a.name||'',email:x.a.email||'',phone:(x.a.phone||'').replace(/[^\d]/g,'').replace(/^966/,'0'),org:x.a.org||'',title:x.a.title||'',gender:/أنثى|ذكر/.test(x.a.gender||'')?x.a.gender:''})}catch(e){tk=null}const m=intInvite(x,c,tk);
-      try{await MCP.callTool('Gmail','send_message',{to:[m.to],subject:m.subject,body:m.body,html:mailHTML(m.subject,m.body,'ppl')});await intSet([x.id],{st:'inv',c:c.id,inv:Date.now()});ok++}catch(e){bad++;if(e&&(e.code==='server_not_connected'||e.code==='not_granted'||e.code==='needs_reauth')){IBUSY='';toast('تعذّر الإرسال: اربط Gmail واسمح للمنصة باستخدامه');return render(),true}}}
-    IBUSY='';ISEL.clear();toast(`أُرسلت ${ok} دعوة${bad?` · تعذّر ${bad}`:''}`);return render(),true}
+    let ok=0,bad=0;const why=[];for(const x of L){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(x.a.email||'').trim())){bad++;why.push((x.a.name||'')+': البريد غير صحيح «'+(x.a.email||'فارغ')+'»');continue}IBUSY=`جارٍ الإرسال ${ok+bad+1}/${L.length}`;render();let tk=null;try{tk=await preMake(c.id,{name:x.a.name||'',email:x.a.email||'',phone:(x.a.phone||'').replace(/[^\d]/g,'').replace(/^966/,'0'),org:x.a.org||'',title:x.a.title||'',gender:/أنثى|ذكر/.test(x.a.gender||'')?x.a.gender:''})}catch(e){tk=null}const m=intInvite(x,c,tk);
+      try{await gTimed(MCP.callTool('Gmail','send_message',{to:[String(m.to).trim()],subject:m.subject,body:m.body,html:mailHTML(m.subject,m.body,'ppl')}));await intSet([x.id],{st:'inv',c:c.id,inv:Date.now()});ok++}catch(e){bad++;why.push((x.a.name||'')+': '+((e&&e.message)||'تعذّر'));if(e&&(e.code==='server_not_connected'||e.code==='not_granted'||e.code==='needs_reauth'||/دقيقتين/.test(e.message||''))){IBUSY='';toast('تعذّر الإرسال: '+((e&&e.message)||'اسمح للمنصة باستخدام Gmail'),9000);return render(),true}}}
+    IBUSY='';ISEL.clear();toast(`أُرسلت ${ok} دعوة${bad?` · تعذّر ${bad}: ${why.slice(0,2).join(' · ')}`:''}`,bad?9000:3400);return render(),true}
   return false}
 
 
