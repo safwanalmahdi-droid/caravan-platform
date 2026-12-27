@@ -321,6 +321,9 @@ for (let r = 1; r <= 7; r++) {
       if (await has(p, 'resolve')) { if (r === 1) { await shot(p, 'r1-leader'); await dump(p, 'r1-leader'); } await clickA(p, 'resolve', null, { wait: 2500 }); if (await has(p, 'resolveX')) await clickA(p, 'resolveX', null, { wait: 2500 }); done = true; await shot(p, `r${r}-after`); await dump(p, `r${r}-after`); break; }
     }
     if (!done) throw new Error('لم يظهر زر إنهاء الجولة للقائد');
+    if (r === 1) { const q = P[1]; await settle(q.page, 2500); const t1 = await q.page.locator('#rto').innerText().catch(() => '');
+      LOG.steps.push({ name: 'شاشة رحلة الفريق بعد الجولة 1', ok: /رحلة الفريق في الجولة/.test(t1), ms: 0, err: t1.slice(0, 120) }); await shot(q, 'rto-team');
+      await sleep(14000); const t2 = await q.page.locator('#rto').innerText().catch(() => ''); LOG.steps.push({ name: 'بعد 15 ثانية: حدث الجولة', ok: /متابعة إلى الجولة/.test(t2), ms: 0, err: t2.slice(0, 120) }); await shot(q, 'rto-event'); }
   });
 if (r === 1 || r === 7) await diagC('بعد الجولة ' + r);
 }
@@ -402,6 +405,12 @@ await step('المشارك 1: التقرير واعتماد الخطة', async (
   else throw new Error('نموذج اعتماد الخطة غير ظاهر للمشارك (قد يحتاج فتح مرحلة التقرير)');
 });
 
+await step('الميسّر: التقرير والخطة لمشارك', async () => {
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 3000); await clickA(owner, 'crPh', 'post', { wait: 1500 });
+  const b = owner.page.locator('[data-a="repV"]').first(); if (!(await b.count())) throw new Error('لا زر التقرير والخطة');
+  let hit = false; for (let i = 0; i < await owner.page.locator('[data-a="repV"]').count(); i++) { await owner.page.locator('[data-a="repV"]').nth(i).evaluate(el => el.click()); await settle(owner.page, 2500); const t = await owner.page.locator('.popw').innerText().catch(() => ''); if (/اعتمدها/.test(t)) { hit = true; await shot(owner, 'fac-rep-plan'); break } await owner.page.locator('[data-a="repVX"]').first().evaluate(el => el.click()).catch(() => {}); await sleep(400) }
+  if (!hit) throw new Error('لم تظهر خطة معتمدة لأي مشارك');
+});
 await step('بعد الجولات: المشارك والميسّر والمدير', async () => {
   for (const p of P) { await p.page.goto(BASE + '#c-' + C); }
   await settle(P[0].page, 3000); await shot(P[0], 'end-home'); await dump(P[0], 'end-home');
