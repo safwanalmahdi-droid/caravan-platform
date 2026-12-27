@@ -37,6 +37,8 @@ beforeEach(async () => {
     await setDoc(doc(db, `obs/${C}/cfg/team`), { fac: { email: 'fac@x.com' } });
     await setDoc(doc(db, `obs/${C2}/cfg/team`), { fac: { email: 'other@x.com' } });
     await setDoc(doc(db, 'intk/1'), { st: 'new' });
+    await setDoc(doc(db, 'intk/2'), { st: 'inv', c: C, em: 'i@x.com' });
+    await setDoc(doc(db, 'intk/3'), { st: 'inv', c: C2, em: 'j@x.com' });
     await setDoc(doc(db, 'sys/secrets'), { jotformKey: 'k' });
     await setDoc(doc(db, `cfg/${C}/pre/abc`), { ct: 'x' });
   });
@@ -98,6 +100,12 @@ test('الميسّر: دفعته فقط', async () => {
   await assertFails(getDoc(doc(db, `obs/${C2}/cfg/team`)));
   await assertFails(setDoc(doc(db, `cfg/${C2}/adm/p1`), { s: 'ok' }));
   await assertFails(getDoc(doc(db, 'intk/1')));
+  await assertSucceeds(getDoc(doc(db, 'intk/2')));
+  await assertSucceeds(getDocs(query(collection(db, 'intk'), where('c', '==', C))));
+  await assertSucceeds(setDoc(doc(db, 'intk/2'), { st: 'inv', c: C, em: 'i@x.com', n: 2 }));
+  await assertFails(setDoc(doc(db, 'intk/2'), { st: 'inv', c: C2, em: 'i@x.com' }));
+  await assertFails(getDoc(doc(db, 'intk/3')));
+  await assertFails(getDocs(collection(db, 'intk')));
   await assertFails(getDoc(doc(db, 'sys/secrets')));
   await assertFails(setDoc(doc(db, 'staff/fac@x.com'), { cohorts: [C, C2] }));   // لا يوسّع صلاحيته
   await assertSucceeds(getDoc(doc(db, 'staff/fac@x.com')));
