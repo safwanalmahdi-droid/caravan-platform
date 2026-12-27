@@ -723,7 +723,7 @@ function bMetrics(T,g){const sc=scoreOf(g),rc=reachOf(g),far=rc.lastIndexOf(true
 const BTRS=[['res','النتيجة والإنجاز'],['info','تدفق المعلومات'],['dec','القرار تحت الضغط'],['val','القيم والمسؤولية'],['goal','الهدف الفردي والجماعي'],['res2','الموارد والمخاطرة'],['com','التواصل وصناعة القرار']];
 let BFULL=false,BALL=false;
 function boardBox(){const list=Object.entries(AT).filter(([T,g])=>g).map(([T,g])=>[+T,g]).sort((a,b)=>a[0]-b[0]);
-  if(!showBoard)return `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><div><h2>لوحة الختام: محاور النقاش</h2><p class="small mute">بعد انتهاء الرحلة وعرض «أبرز المواقف والأحداث»: سبعة محاور للحوار بين الميسّر والمجموعات، لكل محور أرقامه ومقارنته وأسئلته.</p></div><button class="btn teal" data-a="board">عرض اللوحة</button></div></div>`;
+  if(!showBoard)return `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><div><h2>لوحة الختام: محاور النقاش</h2><p class="small mute">سبعة محاور نعود فيها إلى الرحلة: ماذا حدث؟ ولماذا؟ وماذا يعني ذلك في عملك؟</p></div><button class="btn teal" data-a="board">عرض اللوحة</button></div></div>`;
   boardStats(list);
   const M=list.map(([T,g])=>bMetrics(T,g)),done=M.filter(x=>x.g.over),av=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,f=v=>v==null?'—':Math.round(v);
   const gl=T=>'المجموعة '+T,hl=x=>BG&&x.T===BG?' class="bsel"':'';const best=(a,k)=>a.length?a.reduce((m,x)=>x[k]>m[k]?x:m):null,worst=(a,k)=>a.length?a.reduce((m,x)=>x[k]<m[k]?x:m):null;
@@ -757,13 +757,13 @@ function boardBox(){const list=Object.entries(AT).filter(([T,g])=>g).map(([T,g])
     qs=['من تكلم أكثر، ومن صمت؟ وهل كان الصامت يملك ما يقوله؟','هل كانت المقترحات تُناقش أم تُمرَّر بالتصويت السريع؟','ما الفرق بين كثرة الكلام وجودة الحوار في فريقكم؟']}
   return {body,ins,qs}};
   const BFQ={res:['البداية واحدة والموارد متقاربة في القطاع كذلك: ما الذي يصنع الفرق بين مبادرة تنجح وأخرى تتعثر في ميدانك؟'],info:['ما المعلومة التي يحتفظ بها فريقك أو شركاؤك اليوم ولا تصل إليك في وقتها؟ وكيف تجعل مشاركتها آمنة؟'],dec:['تذكّر قراراً حاسماً اتخذته مؤخراً تحت ضغط الوقت: من كان ينبغي أن يشارك فيه، وماذا ستفعل في المرة القادمة؟'],val:['متى تعارضت مصلحة مؤسستك مع حاجة مستفيد خارج نطاقها، أو مع التزام لجهة مانحة؟ وكيف حسمته؟'],goal:['هل أهداف أفراد فريقك معلنة ومتسقة مع هدف المؤسسة؟ وأين تتعارض اليوم؟'],res2:['أين تدّخر مؤسستك موارد خوفاً من المستقبل، وأين تحتاج إلى مخاطرة محسوبة الآن؟'],com:['من الصامت في اجتماعات فريقك، وما الذي يحتاجه ليتكلم؟ وهل حوارك مع فريقك كثير أم عميق؟']};
-  const secHTML=(k,i)=>{const o=sec(k);return `<div class="bbody" id="bs-${k}"><h3 style="margin-top:0">${i+1}. ${BTRS[i][1]}</h3>${o.body}${o.ins?`<p class="ins"><b>القراءة:</b> ${o.ins}</p>`:''}<div class="bqf">${Q(o.qs)}<div class="bq bfield"><b>الانعكاس على الميدان</b><ol>${(BFQ[k]||[]).map(q=>`<li>${q}</li>`).join('')}</ol><span class="small mute">يُجمع في الاستخلاص ويُبنى عليه «واقع عملك» في التقييم البعدي.</span></div></div></div>`};
+  const secHTML=(k,i)=>{const o=sec(k);return `<div class="bbody" id="bs-${k}"><h3 style="margin-top:0">${i+1}. ${BTRS[i][1]}</h3>${o.body}${o.ins?`<p class="ins"><b>القراءة:</b> ${o.ins}</p>`:''}<div class="bqf">${Q(o.qs)}<div class="bq bfield"><b>وفي ميدانك؟</b><ol>${(BFQ[k]||[]).map(q=>`<li>${q}</li>`).join('')}</ol></div></div></div>`};
   const gIns=focus?(()=>{const x=focus,others=done.filter(y=>y.T!==x.T);const rk=[...done].sort((a,b)=>b.total-a.total).findIndex(y=>y.T===x.T)+1;return `<div class="bfoc"><b>${gl(x.T)}:</b> النتيجة ${x.total}${rk?` (الترتيب ${rk} من ${done.length})`:''} · وصل ${x.tops}/5 · مؤشر الانفتاح ${x.open}% · قرارات موفقة ${x.ev.filter(v=>v).length}/${x.ev.filter(v=>v!=null).length} · أهداف فردية ${x.gm}/5${others.length?` · متوسط بقية المجموعات ${f(av(others.map(y=>y.total)))}`:''}</div>`})():'';
   const kp=[[done.length+'/'+M.length,'رحلات مكتملة'],[f(av(done.map(x=>x.total))),'متوسط النتيجة'],[done.reduce((a,x)=>a+x.tops,0)+'/'+done.length*5,'وصلوا إلى السُّلَيِّل'],[f(av(M.map(x=>x.open)))+'%','متوسط الانفتاح'],[M.filter(x=>x.trav===2).length,'مجموعات أنقذت المسافر']];
   return `<div class="card brd${BFULL?' bfull':''}" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0;border:0;padding:0">لوحة الختام: محاور النقاش</h2><div class="row" style="gap:6px"><button class="btn sm ${BFULL?'on':''}" data-a="bFull">${BFULL?'خروج من ملء الشاشة':'ملء الشاشة'}</button>${BFULL?'':'<button class="btn sm" data-a="board">إخفاء</button>'}</div></div>
    <div class="bkp">${kp.map(k=>`<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>
-   <div class="grid" style="margin-top:6px"><div>${boardMap(list)}</div><div><p class="small mute" style="margin:0 0 6px">اختر مجموعة لإبرازها في كل المحاور، أو «الكل» للمقارنة.</p><div class="row">${[0,...list.map(([T])=>T)].map(T=>`<button class="btn sm ${BG===T?'on':''}" data-a="bG" data-k="${T}">${T?'المجموعة '+T:'الكل'}</button>`).join('')}</div>${gIns}</div></div>
-   <div class="btabs" role="tablist">${BTRS.map(([k,l],i)=>`<button role="tab" aria-selected="${!BALL&&BTR===k}" class="${!BALL&&BTR===k?'on':''}" data-a="bTr" data-k="${k}"><span>${i+1}</span>${l}</button>`).join('')}<button class="${BALL?'on':''}" data-a="bAll" title="كل المحاور في لوحة واحدة، ينزل الميسّر عبرها">كل المحاور متتابعة</button></div>
+   <div class="grid" style="margin-top:6px"><div>${boardMap(list)}</div><div><p class="small mute" style="margin:0 0 6px">كل المجموعات معاً، أو مجموعة واحدة.</p><div class="row">${[0,...list.map(([T])=>T)].map(T=>`<button class="btn sm ${BG===T?'on':''}" data-a="bG" data-k="${T}">${T?'المجموعة '+T:'الكل'}</button>`).join('')}</div>${gIns}</div></div>
+   <div class="btabs" role="tablist">${BTRS.map(([k,l],i)=>`<button role="tab" aria-selected="${!BALL&&BTR===k}" class="${!BALL&&BTR===k?'on':''}" data-a="bTr" data-k="${k}"><span>${i+1}</span>${l}</button>`).join('')}<button class="${BALL?'on':''}" data-a="bAll" title="كل المحاور في لوحة واحدة">كل المحاور متتابعة</button></div>
    ${BALL?BTRS.map(([k],i)=>secHTML(k,i)).join(''):secHTML(BTR,BTRS.findIndex(t=>t[0]===BTR))}</div>`}
 
 function teamSummary(){const g=G;const rc=reachOf(g);const H=g.hist||[];
@@ -891,7 +891,7 @@ function missMark(ids,msg){document.querySelectorAll('.miss,.missbox').forEach(e
   if(els[0]){try{els[0].scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}const f=els[0].matches('input,select,textarea')?els[0]:els[0].querySelector('input,select,textarea');if(f)try{f.focus({preventScroll:true})}catch(x){}}
   toast(msg||(els.length>1?`أكمل الحقول المحددة باللون الأحمر (${els.length})`:'أكمل الحقل المحدد باللون الأحمر'));return true}
 function reqBlock(sc){if(!sc)return false;const miss=[];sc.querySelectorAll('[data-req]').forEach(e=>{if(e.disabled||e.closest('[hidden]'))return;const v=(e.value||'').trim();const bad=e.type==='checkbox'?!e.checked:e.dataset.req==='email'?!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v):!v;if(bad)miss.push(e)});return miss.length?missMark(miss):false}
-function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,3400)}
+function toast(t,ms){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,ms||3400)}
 function qual(h){return h>70?['بحالة جيدة','var(--ok)']:h>40?['متعب','var(--warn)']:h>20?['منهك','var(--acc)']:['في خطر','var(--bad)']}
 function newCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(R()*a.length)];return s}
 const clone=o=>JSON.parse(JSON.stringify(o??null));
@@ -1529,6 +1529,7 @@ function partView(){
   if(!uid)return head('قافلة الربع الخالي')+`<div class="card"><p>تعذّر التعرف على جهازك. أعد تحميل الصفحة، وتأكد من أن المتصفح لا يمنع حفظ بيانات المواقع.</p></div>`;
   if(!CFG)return head('قافلة الربع الخالي')+`<div class="card"><p class="mute">جارٍ تحميل بيانات الدفعة ${esc(C)}… إذا استمرت هذه الرسالة فتأكد من رمز الدفعة.</p><button class="btn" data-a="nav" data-h="#">رجوع</button></div>`;
   if(!meLoaded)return head('قافلة الربع الخالي')+'<p class="mute">جارٍ التحميل…</p>';
+  if(admin&&!local.on){AS=null;return head('قافلة الربع الخالي','أنت مسجّل دخولاً بحساب فريق العمل')+`<div class="card"><h2>هذه صفحة المشاركين</h2><p>رحلة المشارك (التسجيل، والتقييم الذاتي القبلي والبعدي، والمحاكاة) للمشاركين فقط، ولا يجريها أعضاء الفريق ولا مدير البرنامج ولا المشرف العام بحساباتهم.</p><p class="small mute">لمعاينة ما يراه المشارك استخدم «معاينة رحلة المشارك» في حساب الميسّر، وللتجربة استخدم «جهاز واحد».</p><div class="row"><button class="btn pri" data-a="nav" data-h="#f-${esc(C)}">حساب الميسّر</button><button class="btn" data-a="nav" data-h="#o-${esc(C)}">${obsOn()?'حساب الملاحظ':'مراجعة التقارير'}</button>${OWNER?`<button class="btn" data-a="nav" data-h="#a-${esc(C)}">لوحة الدفعة</button>`:''}</div></div>`}
   if(AS)return assessView();
   const o=OPN(MYC&&MYC.over);
   const regd=ME&&(ME.cohorts||[]).includes(C);
@@ -2951,10 +2952,12 @@ function invitedBox(){if(!OWNER&&route.k!=='fac')return '';const C=route.C;const
 async function invRemind(id){const v=IST[id];if(!v||INRB||!MCP)return;const C=route.C;INRB=id;render();
   try{const tk=await preMake(C,{name:v.nm||'',email:v.em});const x={a:{name:v.nm||'',email:v.em}};const c={...CFG,id:C};const m=intInvite(x,c,tk);
     const subj=v.st==='inv'?`تذكير بالتسجيل · قافلة الربع الخالي · ${CFG.name||C}`:m.subject;const body=v.st==='inv'?m.body.replace(/شكراً لتسجيل اهتمامك[^\n]*\n/,'نذكّرك بدعوتك إلى «قافلة الربع الخالي»، نشاط المحاكاة الافتراضي للقيادات، ولم تكمل تسجيلك بعد.\n'):m.body;
-    await MCP.callTool('Gmail','send_message',{to:[v.em],subject:subj,body,html:mailHTML(subj,body,'ppl')});await invMark(C,v.em,v.nm);logA((v.st==='inv'?'تذكير بالتسجيل إلى ':'دعوة إلى ')+(v.nm||v.em));toast('أُرسل البريد')}
-  catch(e){toast('تعذّر الإرسال: تأكد من ربط Gmail')}INRB='';render()}
+    await gTimed(MCP.callTool('Gmail','send_message',{to:[v.em],subject:subj,body,html:mailHTML(subj,body,'ppl')}));await invMark(C,v.em,v.nm);logA((v.st==='inv'?'تذكير بالتسجيل إلى ':'دعوة إلى ')+(v.nm||v.em));toast('أُرسل البريد')}
+  catch(e){toast('تعذّر الإرسال: '+((e&&e.message)||'تأكد من إذن Gmail'),7000)}INRB='';render()}
 /* ===== رسالة لمشارك واحد من «نظرة عامة»: إشعار داخل المنصة أو بريد (للمدير فقط) ===== */
 let PMSG=null,PMBUSY=false;
+/* لا تبقى الصفحة معلّقة إن بقيت نافذة إذن Google مفتوحة أو مخفية خلف المتصفح */
+const gTimed=pr=>Promise.race([pr,new Promise((_,j)=>setTimeout(()=>j({message:'لم يكتمل إذن Gmail خلال دقيقتين. ابحث عن نافذة Google (قد تكون خلف المتصفح أو محجوبة من شريط العنوان)، وأكمل الموافقة مع تفعيل خيار «إرسال البريد نيابة عنك»، ثم أعد الإرسال.'}),120000))]);
 const PMT=[['pre','تذكير بالتقييم القبلي'],['day','تأكيد موعد الورشة'],['post','تذكير بالتقييم البعدي'],['plan','اعتماد الخطة'],['fu','لقاء المتابعة'],['free','نص حر']];
 function pmText(k){const sc=CFG.sched||{},fm=CFG.fm||{};
   if(k==='pre')return 'تذكير: لم تكمل التقييم الذاتي القبلي بعد. افتح رابطك واضغط «ابدأ» في صفحة رحلتك، ويستغرق نحو 10 دقائق، وهو من متطلبات الشهادة.';
@@ -2964,27 +2967,36 @@ function pmText(k){const sc=CFG.sched||{},fm=CFG.fm||{};
   if(k==='fu')return `تذكير بلقاء المتابعة بعد 30 يوماً${fm.d?` يوم ${dAr(fm.d)}${fm.f?` من ${fm.f} إلى ${fm.t||''}`:''}`:''}، عن بُعد لمدة ساعة تقريباً، وتجد رابطه في صفحة رحلتك. احضر ومعك خطتك، فحضوره وتقديم التغذية الراجعة فيه من متطلبات الشهادة.`;
   return ''}
 function pmBox(p){const k=PMSG.k,t=PMSG.t||'free';return `<tr class="pdet"><td colspan="9"><div class="card" style="margin:0;border:2px solid var(--teal)">
-  <div class="row" style="justify-content:space-between"><b>${k==='e'?'رسالة بالبريد إلى':'إشعار داخل المنصة إلى'} ${esc(p.name||'المشارك')}</b><button class="btn sm" data-a="pmClose">إغلاق</button></div>
-  <p class="small mute" style="margin:4px 0 8px">${k==='e'?'تُرسل من بريدك في Gmail بتصميم رسائل البرنامج، ومعها رابط المنصة.':'يظهر له عند جرس «الإشعارات» في المنصة، مع تنبيه فوري إن كان متصلاً.'}</p>
+  <div class="row" style="justify-content:space-between"><b>${k==='e'?'رسالة بالبريد إلى':'إشعار داخل المنصة إلى'} ${p?esc(p.name||'المشارك'):'المحدّدين ('+pmTargets().length+')'}</b><button class="btn sm" data-a="pmClose">إغلاق</button></div>
+  <p class="small mute" style="margin:4px 0 8px">${k==='e'?'تُرسل من بريدك في Gmail بتصميم رسائل البرنامج، ومعها رابط المنصة.':'يظهر له عند جرس «الإشعارات» في المنصة، مع تنبيه فوري إن كان متصلاً.'}${p?'':' تصل لكل شخص رسالة مستقلة باسمه.'}</p>
   <div class="row" style="gap:6px;margin-bottom:8px">${PMT.map(([v,l])=>`<button class="nch ${t===v?'on':''}" data-a="pmT" data-k="${v}">${l}</button>`).join('')}</div>
   <label for="pmX" class="sr">نص الرسالة</label><textarea id="pmX" data-keep="1" rows="4" placeholder="اكتب الرسالة">${esc(KEEP.pmX||'')}</textarea>
   <div class="row" style="margin-top:8px"><button class="btn pri" data-a="pmSend" ${PMBUSY?'disabled':''}>${PMBUSY?'جارٍ الإرسال…':k==='e'?'أرسل البريد':'أرسل الإشعار'}</button></div></div></td></tr>`}
-async function pmSend(){if(PMBUSY||!PMSG)return;const p=PEOPLE.find(x=>x.id===PMSG.u);const text=(KEEP.pmX||'').trim();if(!p)return;if(!text)return missMark(['pmX'],'اكتب نص الرسالة');
-  const C=route.C,lbl=(PMT.find(x=>x[0]===(PMSG.t||'free'))||[])[1]||'رسالة من فريق البرنامج';PMBUSY=true;render();
-  try{if(PMSG.k==='e'){if(!MCP)throw new Error('Gmail غير متاح');const subj=`${PMSG.t&&PMSG.t!=='free'?lbl:'رسالة من فريق البرنامج'} · قافلة الربع الخالي · ${CFG.name||C}`;
+const pmTargets=()=>PMSG&&PMSG.u==='*'?PEOPLE.filter(x=>SELP.has(x.id)):PEOPLE.filter(x=>PMSG&&x.id===PMSG.u);
+async function pmSend(){if(PMBUSY||!PMSG)return;const L=pmTargets();const text=(KEEP.pmX||'').trim();if(!L.length)return toast('لم يُحدَّد أحد');if(!text)return missMark(['pmX'],'اكتب نص الرسالة');
+  const C=route.C,lbl=(PMT.find(x=>x[0]===(PMSG.t||'free'))||[])[1]||'رسالة من فريق البرنامج',isE=PMSG.k==='e';PMBUSY=true;render();let ok=0;const bad=[];
+  const subj=`${PMSG.t&&PMSG.t!=='free'?lbl:'رسالة من فريق البرنامج'} · قافلة الربع الخالي · ${CFG.name||C}`;
+  const t=Date.now(),from={r:ntfSenderRole(),n:myName()},gid=t.toString(36)+Math.random().toString(36).slice(2,6);
+  for(const p of L){try{
+    if(isE){if(!MCP)throw new Error('Gmail غير متاح');const em=(p.email||'').trim();if(!emOk(em))throw new Error('لا بريد صالح');
       const body=[`السلام عليكم ${p.name||''}،`,'',text,'',`رابط المنصة: ${platLink(CFG.link)}`,'',...sigTxt().split('\n')].join('\n');
-      await MCP.callTool('Gmail','send_message',{to:[(p.email||'').trim()],subject:subj,body,html:mailHTML(subj,body,'ppl')});logA('بريد إلى '+(p.name||'مشارك')+': '+lbl);toast('أُرسل البريد')}
-    else{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),t=Date.now(),from={r:ntfSenderRole(),n:myName()};
-      await db.doc(`people/${p.id}/ntf/${id}`).set({C,t,from,text});try{await db.doc(`obs/${C}/ntf/${id}`).set({t,from,text,to:[],np:1,by:uid})}catch(e){}logA('إشعار إلى '+(p.name||'مشارك')+': '+lbl);toast('أُرسل الإشعار')}
-    PMSG=null;KEEP.pmX=''}
-  catch(e){toast('تعذّر الإرسال'+(PMSG&&PMSG.k==='e'?': تأكد من ربط Gmail':''))}
-  PMBUSY=false;render()}
+      await gTimed(MCP.callTool('Gmail','send_message',{to:[em],subject:subj,body,html:mailHTML(subj,body,'ppl')}))}
+    else await db.doc(`people/${p.id}/ntf/${gid}_${p.id.slice(0,6)}`).set({C,t,from,text});
+    ok++}catch(e){bad.push((p.name||'مشارك')+': '+((e&&e.message)||'تعذّر'));if(isE&&e&&/إذن|Gmail/.test(e.message||'')&&!ok)break}}
+  if(!isE&&ok){try{await db.doc(`obs/${C}/ntf/${gid}`).set({t,from,text,to:[],np:ok,by:uid})}catch(e){}}
+  if(ok)logA(`${isE?'بريد':'إشعار'} (${lbl}) إلى ${L.length===1?(L[0].name||'مشارك'):ok+' مشاركين'}`);
+  PMBUSY=false;
+  if(!bad.length){PMSG=null;KEEP.pmX='';toast(`أُرسل ${isE?'البريد':'الإشعار'}${L.length>1?' إلى '+ok:''}`)}
+  else toast(`${ok?`أُرسل إلى ${ok}، و`:''}تعذّر: ${bad.slice(0,3).join(' · ')}`,8000);
+  render()}
+function teamEms(){const S=new Set(((window.CARAVAN||{}).owners||[]).map(e=>String(e).toLowerCase()));const T=TEAM||{};[T.fac,...(T.list||[]),...(T.facx||[]),T.coord,...(T.coordx||[])].forEach(o=>{if(o&&o.email)S.add(String(o.email).trim().toLowerCase())});return S}
+const isTm=p=>teamEms().has(String((p&&p.email)||'').trim().toLowerCase());
 function admPeople(){const C=route.C;setTimeout(()=>seenBackfill(C),1500);const q=PQ.trim();
-  const F={all:['الكل',()=>true],pend:['بانتظار القبول',p=>CFG.admit==='approval'&&!ADM[p.id]],nopre:['لم يكمل القبلي',p=>!PC[p.id]?.pre],off:['غير متواجد الآن',p=>presOf(p.id).s!=='on'],on:['متفاعل الآن',p=>presOf(p.id).s==='on']};
+  const F={all:['الكل',()=>true],par:['المشاركون',p=>!isTm(p)],tm:['أعضاء الفريق',p=>isTm(p)],pend:['بانتظار القبول',p=>CFG.admit==='approval'&&!ADM[p.id]],nopre:['لم يكمل القبلي',p=>!PC[p.id]?.pre],off:['غير متواجد الآن',p=>presOf(p.id).s!=='on'],on:['متفاعل الآن',p=>presOf(p.id).s==='on']};
   const L=PEOPLE.filter(p=>(!q||[p.name,p.org,p.title].some(v=>(v||'').includes(q)))&&F[PF][1](p));
   const ph=c=>[['القبلي',c.pre],['الورشة',c.role],['البعدي',c.post],['المتابعة',c.follow]].map(([l,v])=>`<span class="ph ${v?'d':''}" title="${l}">${l}</span>`).join('');
   const row=p=>{const c=PC[p.id]||{};const ad=ADM[p.id];const pr=presOf(p.id);const open=PDET===p.id;const rep=OREP[p.id];
-   return `<tr class="${SELP.has(p.id)?'selr':''}"><td><input type="checkbox" data-sel="${p.id}" aria-label="تحديد ${esc(p.name)}" ${SELP.has(p.id)?'checked':''} style="width:20px;height:20px;min-height:auto"></td><td><b>${esc(p.name)}</b><br><span class="small mute">${esc(p.org)} · ${esc(p.title)}</span></td>
+   return `<tr class="${SELP.has(p.id)?'selr':''}"><td><input type="checkbox" data-sel="${p.id}" aria-label="تحديد ${esc(p.name)}" ${SELP.has(p.id)?'checked':''} style="width:20px;height:20px;min-height:auto"></td><td><b>${esc(p.name)}</b>${isTm(p)?' <span class="tag warn">عضو الفريق</span>':''}<br><span class="small mute">${esc(p.org)} · ${esc(p.title)}</span></td>
     ${CFG.admit==='approval'?`<td>${ad&&ad.s==='ok'?'<span class="tag ok">مقبول</span>':ad&&ad.s==='no'?'<span class="tag bad">مرفوض</span>':'<span class="tag">بانتظار</span>'}</td>`:''}
     <td>${presChip(p.id)}</td><td><div class="phs">${ph(c)}</div></td><td>${c.table?'م'+c.table+' · '+esc(rLbl(c)):c.aT?'م'+c.aT:'—'}</td><td>${pr.tm?fmtT(pr.tm):'—'}</td>
     <td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm ${PMSG&&PMSG.u===p.id&&PMSG.k==='n'?'on':''}" data-a="pmOpen" data-u="${p.id}" data-k="n" title="إشعار داخل المنصة">إشعار</button>${MCP&&emOk((p.email||'').trim())?`<button class="btn sm ${PMSG&&PMSG.u===p.id&&PMSG.k==='e'?'on':''}" data-a="pmOpen" data-u="${p.id}" data-k="e" title="رسالة بالبريد">بريد</button>`:''}<button class="btn sm ${open?'on':''}" data-a="pdet" data-u="${p.id}">${open?'إغلاق':'التفاصيل'}</button></div></td></tr>
@@ -2996,9 +3008,9 @@ function admPeople(){const C=route.C;setTimeout(()=>seenBackfill(C),1500);const 
       ${CFG.roleMode==='admin'?`<select class="asgR" data-u="${p.id}" aria-label="دور ${esc(p.name)}" style="width:auto"><option value="">الدور</option>${ROLES.map(r=>`<option value="${r.id}" ${c.aR===r.id?'selected':''}>${r.n}</option>`).join('')}</select>`:''}
       <button class="btn sm" data-a="copyMsg" data-u="${p.id}">نسخ رسالة المتابعة</button>${!OWNER?'':delArm===p.id?`<button class="btn sm pri" data-a="delP" data-u="${p.id}">تأكيد الحذف</button>`:`<button class="btn sm" data-a="delArm" data-u="${p.id}">حذف</button>`}</div></div></td></tr>`:''}`};
   const sel=[...SELP].filter(u=>PEOPLE.some(p=>p.id===u));
-  return dupBox()+`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">المشاركون (${PEOPLE.length})</h2><div class="row"><label for="pq" class="sr">بحث</label><input id="pq" data-keep="1" placeholder="ابحث بالاسم أو الجهة" value="${esc(PQ)}" style="width:220px">${DL?'<button class="btn sm" data-a="csv">تنزيل CSV</button>':''}</div></div>
+  return dupBox()+`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">المعنيون بالدفعة (${PEOPLE.filter(p=>!isTm(p)).length} مشاركاً${PEOPLE.some(isTm)?' · '+PEOPLE.filter(isTm).length+' من الفريق':''})</h2><div class="row"><label for="pq" class="sr">بحث</label><input id="pq" data-keep="1" placeholder="ابحث بالاسم أو الجهة" value="${esc(PQ)}" style="width:220px">${DL?'<button class="btn sm" data-a="csv">تنزيل CSV</button>':''}</div></div>
    <div class="row" style="margin:10px 0">${Object.entries(F).filter(([k])=>k!=='pend'||CFG.admit==='approval').map(([k,[l,fn]])=>`<button class="btn sm ${PF===k?'on':''}" data-a="pf" data-k="${k}">${l} · ${PEOPLE.filter(fn).length}</button>`).join('')}</div>
-   ${sel.length?`<div class="bulk"><b>محدّد ${sel.length}</b>${CFG.admit==='approval'?'<button class="btn sm teal" data-a="bulkAdmit">قبول المحدّدين</button>':''}${CFG.assign&&CFG.assign!=='self'?`<select id="bulkT" aria-label="مجموعة" style="width:auto"><option value="">توزيع على مجموعة…</option>${Array.from({length:CFG.tables},(_,i)=>`<option value="${i+1}">مجموعة ${i+1}</option>`).join('')}</select><button class="btn sm" data-a="bulkT">تطبيق</button>`:''}<button class="btn sm" data-a="bulkClr">إلغاء التحديد</button></div>`:''}
+   ${sel.length?`<div class="bulk"><b>محدّد ${sel.length}</b>${CFG.admit==='approval'?'<button class="btn sm teal" data-a="bulkAdmit">قبول المحدّدين</button>':''}${CFG.assign&&CFG.assign!=='self'?`<select id="bulkT" aria-label="مجموعة" style="width:auto"><option value="">توزيع على مجموعة…</option>${Array.from({length:CFG.tables},(_,i)=>`<option value="${i+1}">مجموعة ${i+1}</option>`).join('')}</select><button class="btn sm" data-a="bulkT">تطبيق</button>`:''}<button class="btn sm ${PMSG&&PMSG.u==='*'&&PMSG.k==='n'?'on':''}" data-a="pmOpen" data-u="*" data-k="n">إشعار للمحدّدين</button>${MCP?`<button class="btn sm ${PMSG&&PMSG.u==='*'&&PMSG.k==='e'?'on':''}" data-a="pmOpen" data-u="*" data-k="e">بريد للمحدّدين</button>`:''}<button class="btn sm" data-a="bulkClr">إلغاء التحديد</button></div>${PMSG&&PMSG.u==='*'?`<table style="width:100%"><tbody>${pmBox(null)}</tbody></table>`:''}`:''}
    <div class="scroll"><table class="t"><thead><tr><th><input type="checkbox" data-sel="*" aria-label="تحديد الكل" style="width:20px;height:20px;min-height:auto" ${L.length&&L.every(p=>SELP.has(p.id))?'checked':''}></th><th>المشارك</th>${CFG.admit==='approval'?'<th>القبول</th>':''}<th>الحالة الآن</th><th>المراحل</th><th>المجموعة والدور</th><th>المدة في المحاكاة</th><th></th></tr></thead><tbody>${L.map(row).join('')||'<tr><td colspan="9" class="mute">لا نتائج.</td></tr>'}</tbody></table></div></div>`}
 
 const CHC={pre:'#c9ad7f',post:'var(--teal)',fol:'var(--warn)'},LVC=['','#ead8b4','#d9a84e','#4fa39f','#0a5867'];
@@ -3484,7 +3496,7 @@ function ctrlBox(){peerSub();const n=CFG.tables||0;const o=CFG.open||{};const ro
 `;
   const ph=crPhase(n);
   const tabs=`<div class="crtabs" role="tablist">${[['pre','قبل الورشة'],['day','يوم الورشة'],['post','بعد الورشة']].map(([k,l])=>`<button role="tab" aria-selected="${ph===k}" class="${ph===k?'on':''}" data-a="crPh" data-k="${k}">${l}</button>`).join('')}</div>`;
-  const ppl=t=>`<div class="ctlF"><h3>إدارة المشاركين</h3><p class="small mute">${t}</p>${invitedBox()}<div id="ovPpl">${admPeople()}</div></div>`;
+  const ppl=t=>`<div class="ctlF"><h3>إدارة المعنيين</h3><p class="small mute">${t}</p>${invitedBox()}<div id="ovPpl">${admPeople()}</div></div>`;
   const pre=`<div class="ctlF"><h3>التحضير للورشة</h3><p class="small mute">تابع من سجّل ومن أكمل التقييم الذاتي القبلي، وذكّر المدعوين ومن لم يكمل. وعند موعد الورشة انتقل إلى «يوم الورشة».</p>
    <div class="row" style="margin:8px 0">${[['day','يوم الورشة'],['post','التقييم الذاتي البعدي']].map(([k,l])=>`<button class="btn sm ${o[k]?'on':''}" data-a="openTg" data-k="${k}">${l}: ${o[k]?'مفتوح':'مغلق'}</button>`).join('')}</div>${dayCfg()}</div>
    ${ppl('المدعوون ومن لم يسجّل بعد، ثم المسجّلون بمراحلهم. أمام كل شخص «إشعار» داخل المنصة أو «بريد»، مع قوالب جاهزة (تذكير بالتقييم القبلي، تأكيد موعد الورشة…).')}`;
@@ -3498,8 +3510,9 @@ function crPhase(n){if(CRPH)return CRPH;let any=false,all=n>0;for(let T=1;T<=n;T
 /* ================= سجل الدفعات ولوحة البرنامج ================= */
 let COH=null,PG=null;
 function cohStatus(c){const o=c.open||{};return c.archived?'مؤرشفة':(o.follow||o.report)?'بعد الورشة':o.day||o.post?'يوم الورشة':'قبل الورشة'}
-async function loadCoh(){try{let L;if(VIS&&VISC.length){L=(await Promise.all(VISC.map(C=>db.doc('cfg/'+C).get().catch(()=>null)))).filter(d=>d&&d.exists).map(d=>({id:d.id,...d.data()}))}else{const q=await db.collection('cfg').get();L=q.docs.map(d=>({id:d.id,...d.data()}))}COH=L.sort((a,b)=>(b.created||0)-(a.created||0));render()}catch(e){COH=[]}}
-function cohBox(){if(!COH)return '<p class="small mute">جارٍ تحميل الدفعات…</p>';const act=COH.filter(c=>!c.archived),arc=COH.filter(c=>c.archived);
+async function loadCoh(){try{let L;if(VIS&&VISC.length){L=(await Promise.all(VISC.map(C=>db.doc('cfg/'+C).get().catch(()=>null)))).filter(d=>d&&d.exists).map(d=>({id:d.id,...d.data()}))}else{const q=await db.collection('cfg').get();L=q.docs.map(d=>({id:d.id,...d.data()}))}COH=L.sort((a,b)=>(b.created||0)-(a.created||0));COHERR='';render()}catch(e){COH=[];COHERR=(e&&e.code)||'خطأ';render()}}
+let COHERR='';
+function cohBox(){if(!COH)return '<p class="small mute">جارٍ تحميل الدفعات…</p>';if(COHERR)return `<div class="card" style="border:2px solid var(--bad)"><b>تعذّر تحميل الدفعات (${esc(COHERR)})</b><p class="small">${COHERR==='permission-denied'?'الحساب الذي دخلت به ليس مسجّلاً مشرفاً عاماً أو مدير برنامج. سجّل الخروج وادخل بالحساب الصحيح، أو اطلب إضافتك من المشرف العام.':'تحقق من الاتصال ثم أعد تحميل الصفحة.'} البريد الحالي: <span dir="ltr">${esc(MYEMAIL||'—')}</span></p></div>`;const act=COH.filter(c=>!c.archived),arc=COH.filter(c=>c.archived);
   const row=c=>`<tr><td>${esc(c.name||'')}</td><td dir="ltr"><b>${esc(c.id)}</b></td><td>${c.created?new Date(c.created).toLocaleDateString('ar-SA-u-ca-gregory'):'—'}</td><td>${cohStatus(c)}</td><td>${c.tables||0}</td><td>${OWNER?`<button class="btn sm" data-a="nav" data-h="#a-${esc(c.id)}">حساب المدير</button>`:''} <button class="btn sm" data-a="nav" data-h="#f-${esc(c.id)}">حساب الميسّر</button> <button class="btn sm" data-a="nav" data-h="#o-${esc(c.id)}">حساب الملاحظ</button></td></tr>`;
   return `<h3>الدفعات</h3>${act.length?`<div class="scroll"><table class="t"><thead><tr><th>الدفعة</th><th>الرمز</th><th>أُنشئت</th><th>المرحلة</th><th>المجموعات</th><th></th></tr></thead><tbody>${act.map(row).join('')}</tbody></table></div>`:'<p class="small mute">لا توجد دفعات بعد.</p>'}
   ${arc.length?`<details><summary>الدفعات المؤرشفة (${arc.length})</summary><div class="scroll"><table class="t"><tbody>${arc.map(row).join('')}</tbody></table></div></details>`:''}
@@ -3564,8 +3577,8 @@ async function onClick(e,b,a,d){
   if(a==='adt'){const k=d.k||'ov';if(k==='ppl'||k==='log'){ADT='ov';render();setTimeout(()=>{const e=document.getElementById(k==='ppl'?'ovPpl':'ovLog');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},60);return}ADT=k;return render()}
   if(a==='pf'){PF=d.k;return render()}
   if(a==='pdet'){PDET=PDET===d.u?null:d.u;return render()}
-  if(a==='pmOpen'){if(PMSG&&PMSG.u===d.u&&PMSG.k===d.k){PMSG=null;return render()}PMSG={u:d.u,k:d.k,t:'free'};KEEP.pmX='';return render()}
-  if(a==='pmClose'){PMSG=null;return render()}
+  if(a==='pmOpen'){PMBUSY=false;if(PMSG&&PMSG.u===d.u&&PMSG.k===d.k){PMSG=null;return render()}PMSG={u:d.u,k:d.k,t:'free'};KEEP.pmX='';return render()}
+  if(a==='pmClose'){PMSG=null;PMBUSY=false;return render()}
   if(a==='pmT'){if(!PMSG)return;PMSG.t=d.k;KEEP.pmX=pmText(d.k);return render()}
   if(a==='pmSend')return pmSend();
   if(a==='invRem')return invRemind(d.k);
