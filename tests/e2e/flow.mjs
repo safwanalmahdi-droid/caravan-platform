@@ -267,6 +267,13 @@ await step('الميسّر: الجولة التجريبية ثم الجولة ا
   if (!(await tryA(owner, 'pracEnd'))) await tryA(owner, 'pracEndAll');
   await settle(owner.page, 1500); await shot(owner, 'fac-prac-end2');
 });
+await step('غرفة القيادة: مرحلة قبل الورشة وبعدها', async () => {
+  await clickA(owner, 'crPh', 'pre', { wait: 1200 });
+  if (!(await owner.page.locator('[data-a="pmOpen"]').count())) throw new Error('لا جدول مشاركين في «قبل الورشة»');
+  await shot(owner, 'cr-pre');
+  await clickA(owner, 'crPh', 'post', { wait: 1200 }); await shot(owner, 'cr-post');
+  await clickA(owner, 'crPh', 'day', { wait: 1200 });
+});
 await step('غرفة القيادة: إطارا الإعدادات والجولات وإدارة المشاركين', async () => {
   const n = await owner.page.locator('.ctlF').count(); if (n < 3) throw new Error('الإطارات ' + n);
   if (!(await owner.page.locator('#moveF').count())) throw new Error('نقل المشارك ليس داخل غرفة القيادة');
