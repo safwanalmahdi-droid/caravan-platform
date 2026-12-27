@@ -330,6 +330,15 @@ await step('الميسّر: أبرز المواقف ثم فتح التقييم �
   await P[0].page.goto(BASE + '#t-' + C + '-1'); await settle(P[0].page, 2500); await shot(P[0], 'highlights'); await dump(P[0], 'highlights');
   await tryA(owner, 'openPost'); await settle(owner.page, 2000); await shot(owner, 'fac-post'); await dump(owner, 'fac-post');
 });
+await step('لوحة الختام: ملء الشاشة وكل المحاور', async () => {
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500);
+  await clickA(owner, 'board', null, { wait: 1500 }); await clickA(owner, 'bFull', null, { wait: 1200 });
+  if (!(await owner.page.locator('.brd.bfull').count())) throw new Error('لا ملء شاشة');
+  await clickA(owner, 'bAll', null, { wait: 1500 }); const n = await owner.page.locator('.brd .bbody').count(); if (n < 7) throw new Error('المحاور ' + n);
+  if (!(await owner.page.locator('.bfield').count())) throw new Error('لا سؤال ميدان');
+  await shot(owner, 'board-full'); await owner.page.keyboard.press('Escape'); await settle(owner.page, 800);
+  await owner.page.evaluate(() => window.scrollTo(0, 0)); await shot(owner, 'ctrl-room'); await dump(owner, 'ctrl-room');
+});
 
 for (const [i, p] of P.entries()) {
   await step(`التقييم الذاتي البعدي للمشارك ${i + 1}`, async () => {
