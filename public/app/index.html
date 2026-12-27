@@ -891,7 +891,7 @@ function missMark(ids,msg){document.querySelectorAll('.miss,.missbox').forEach(e
   if(els[0]){try{els[0].scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}const f=els[0].matches('input,select,textarea')?els[0]:els[0].querySelector('input,select,textarea');if(f)try{f.focus({preventScroll:true})}catch(x){}}
   toast(msg||(els.length>1?`أكمل الحقول المحددة باللون الأحمر (${els.length})`:'أكمل الحقل المحدد باللون الأحمر'));return true}
 function reqBlock(sc){if(!sc)return false;const miss=[];sc.querySelectorAll('[data-req]').forEach(e=>{if(e.disabled||e.closest('[hidden]'))return;const v=(e.value||'').trim();const bad=e.type==='checkbox'?!e.checked:e.dataset.req==='email'?!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v):!v;if(bad)miss.push(e)});return miss.length?missMark(miss):false}
-function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,3400)}
+function toast(t,ms){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,ms||3400)}
 function qual(h){return h>70?['بحالة جيدة','var(--ok)']:h>40?['متعب','var(--warn)']:h>20?['منهك','var(--acc)']:['في خطر','var(--bad)']}
 function newCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(R()*a.length)];return s}
 const clone=o=>JSON.parse(JSON.stringify(o??null));
@@ -2952,7 +2952,7 @@ async function invRemind(id){const v=IST[id];if(!v||INRB||!MCP)return;const C=ro
   try{const tk=await preMake(C,{name:v.nm||'',email:v.em});const x={a:{name:v.nm||'',email:v.em}};const c={...CFG,id:C};const m=intInvite(x,c,tk);
     const subj=v.st==='inv'?`تذكير بالتسجيل · قافلة الربع الخالي · ${CFG.name||C}`:m.subject;const body=v.st==='inv'?m.body.replace(/شكراً لتسجيل اهتمامك[^\n]*\n/,'نذكّرك بدعوتك إلى «قافلة الربع الخالي»، نشاط المحاكاة الافتراضي للقيادات، ولم تكمل تسجيلك بعد.\n'):m.body;
     await MCP.callTool('Gmail','send_message',{to:[v.em],subject:subj,body,html:mailHTML(subj,body,'ppl')});await invMark(C,v.em,v.nm);logA((v.st==='inv'?'تذكير بالتسجيل إلى ':'دعوة إلى ')+(v.nm||v.em));toast('أُرسل البريد')}
-  catch(e){toast('تعذّر الإرسال: تأكد من ربط Gmail')}INRB='';render()}
+  catch(e){toast('تعذّر الإرسال: '+((e&&e.message)||'تأكد من إذن Gmail'),7000)}INRB='';render()}
 /* ===== رسالة لمشارك واحد من «نظرة عامة»: إشعار داخل المنصة أو بريد (للمدير فقط) ===== */
 let PMSG=null,PMBUSY=false;
 const PMT=[['pre','تذكير بالتقييم القبلي'],['day','تأكيد موعد الورشة'],['post','تذكير بالتقييم البعدي'],['plan','اعتماد الخطة'],['fu','لقاء المتابعة'],['free','نص حر']];
@@ -2977,7 +2977,7 @@ async function pmSend(){if(PMBUSY||!PMSG)return;const p=PEOPLE.find(x=>x.id===PM
     else{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),t=Date.now(),from={r:ntfSenderRole(),n:myName()};
       await db.doc(`people/${p.id}/ntf/${id}`).set({C,t,from,text});try{await db.doc(`obs/${C}/ntf/${id}`).set({t,from,text,to:[],np:1,by:uid})}catch(e){}logA('إشعار إلى '+(p.name||'مشارك')+': '+lbl);toast('أُرسل الإشعار')}
     PMSG=null;KEEP.pmX=''}
-  catch(e){toast('تعذّر الإرسال'+(PMSG&&PMSG.k==='e'?': تأكد من ربط Gmail':''))}
+  catch(e){toast('تعذّر الإرسال: '+((e&&e.message)||(PMSG&&PMSG.k==='e'?'تأكد من إذن Gmail':'')),7000)}
   PMBUSY=false;render()}
 function admPeople(){const C=route.C;setTimeout(()=>seenBackfill(C),1500);const q=PQ.trim();
   const F={all:['الكل',()=>true],pend:['بانتظار القبول',p=>CFG.admit==='approval'&&!ADM[p.id]],nopre:['لم يكمل القبلي',p=>!PC[p.id]?.pre],off:['غير متواجد الآن',p=>presOf(p.id).s!=='on'],on:['متفاعل الآن',p=>presOf(p.id).s==='on']};
