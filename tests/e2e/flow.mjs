@@ -410,6 +410,10 @@ await step('الميسّر: التقرير والخطة لمشارك', async () 
   const b = owner.page.locator('[data-a="repV"]').first(); if (!(await b.count())) throw new Error('لا زر التقرير والخطة');
   let hit = false; for (let i = 0; i < await owner.page.locator('[data-a="repV"]').count(); i++) { await owner.page.locator('[data-a="repV"]').nth(i).evaluate(el => el.click()); await settle(owner.page, 2500); const t = await owner.page.locator('.popw').innerText().catch(() => ''); if (/اعتمدها/.test(t)) { hit = true; await shot(owner, 'fac-rep-plan'); break } await owner.page.locator('[data-a="repVX"]').first().evaluate(el => el.click()).catch(() => {}); await sleep(400) }
   if (!hit) throw new Error('لم تظهر خطة معتمدة لأي مشارك');
+  await owner.page.locator('[data-a="repVX"]').first().evaluate(el => el.click()).catch(() => {}); await sleep(500);
+  await clickA(owner, 'resTg', null, { wait: 1500 }); const rt = await owner.page.locator('.ctlF').filter({ hasText: 'لوحة النتائج' }).innerText();
+  LOG.steps.push({ name: 'لوحة النتائج تعرض القبلي والبعدي', ok: /قبلي/.test(rt) && /ج1/.test(rt), ms: 0, err: rt.slice(0, 120) }); await shot(owner, 'res-board');
+  const jr = await owner.page.locator('.jph').count(); LOG.steps.push({ name: 'مسار المراحل الثلاث في الجدول: ' + jr, ok: jr >= 3, ms: 0 });
 });
 await step('بعد الجولات: المشارك والميسّر والمدير', async () => {
   for (const p of P) { await p.page.goto(BASE + '#c-' + C); }
