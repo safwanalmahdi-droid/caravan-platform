@@ -1013,7 +1013,7 @@ async function intAct(a,d,el){
     if(a==='ipre'){const n=await intSet(L.map(x=>x.id),{st:'pre',c:c.id});toast(`قُبل ${n} مبدئياً وأُسندوا إلى «${c.name||c.id}»`);ISEL.clear();return render(),true}
     if(!MCP){toast('إرسال البريد يحتاج ربط Gmail');return true}
     let ok=0,bad=0;for(const x of L){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.a.email||'')){bad++;continue}IBUSY=`جارٍ الإرسال ${ok+bad+1}/${L.length}`;render();let tk=null;try{tk=await preMake(c.id,{name:x.a.name||'',email:x.a.email||'',phone:(x.a.phone||'').replace(/[^\d]/g,'').replace(/^966/,'0'),org:x.a.org||'',title:x.a.title||'',gender:/أنثى|ذكر/.test(x.a.gender||'')?x.a.gender:''})}catch(e){tk=null}const m=intInvite(x,c,tk);
-      try{await MCP.callTool('Gmail','send_message',{to:[m.to],subject:m.subject,body:m.body,html:mailHTML(m.subject,m.body,'ppl'),attachments:[GUIDE]});await intSet([x.id],{st:'inv',c:c.id,inv:Date.now()});ok++}catch(e){bad++;if(e&&(e.code==='server_not_connected'||e.code==='not_granted'||e.code==='needs_reauth')){IBUSY='';toast('تعذّر الإرسال: اربط Gmail واسمح للمنصة باستخدامه');return render(),true}}}
+      try{await MCP.callTool('Gmail','send_message',{to:[m.to],subject:m.subject,body:m.body,html:mailHTML(m.subject,m.body,'ppl')});await intSet([x.id],{st:'inv',c:c.id,inv:Date.now()});ok++}catch(e){bad++;if(e&&(e.code==='server_not_connected'||e.code==='not_granted'||e.code==='needs_reauth')){IBUSY='';toast('تعذّر الإرسال: اربط Gmail واسمح للمنصة باستخدامه');return render(),true}}}
     IBUSY='';ISEL.clear();toast(`أُرسلت ${ok} دعوة${bad?` · تعذّر ${bad}`:''}`);return render(),true}
   return false}
 
@@ -2053,7 +2053,8 @@ function chatBox(){const dm=CHT?dmMsgs():null;const mate=CHT?peerMates().find(x=
 function logBox(){return `<div class="card log"><h2>سجل الرحلة</h2>${G.log.length?G.log.map(l=>`<h3>الجولة ${l.r} · ${WN[l.w]}</h3>${l.lines.map(s=>`<p>${esc(s)}</p>`).join('')}`).join(''):'<p class="small mute">ستظهر هنا نتائج كل جولة.</p>'}</div>`}
 /* ===== تقييم الزملاء: بعد انتهاء الرحلة وقبل «أبرز المواقف والأحداث» ===== */
 const PEERQ=[['شارك الفريق معلومة لديه في وقت أفادنا','شاركتُ الفريق معلومة لديّ في وقت أفادنا','من العضو الذي شارك معلومات أفادت الفريق أكثر من غيره؟'],['جعلني أشعر بالارتياح لأقول رأيي أو أخالف','جعلتُ أعضاء مجموعتي يشعرون بالارتياح ليقولوا رأيهم أو يخالفوا','من العضو الذي جعل النقاش آمناً للجميع؟'],['ساعد الفريق على الوصول إلى قرار حين كانت المعلومات ناقصة','ساعدتُ الفريق على الوصول إلى قرار حين كانت المعلومات ناقصة','من العضو الذي ساعد الفريق على الحسم وسط الغموض؟'],['بحث عن حل يخدم هدف الفريق وأهداف أعضائه معاً','بحثتُ عن حل يخدم هدف الفريق وأهداف أعضائه معاً','من العضو الذي جمع بين هدف الفريق وأهداف أعضائه؟']];
-const certOk=c=>!!(c&&c.pre&&c.role&&c.post&&(c.peer||c.peerNA||!c.peerReq));
+// متطلبات الشهادة المسجّلة في المنصة: القبلي، والجولات، وتقييم الأعضاء، والبعدي، واعتماد الخطة. وحضور اللقاء القبلي والورشة ولقاء المتابعة من سجل الحضور.
+const certOk=c=>!!(c&&c.pre&&c.role&&c.post&&(c.peer||c.peerNA||!c.peerReq)&&c.planA);
 const PEERS=[[1,'نادراً'],[2,'أحياناً'],[3,'كثيراً'],[4,'باستمرار'],[0,'لم ألاحظ ذلك']];
 let PEER=null,PEERK='';
 const peerId=()=>`${route.C}_${route.T}_${uid}`;
@@ -2566,7 +2567,7 @@ function invRecips(){const L=[],PM=MSGT==='invp',rc=PM?{ppl:true}:{...(INV.rc||{
   if(rc.coord)((TEAM&&TEAM.coordx)||[]).forEach(o=>{if(o&&emOk(o.email))L.push({to:o.email,who:o.name,role:'منسّق مساعد',k:'coord',sk:'coordx'})});if(rc.fac)((TEAM&&TEAM.facx)||[]).forEach(o=>{if(o&&emOk(o.email))L.push({to:o.email,who:o.name,role:'ميسّر مساعد',k:'fac',sk:'facx'})});
   if(rc.obs)((TEAM&&TEAM.list)||[]).forEach(o=>{if(o&&emOk(o.email))L.push({to:o.email,who:o.name,role:(o.x?'ملاحظ إضافي':'ملاحظ')+' · المجموعات '+(o.tables||[]).join('، '),k:'obs',sk:o.x?'obsx':'obs',Ts:o.tables||[]})});
   return L}
-/* ===== خطوات كل دور في رسائل الدعوة، ودليل المشارك المرفق ===== */
+/* ===== خطوات كل دور في رسائل الدعوة، والتوجيه إلى دليل المشارك في المنصة ===== */
 /* ===== بطاقة الدعوة المصممة: تُبنى من نص الرسالة نفسه، فلا يختلف المضمون ===== */
 const MAILC={ppl:['#06768A','#DCEEF0'],coord:['#7A4BB0','#EEE6F7'],fac:['#B8361E','#F6DED8'],obs:['#2F8A4C','#E3F2E7'],mgr:['#0A5867','#DCEEF0']};
 function mailHTML(subject,body,k){const [ac,al]=MAILC[k]||MAILC.ppl;const E=t=>String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');const O=location.origin;
@@ -2574,7 +2575,7 @@ function mailHTML(subject,body,k){const [ac,al]=MAILC[k]||MAILC.ppl;const E=t=>S
   const sig=blocks.length>1?blocks.pop():[];const badge=String(subject||'').split(' · ')[0];let out='';
   const link=t=>E(t).replace(/(https:\/\/[^\s<]+)/g,u=>`<a href="${u}" style="color:${ac};word-break:break-all">${u}</a>`);
   blocks.forEach((L,bi)=>{if(bi===0&&L.length===1&&/^السلام عليكم/.test(L[0])){out+=`<p style="margin:0 0 14px;font-size:18px;font-weight:bold;color:#2A1A0C">${E(L[0])}</p>`;return}
-    if(/^مرفق بهذه الرسالة/.test(L[0])){out+=`<div style="margin:16px 0;padding:12px 14px;border-radius:10px;background:#FBEBCB;color:#5E5A50;font-size:13px;line-height:1.8"><b style="color:#B8361E">المرفق: دليل المشارك (PDF)</b><br>${L.map(E).join('<br>')}</div>`;return}
+    if(/^دليل المشارك متاح لك/.test(L[0])){out+=`<div style="margin:16px 0;padding:12px 14px;border-radius:10px;background:#FBEBCB;color:#5E5A50;font-size:13px;line-height:1.8"><b style="color:#B8361E">دليل المشارك في حسابك بالمنصة</b><br>${L.map(E).join('<br>')}</div>`;return}
     if(L.length>1&&/:$/.test(L[0])&&L.slice(1).every(x=>/^\d+\.\s/.test(x))){out+=`<p style="margin:18px 0 8px;font-weight:bold;color:${ac};font-size:15px">${E(L[0].replace(/:$/,''))}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${L.slice(1).map(x=>{const m=x.match(/^(\d+)\.\s(.*)$/);return `<tr><td valign="top" style="width:30px;padding:4px 0"><div style="width:24px;height:24px;line-height:24px;border-radius:12px;background:${ac};color:#fff;text-align:center;font-size:13px;font-weight:bold">${m[1]}</div></td><td style="padding:4px 8px 8px 0;font-size:14px;line-height:1.8;color:#2A1A0C">${link(m[2])}</td></tr>`}).join('')}</table>`;return}
     let rows='',btns='',paras='';L.forEach(x=>{const u=x.match(/^([^:]{2,60}):\s*(https:\/\/\S+)\s*(.*)$/);const kv=x.match(/^([^:،]{2,20}):\s+(.{1,90})$/);
       if(u)btns+=`<tr><td style="padding:6px 0"><a href="${E(u[2])}" style="display:inline-block;background:${ac};color:#fff;text-decoration:none;font-weight:bold;font-size:15px;padding:12px 22px;border-radius:10px">${E(u[1])}</a>${u[3]?`<div style="font-size:12px;color:#5E5A50;margin-top:4px">${E(u[3])}</div>`:''}</td></tr>`;
@@ -2592,8 +2593,20 @@ ${sig.length?`<tr><td style="padding:4px 26px 18px;text-align:right;font-size:13
 <tr><td style="background:#0A5867;color:#DCEEF0;font-size:11px;line-height:1.7;padding:10px 20px;text-align:center">قافلة تتبنّاها افتراضياً جهة راعية · جميع الحقوق محفوظة للمركز البحثي التطبيقي للقطاع غير الربحي والتنمية المجتمعية وأكاديمية الفوزان لتطوير قيادات التنمية المجتمعية</td></tr>
 </table></td></tr></table></body></html>`}
 const ORGS_FULL='المركز البحثي التطبيقي للقطاع غير الربحي والتنمية المجتمعية بجامعة الملك فهد للبترول والمعادن، وأكاديمية الفوزان لتطوير قيادات التنمية المجتمعية';
-const GUIDE={url:'/guides/participant-guide.pdf',name:'دليل المشارك - قافلة الربع الخالي.pdf'};
-const GUIDE_NOTE=`مرفق بهذه الرسالة «دليل المشارك». الدليل خاص بك مشاركاً في هذه الدفعة، وليس للنشر أو التداول.\nجميع الحقوق محفوظة للمركز البحثي التطبيقي للقطاع غير الربحي والتنمية المجتمعية بجامعة الملك فهد للبترول والمعادن، ولأكاديمية الفوزان لتطوير قيادات التنمية المجتمعية.`;
+const GUIDE={url:'/guides/participant-guide.pdf',name:'دليل المشارك - قافلة الربع الخالي.pdf',pages:40,v:'1227',w:900,h:1272};
+/* ===== عارض دليل المشارك داخل المنصة: صفحات مضغوطة تُحمَّل أثناء التمرير، دون تحميل الملف ===== */
+function guideView(){if(document.getElementById('gdv'))return;const prevF=document.activeElement;
+  const o=document.createElement('div');o.id='gdv';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','دليل المشارك');
+  o.style.cssText='position:fixed;inset:0;z-index:9999;background:#2b2621;display:flex;flex-direction:column;direction:rtl';
+  const pg=[];for(let i=1;i<=GUIDE.pages;i++)pg.push(`<img src="/guides/p/${String(i).padStart(2,'0')}.webp?v=${GUIDE.v}" loading="${i<3?'eager':'lazy'}" decoding="async" width="${GUIDE.w}" height="${GUIDE.h}" alt="الصفحة ${i} من دليل المشارك" style="display:block;width:100%;max-width:${GUIDE.w}px;height:auto;margin:0 auto 10px;background:#fff;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.35)">`);
+  o.innerHTML=`<div style="display:flex;align-items:center;gap:8px;padding:10px max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));padding-top:calc(10px + env(safe-area-inset-top,0px));background:#0A5867;color:#fff"><b style="flex:1;font-size:16px">دليل المشارك</b><span id="gdvN" class="small" style="opacity:.85">1 / ${GUIDE.pages}</span><a class="btn sm" href="${GUIDE.url}" download="${GUIDE.name}" style="background:#fff;color:#0A5867">تنزيل PDF</a><button class="btn sm" id="gdvX" style="background:#fff;color:#0A5867" aria-label="إغلاق الدليل">إغلاق ✕</button></div><div id="gdvS" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 8px calc(24px + env(safe-area-inset-bottom,0px))">${pg.join('')}<p style="text-align:center;color:#ddd;font-size:13px;margin:6px 0 0">الدليل خاص بك مشاركاً في هذه الدفعة، وليس للنشر أو التداول.</p></div>`;
+  document.body.appendChild(o);const sv=document.body.style.overflow;document.body.style.overflow='hidden';
+  const close=()=>{o.remove();document.body.style.overflow=sv;document.removeEventListener('keydown',kd);try{prevF&&prevF.focus()}catch(e){}};
+  const kd=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',kd);
+  const X=o.querySelector('#gdvX');X.addEventListener('click',close);X.focus();
+  const S=o.querySelector('#gdvS'),N=o.querySelector('#gdvN'),ims=[...S.querySelectorAll('img')];
+  S.addEventListener('scroll',()=>{const y=S.scrollTop+S.clientHeight/3;let k=1;ims.forEach((im,i)=>{if(im.offsetTop<=y)k=i+1});N.textContent=k+' / '+GUIDE.pages},{passive:true})}
+const GUIDE_NOTE=`دليل المشارك متاح لك في حسابك بالمنصة: افتح رابطك، ثم اضغط «اقرأ الدليل» في صفحة رحلتك. الدليل خاص بك مشاركاً في هذه الدفعة، وليس للنشر أو التداول.\nجميع الحقوق محفوظة للمركز البحثي التطبيقي للقطاع غير الربحي والتنمية المجتمعية بجامعة الملك فهد للبترول والمعادن، ولأكاديمية الفوزان لتطوير قيادات التنمية المجتمعية.`;
 function roleSteps(k){const S={
  ppl:['كيف تسير رحلتك في القافلة:','1. افتح رابطك وسجّل بياناتك ووافق على التعليمات (دقيقتان).','2. عند إطلاق الدفعة يصلك إشعار، فتكمل التقييم الذاتي القبلي (نحو 10 دقائق).','3. يوم الورشة: ادخل المنصة من الجهاز والمتصفح نفسيهما، وادخل مجموعتك واختر دورك. تخوض مع فريقك سبع جولات: نقاش، ثم قرار فردي، ثم نتيجة.','4. بعد الاستخلاص وقبل إغلاق الورشة: تكمل التقييم الذاتي البعدي (نحو 10 دقائق)، وهو شرط للشهادة.','5. يصلك تقرير الأداء وخطة التحسين خلال 48 ساعة من الورشة، فتعتمد خطتك لتبدأ ثلاثينك، ثم استبيان المتابعة والتقييم بعد أربعة أشهر.'],
  coord:['دورك منسّقاً، وخطواتك:','1. ادخل حساب المنسّق من الرابط أعلاه بحساب Google المرتبط بهذا البريد.','2. قبل الورشة: تابع تسجيل المشاركين وإكمالهم التقييم الذاتي القبلي، وذكّر المتأخرين.','3. يوم الورشة: تابع حضور المجموعات وتواصل مع الميسّر في أي عائق.','4. بعد الورشة: تابع إكمال التقييم الذاتي البعدي واستلام التقارير.'],
@@ -2629,7 +2642,7 @@ function invBox(){const PM=MSGT==='invp';const L=invMsgs();const ready=!!MCP,rc=
   <h3>2. نوع الرسالة</h3><div class="seg">${[['card','بطاقة الدفعة'],['direct','رسالة مباشرة']].map(([k,l])=>`<button class="${INV.type===k?'on':''}" data-a="invType" data-k="${k}">${l}</button>`).join('')}</div>
   ${INV.type==='direct'?`<label for="invS" style="margin-top:8px">الموضوع</label><input id="invS" data-keep="1" value="${esc(KEEP.invS||'')}" placeholder="رسالة من فريق البرنامج"><label for="invB">نص الرسالة</label><textarea id="invB" data-keep="1" rows="5">${esc(KEEP.invB||'')}</textarea><p class="small mute">تبدأ الرسالة بالسلام واسم المستلم، وتنتهي بتوقيع فريق البرنامج.</p>`
    :`<p class="small mute" style="margin:8px 0 4px">ما تتضمّنه البطاقة (يتغيّر الرابط بحسب المستلم: حساب الميسّر، أو حساب الملاحظ، أو رابط التسجيل للمشارك):</p><div class="row">${INVF.map(([k,l])=>`<button class="chip ${INV.f[k]?'on':''}" data-a="invF" data-k="${k}">${INV.f[k]?'✓ ':''}${l}</button>`).join('')}</div><label for="invX" style="margin-top:8px">نص إضافي (اختياري)</label><textarea id="invX" data-keep="1" rows="3" placeholder="مثلاً: نرجو الحضور قبل الموعد بربع ساعة.">${esc(KEEP.invX||'')}</textarea>`}
-  ${PM?`<label class="small" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" data-a="invGA" ${INV.ga!==false?'checked':''}> أرفق «دليل المشارك» (PDF) بالرسالة</label>`:''}
+  ${PM?`<label class="small" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" data-a="invGA" ${INV.ga!==false?'checked':''}> أضف إلى الرسالة توجيهاً إلى «دليل المشارك» في حساب المشارك</label>`:''}
   <h3>3. المعاينة والإرسال</h3><button class="btn sm" data-a="invPrev">تحديث المعاينة</button>
   ${L.length?`<details class="pp" style="margin-top:10px" open><summary><b>معاينة البطاقة المصممة</b> <span class="small mute">كما تصل إلى ${esc(L[0].who||L[0].to)}. يصل معها النص العادي لبرامج البريد التي لا تعرض التصميم.</span></summary><iframe class="invcard" title="معاينة بطاقة الدعوة" sandbox="" srcdoc="${esc(mailHTML(L[0].subject,L[0].body,L[0].k))}"></iframe></details>`:''}
   ${L.length?`<div class="invl">${L.map((m,i)=>{const st=INVS[m.to];return `<details class="invm"><summary><b>${esc(m.who||m.to)}</b> · <span class="small">${esc(m.role)}</span> · <span dir="ltr" class="small mute">${esc(m.to)}</span> ${st?`<span class="tag ${st==='ok'?'ok':st==='..'?'':'bad'}">${st==='ok'?'أُرسلت':st==='..'?'جارٍ الإرسال':'تعذّر الإرسال'}</span>`:''}${st==='x'&&INVE[m.to]?`<span class="small" style="color:var(--bad);display:block">${esc(INVE[m.to])}</span>`:''}</summary><p class="small"><b>الموضوع:</b> ${esc(m.subject)}${m.att?' · <b>المرفق:</b> '+esc(GUIDE.name):''}</p><pre class="invb">${esc(m.body)}</pre></details>`}).join('')}</div>
@@ -2637,7 +2650,7 @@ function invBox(){const PM=MSGT==='invp';const L=invMsgs();const ready=!!MCP,rc=
 async function invSend(){if(!MCP||INVBUSY)return;const L=invMsgs().filter(m=>INVS[m.to]!=='ok');INVBUSY=true;let ok=0;
   const need=invRecips().filter(r=>r.xtra&&!INVTK[r.to]);let lastErr='';for(const r of need){try{const ix=await intByEmail(r.to);INVTK[r.to]=await preMake(route.C,ix?{name:ix.a.name||'',email:r.to,phone:(ix.a.phone||'').replace(/[^\d]/g,'').replace(/^966/,'0'),org:ix.a.org||'',title:ix.a.title||'',gender:/أنثى|ذكر/.test(ix.a.gender||'')?ix.a.gender:''}:{name:'',email:r.to});if(ix)intSet([ix.id],{st:'inv',c:route.C}).catch(()=>{})}catch(e){lastErr='تعذّر إنشاء الرابط الشخصي: '+((e&&(e.message||e.code))||'')}}
   const L2=need.length?invMsgs().filter(m=>INVS[m.to]!=='ok'):L;
-  for(const m of L2){if(m.xtra&&!INVTK[m.to]){INVS[m.to]='x';INVE[m.to]=lastErr;continue}INVS[m.to]='..';render();try{const rr=await MCP.callTool('Gmail','send_message',{to:[m.to],subject:m.subject,body:m.body,html:mailHTML(m.subject,m.body,m.k),...(m.att?{attachments:[GUIDE]}:{})});if(rr&&rr.payload&&rr.payload.queued){INVS[m.to]='..';INVQ=1}else{INVS[m.to]='ok';ok++}}catch(e){INVS[m.to]='x';INVE[m.to]=lastErr=String((e&&(e.message||e.code))||e||'');
+  for(const m of L2){if(m.xtra&&!INVTK[m.to]){INVS[m.to]='x';INVE[m.to]=lastErr;continue}INVS[m.to]='..';render();try{const rr=await MCP.callTool('Gmail','send_message',{to:[m.to],subject:m.subject,body:m.body,html:mailHTML(m.subject,m.body,m.k),});if(rr&&rr.payload&&rr.payload.queued){INVS[m.to]='..';INVQ=1}else{INVS[m.to]='ok';ok++}}catch(e){INVS[m.to]='x';INVE[m.to]=lastErr=String((e&&(e.message||e.code))||e||'');
     if(e&&(e.code==='server_not_connected'||e.code==='needs_reauth'||e.code==='not_granted'||e.code==='not_in_manifest'||e.code==='blocked_by_policy')){toast(e.code==='needs_reauth'?'انتهى إذن Gmail، اضغط «أرسل» مجدداً للسماح':'لم يُمنح إذن الإرسال من Gmail');break}}}
   INVBUSY=false;if(INVQ){const nq=L2.filter(m=>INVS[m.to]==='..').length;INVQ=0;logA(`أرسل ${nq} دعوات بالبريد`);toast('ننقلك إلى Google للسماح بالإرسال من Gmail، ثم تُرسل الرسائل تلقائياً عند عودتك');render();return}if(ok)logA(`أرسل ${ok} دعوات بالبريد`);toast(ok?`أُرسلت ${ok} دعوات`:'لم تُرسل أي دعوة'+(lastErr?': '+lastErr.slice(0,140):''));render()}
 function teamBox(){const per=(TEAM&&TEAM.per)||0;const L=((TEAM&&TEAM.list)||[]).filter(o=>!(o&&o.x));const sl=teamSlots();const oo=obsOn();
@@ -2862,7 +2875,7 @@ function dmoG(x){const g=newGameState();Object.assign(g,x||{});return g}
 function dmoAS(kind,stage){const p=shuffle(PAIRS.map((_,i)=>({k:'p',i,f:R()<.5,rt:0})));const c=CONS.map((_,i)=>({k:'c',i,f:R()<.5,rt:0}));
   return {kind,q:[...p.slice(0,8),...shuffle([...p.slice(8),...c])],i:2,ans:{},stage,neu:0,to:0,t0:Date.now(),ts:Date.now(),fol:{},plan:{},why:'',moms:[],mom:{},ctx:{}}}
 function dmoMail(){const sv={MSGT,PEOPLE,PC,INV};try{MSGT='invp';PEOPLE=[{id:'demo',name:DNAME,email:'demo@example.com'}];PC={};INV={...INV,type:'card',ex:{}};const m=invMsgs()[0];
-  return m?`<div class="card" style="max-width:640px;margin:auto"><p class="small mute" style="margin:0">إلى: demo@example.com</p><h3 style="margin:6px 0">${esc(m.subject)}</h3><div style="white-space:pre-line;line-height:1.8">${esc(m.body)}</div>${m.att?'<p class="small mute">مرفق: دليل المشارك (PDF)</p>':''}</div>`:''}catch(e){return ''}finally{MSGT=sv.MSGT;PEOPLE=sv.PEOPLE;PC=sv.PC;INV=sv.INV}}
+  return m?`<div class="card" style="max-width:640px;margin:auto"><p class="small mute" style="margin:0">إلى: demo@example.com</p><h3 style="margin:6px 0">${esc(m.subject)}</h3><div style="white-space:pre-line;line-height:1.8">${esc(m.body)}</div>${m.att?'<p class="small mute">تتضمن الرسالة توجيهاً إلى «دليل المشارك» في حساب المشارك بالمنصة.</p>':''}</div>`:''}catch(e){return ''}finally{MSGT=sv.MSGT;PEOPLE=sv.PEOPLE;PC=sv.PC;INV=sv.INV}}
 const DSTEPS=[
  {ph:'قبل الورشة',t:'بريد الدعوة',w:'حين يدعوه مدير البرنامج من «إدارة الرسائل والأحداث»',p:'يفتح رابطه الشخصي من البريد.',tm:'مدير البرنامج يرسل الدعوات، ويتابع من سجّل في «نظرة عامة».',v:()=>dmoMail()},
  {ph:'قبل الورشة',t:'التسجيل والموافقة',w:'أول فتح للرابط',p:'يسجّل بياناته ويوافق على تعليمات المشاركة (دقيقتان).',tm:'إن كان القبول بالموافقة، يقبله مدير البرنامج.',s:()=>{ME={name:'',cohorts:[]};MYC=null;CFG=dmoCfg({})},f:'part'},
@@ -2969,7 +2982,7 @@ function repCharts(Rr,obsOf,repOf,games,opt={}){
   const ev=evStats(G2).filter(x=>x.v!=null).sort((a,b)=>a.v-b.v);const evIns=ev.length?`أضعف قرار جماعي: «${ev[0].l}» (${Math.round(ev[0].v)}% من المجموعات). وأقواه: «${ev[ev.length-1].l}» (${Math.round(ev[ev.length-1].v)}%).`:'';
   const tops=sc.reduce((a,x)=>a+x.tops,0),outs=sc.reduce((a,x)=>a+x.outs,0),tot=G2.length*5;
   /* أبرز النتائج */
-  const hi=[];if(N)hi.push(`نسبة استحقاق الشهادة ${P(cert,N)}% (${cert} من ${N})${P(cert,N)<70?'، وهي أقل من 70%: راجع خطوة الفاقد الأكبر في مسار المشاركين.':'.'}`);
+  const hi=[];if(N)hi.push(`نسبة استيفاء متطلبات الشهادة المسجّلة في المنصة ${P(cert,N)}% (${cert} من ${N})${P(cert,N)<70?'، وهي أقل من 70%: راجع خطوة الفاقد الأكبر في مسار المشاركين.':'.'}`);
   if(obC.length)hi.push(`متوسط المستوى العام بتقييم الملاحظين ${f(av(obC.map(x=>x.ob)))} من 4 (${LVW[Math.round(av(obC.map(x=>x.ob)))]}).`);
   if(dC.length)hi.push(`متوسط التحسّن الذاتي بين القبلي والبعدي ${(av(dC.map(x=>x.d))>=0?'+':'')+f(av(dC.map(x=>x.d)))}، وأكبره في ${cn(dC[0].c)}.`);
   if(sp.length>=3)hi.push(`التحسّن الذاتي ومستوى الملاحظ: ${rTxt(rSO)}.`);
@@ -3546,7 +3559,7 @@ async function onClick(e,b,a,d){
   if(a==='pqSend')return peerSend();
   if(a==='chT'){const ci=$('chatIn');if(ci)draft=ci.value;CHT=d.u||'';return render()}
   if(a==='pfHide'&&openRep){const u=openRep.u;PFH[u]={...(PFH[u]||{}),[d.k]:!(PFH[u]||{})[d.k]};return render()}
-  if(a==='gdOpen'){try{window.open(GUIDE.url,'_blank','noopener')}catch(x){}if(db&&uid&&route.C&&!(MYC&&MYC.gd))db.doc(`people/${uid}/c/${route.C}`).set({gd:true},{merge:true}).catch(()=>{});return}
+  if(a==='gdOpen'){guideView();if(db&&uid&&route.C&&!(MYC&&MYC.gd))db.doc(`people/${uid}/c/${route.C}`).set({gd:true},{merge:true}).catch(()=>{});return}
   if(a==='pjVid')return pjVidOpen();if(a==='pjvX')return pjVidClose();
   if(a==='pjvOk'){if(db&&uid&&route.C)db.doc(`people/${uid}/c/${route.C}`).set({pmW:{t:Date.now(),self:true},pmWp:100},{merge:true}).then(()=>toast('سُجّلت مشاهدتك للتسجيل')).catch(()=>toast('تعذّر الحفظ'));return pjVidClose()}
   if(a==='hideX'){route.show=null;return render()}
