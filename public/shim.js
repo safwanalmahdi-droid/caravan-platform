@@ -152,7 +152,8 @@ const gProvider = (scopes, hint) => { const p = new firebase.auth.GoogleAuthProv
     return {
       id: r.id, path,
       get: () => wrapP(r.get().then(dsnap)),
-      set: d => wrapP(r.set(enc(d || {}, false))),
+      // set(d, {merge:true}) يدمج مع الوثيقة القائمة كما في Firestore؛ وبدونها يستبدل الوثيقة كاملة
+      set: (d, o) => wrapP(o && o.merge ? r.set(enc(d || {}, false), { merge: true }) : r.set(enc(d || {}, false))),
       update: d => {
         const pairs = flat(d || {}, [], []);
         if (!pairs.length) return wrapP(r.get().then(s => { if (!s.exists) throw { code: 'not-found' }; }));
