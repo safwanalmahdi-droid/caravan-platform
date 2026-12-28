@@ -134,7 +134,7 @@ const clickText = async (a, re, wait = 1500) => { const loc = a.page.locator('#a
 // المالك يفتح مرحلة التسجيل والقبلي ويوم الورشة يدوياً من «إدارة المراحل»
 await step('فتح المراحل من إدارة المراحل', async () => {
   await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500);
-  await clickA(owner, 'adt', 'stg', { wait: 2000 }); await shot(owner, 'stg-before'); await dump(owner, 'stg-before');
+  await clickA(owner, 'adt', 'jrn', { wait: 2000 }); await owner.page.evaluate(async c => { await firebase.firestore().doc('cfg/' + c).update({ closeMin: 4, disc: 1 }) }, C).catch(() => {}); await shot(owner, 'stg-before'); await dump(owner, 'stg-before');
   for (const k of ['reg', 'pre', 'day']) { try { await clickA(owner, 'openTg', k, { wait: 1200 }); } catch (e) { } }
   await shot(owner, 'stg-after'); await dump(owner, 'stg-after');
 });
@@ -214,7 +214,7 @@ if (i === 0) await step('عارض دليل المشارك داخل المنصة'
 }
 await step('لوحة المدير بعد التسجيل', async () => {
   await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 3000);
-  for (const k of ['ov', 'des']) { await clickA(owner, 'adt', k, { wait: 1800 }); await shot(owner, 'after-' + k); await dump(owner, 'after-' + k); }
+  for (const k of ['ov', 'set', 'ppl', 'jrn']) { await clickA(owner, 'adt', k, { wait: 1800 }); await shot(owner, 'after-' + k); await dump(owner, 'after-' + k); }
 });
 
 await step('المراسلات من الشريط العلوي', async () => {
@@ -226,7 +226,7 @@ await step('المراسلات من الشريط العلوي', async () => {
   if (await owner.page.locator('.mdrw').count()) throw new Error('اللوحة لم تُغلق');
 });
 await step('نظرة عامة: إشعار لمشارك واحد بقالب', async () => {
-  await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500); await clickA(owner, 'adt', 'ov', { wait: 1500 });
+  await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500); await clickA(owner, 'adt', 'ppl', { wait: 1500 });
   const b = owner.page.locator('[data-a="pmOpen"][data-k="n"]').first(); if (!(await b.count())) throw new Error('زر الإشعار غير ظاهر');
   await b.evaluate(el => el.click()); await settle(owner.page, 800);
   await owner.page.locator('[data-a="pmT"][data-k="pre"]').first().evaluate(el => el.click()); await settle(owner.page, 600);
@@ -276,7 +276,7 @@ await step('الميسّر: الجولة التجريبية ثم الجولة ا
   await settle(owner.page, 1500); await shot(owner, 'fac-prac-end2');
 });
 await step('إضافة مشارك برابط دعوة', async () => {
-  await clickA(owner, 'crPh', 'pre', { wait: 1200 });
+  await clickA(owner, 'ftab', 'ppl', { wait: 1200 });
   await owner.page.locator('[data-a="pRep"][data-u="new"]').first().evaluate(el => el.click()); await settle(owner.page, 800);
   await owner.page.fill('#paN', 'مدعو برابط'); await owner.page.locator('#paN').dispatchEvent('input');
   await owner.page.locator('[data-a="pLink"]').first().evaluate(el => el.click()); await settle(owner.page, 2500);
@@ -286,11 +286,11 @@ await step('إضافة مشارك برابط دعوة', async () => {
   if (!(await owner.page.getByText('مدعو برابط').count())) throw new Error('لم يظهر في المدعوين');
 });
 await step('غرفة القيادة: مرحلة قبل الورشة وبعدها', async () => {
-  await clickA(owner, 'crPh', 'pre', { wait: 1200 });
+  await clickA(owner, 'ftab', 'ppl', { wait: 1200 });
   if (!(await owner.page.locator('[data-a="pmOpen"]').count())) throw new Error('لا جدول مشاركين في «قبل الورشة»');
   await shot(owner, 'cr-pre');
-  await clickA(owner, 'crPh', 'post', { wait: 1200 }); await shot(owner, 'cr-post');
-  await clickA(owner, 'crPh', 'day', { wait: 1200 });
+  await clickA(owner, 'ftab', 'rep', { wait: 1200 }); await shot(owner, 'cr-post');
+  await clickA(owner, 'ftab', 'jrn', { wait: 1200 });
 });
 await step('غرفة القيادة: إطارا الإعدادات والجولات وإدارة المشاركين', async () => {
   const n = await owner.page.locator('.ctlF').count(); if (n < 3) throw new Error('الإطارات ' + n);
@@ -305,6 +305,11 @@ for (let r = 1; r <= 7; r++) {
     await settle(owner.page, 2000); if (r <= 2) { await shot(owner, `fac-r${r}`); await dump(owner, `fac-r${r}`); }
     for (const p of P) { await p.page.goto(BASE + '#t-' + C + '-1'); }
     await settle(P[4].page, 3000);
+    if (r === 1) { const te = await P[2].page.locator('#rto').innerText().catch(() => ''); LOG.steps.push({ name: 'لوحة الأحداث عند بدء الجولة 1', ok: /بدأت الجولة 1/.test(te), ms: 0, err: te.slice(0, 100) }); await shot(P[2], 'ev-board'); }
+    if (r === 2) { await owner.page.goto(BASE + '#h-' + C); await settle(owner.page, 2500); const ht = await owner.page.locator('.hall').innerText().catch(() => ''); LOG.steps.push({ name: 'الشاشة الرئيسية للقاعة', ok: /مجموعة 1/.test(ht) && !/حصص/.test(ht), ms: 0, err: ht.slice(0, 100) }); await shot(owner, 'hall'); }
+    await sleep(16000); let eg = false; for (const p of P) { await settle(p.page, 300); if (await has(p, 'evGo')) { await clickA(p, 'evGo', null, { wait: 1500 }); eg = true; break } }
+    if (r === 1) LOG.steps.push({ name: 'القائد يغلق لوحة الأحداث للجميع', ok: eg, ms: 0 });
+    for (const p of P) await settle(p.page, 300);
     if (r === 1) { await shot(P[0], 'r1-start'); await dump(P[0], 'r1-start'); }
     if (r === 1) { await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2000); await clickA(owner, 'closeT', null, { wait: 800 }); if (!(await has(owner, 'closeT2'))) throw new Error('لا تأكيد لإغلاق الجولة'); await shot(owner, 'close-confirm'); await clickA(owner, 'closeX', null, { wait: 600 }); }
     // اقتراح وتصويت
@@ -329,14 +334,19 @@ for (let r = 1; r <= 7; r++) {
       if (await has(p, 'resolve')) { if (r === 1) { await shot(p, 'r1-leader'); await dump(p, 'r1-leader'); } await clickA(p, 'resolve', null, { wait: 2500 }); if (await has(p, 'resolveX')) await clickA(p, 'resolveX', null, { wait: 2500 }); done = true; await shot(p, `r${r}-after`); await dump(p, `r${r}-after`); break; }
     }
     if (!done) throw new Error('لم يظهر زر إنهاء الجولة للقائد');
-    if (r === 1) { const q = P[1]; await settle(q.page, 2500); const t1 = await q.page.locator('#rto').innerText().catch(() => '');
-      LOG.steps.push({ name: 'شاشة رحلة الفريق بعد الجولة 1', ok: /رحلة الفريق في الجولة/.test(t1), ms: 0, err: t1.slice(0, 120) }); await shot(q, 'rto-team');
-      await sleep(14000); const t2 = await q.page.locator('#rto').innerText().catch(() => ''); LOG.steps.push({ name: 'بعد 15 ثانية: حدث الجولة', ok: /متابعة إلى الجولة/.test(t2), ms: 0, err: t2.slice(0, 120) }); await shot(q, 'rto-event'); }
+    if (r === 1) { const q = P[1]; await settle(q.page, 3500); const t1 = await q.page.locator('#rto').innerText().catch(() => '');
+      LOG.steps.push({ name: 'نتائج الجولة 1 والنقاش', ok: /انتهت الجولة 1/.test(t1) && /للنقاش الآن/.test(t1), ms: 0, err: t1.slice(0, 120) }); await shot(q, 'round-results'); }
   });
 if (r === 1 || r === 7) await diagC('بعد الجولة ' + r);
 }
 
 
+await step('ختام المجموعة: أربع شاشات', async () => {
+  for (const p of P) { await p.page.goto(BASE + '#t-' + C + '-1'); } await settle(P[0].page, 3000);
+  const t0 = await P[1].page.locator('#rto').innerText().catch(() => ''); if (!/ختام الرحلة/.test(t0)) throw new Error('لا شاشة ختام: ' + t0.slice(0, 80));
+  await shot(P[1], 'close-1');
+  for (let i = 0; i < 4; i++) { let ok = false; for (let w = 0; w < 80 && !ok; w++) { for (const p of P) { const b = p.page.locator('[data-a="clsNext"]').first(); if (await b.count()) { await b.evaluate(el => el.click()); ok = true; break } } if (!ok) await sleep(1000) } if (!ok) throw new Error('لم يظهر «التالي» للقائد في الشاشة ' + (i + 1)); await sleep(2000); if (i === 1) await shot(P[1], 'close-3') }
+});
 await step('تقييم أعضاء المجموعة', async () => {
   for (const [i, p] of P.entries()) {
     await p.page.goto(BASE + '#t-' + C + '-1'); await settle(p.page, 2500);
@@ -404,7 +414,7 @@ await step('التقارير: مسودة واعتماد', async () => {
   await ap.evaluate(el => el.click()); await settle(owner.page, 2500); await shot(owner, 'rep-saved'); await dump(owner, 'rep-saved');
 });
 
-await step('فتح مرحلة التقرير', async () => { await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500); await clickA(owner, 'adt', 'stg', { wait: 1500 }); await tryA(owner, 'openTg', 'report'); await shot(owner, 'stg-report'); await dump(owner, 'stg-report'); });
+await step('فتح مرحلة التقرير', async () => { await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500); await clickA(owner, 'adt', 'jrn', { wait: 1500 }); await tryA(owner, 'openTg', 'report'); await shot(owner, 'stg-report'); await dump(owner, 'stg-report'); });
 
 await step('المشارك 1: التقرير واعتماد الخطة', async () => {
   const p = P[0]; await p.page.goto(BASE + '#c-' + C); await settle(p.page, 3000); await shot(p, 'rep-home'); await dump(p, 'rep-home');
@@ -414,7 +424,7 @@ await step('المشارك 1: التقرير واعتماد الخطة', async (
 });
 
 await step('الميسّر: التقرير والخطة لمشارك', async () => {
-  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 3000); await clickA(owner, 'crPh', 'post', { wait: 1500 });
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 3000); await clickA(owner, 'ftab', 'rep', { wait: 1500 });
   const b = owner.page.locator('[data-a="repV"]').first(); if (!(await b.count())) throw new Error('لا زر التقرير والخطة');
   let hit = false; for (let i = 0; i < await owner.page.locator('[data-a="repV"]').count(); i++) { await owner.page.locator('[data-a="repV"]').nth(i).evaluate(el => el.click()); await settle(owner.page, 2500); const t = await owner.page.locator('.popw').innerText().catch(() => ''); if (/اعتمدها/.test(t)) { hit = true; await shot(owner, 'fac-rep-plan'); break } await owner.page.locator('[data-a="repVX"]').first().evaluate(el => el.click()).catch(() => {}); await sleep(400) }
   if (!hit) throw new Error('لم تظهر خطة معتمدة لأي مشارك');
