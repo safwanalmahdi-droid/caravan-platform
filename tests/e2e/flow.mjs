@@ -425,6 +425,14 @@ await step('المشارك 1: التقرير واعتماد الخطة', async (
   else throw new Error('نموذج اعتماد الخطة غير ظاهر للمشارك (قد يحتاج فتح مرحلة التقرير)');
 });
 
+await step('المشارك 1: تابع خطتك مع Claude', async () => {
+  const p = P[0]; await p.page.goto(BASE + '#c-' + C); await settle(p.page, 2500);
+  if (await has(p, 'showRep')) await clickA(p, 'showRep', null, { wait: 2000 });
+  if (!(await has(p, 'clCopy'))) { await shot(p, 'no-cl'); throw new Error('بطاقة Claude غير ظاهرة'); }
+  await p.page.locator('[data-a="clCopy"]').first().scrollIntoViewIfNeeded(); await shot(p, 'claude-box');
+  const t = await p.page.evaluate(() => claudeText(REP && REP.d)); LOG.steps.push({ name: 'نص Claude: ' + t.length + ' حرفاً', ok: t.length > 300 && /جدارة/.test(t), ms: 0, note: t.slice(0, 900) });
+});
+
 await step('المشارك 1: طلب مساندة في الخطة', async () => {
   const p = P[0]; await p.page.goto(BASE + '#c-' + C); await settle(p.page, 3000);
   if (!(await has(p, 'hlpO'))) { await shot(p, 'no-hlp'); throw new Error('رابط طلب المساندة غير ظاهر'); }

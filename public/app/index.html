@@ -1711,7 +1711,7 @@ function partView(){
     else if(MYC&&MYC.table&&MYC.role)tcard=`<div class="card tcard"><div><small>ورشة المحاكاة</small><b>مجموعتك: ${MYC.table} · دورك: ${rLbl(MYC)}</b><span class="small mute">لا يمكن تغيير المجموعة الآن إلا عن طريق الميسّر أو المدير.</span></div><button class="btn pri big" data-a="nav" data-h="#t-${C}-${MYC.table}">ادخل مجموعتي</button></div>`;
     else tcard=`<div class="card tcard pick"><div><small>ورشة المحاكاة</small><b>اختر رقم مجموعتك أو غرفتك</b><span class="small mute">في القاعة: رقم المجموعة مكتوب على طاولتها. عن بُعد: هو رقم غرفتك الفرعية. بعد اختيار دورك على المجموعة لا يمكن تغييرها إلا عن طريق الميسّر أو المدير.</span></div><div class="row">${Array.from({length:CFG.tables||0},(_,i)=>`<button class="btn pri" data-a="nav" data-h="#t-${C}-${i+1}">مجموعة ${i+1}</button>`).join('')}</div></div>`}
   if(route.pick)extra=`<div class="card" style="margin-top:14px"><h2>اختر رقم مجموعتك أو غرفتك</h2><p class="small mute">في القاعة: رقم المجموعة مكتوب على طاولتها. عن بُعد: هو رقم غرفتك الفرعية في Zoom أو Teams.</p><div class="row">${Array.from({length:CFG.tables||0},(_,i)=>`<button class="btn" data-a="nav" data-h="#t-${C}-${i+1}">مجموعة ${i+1}</button>`).join('')}</div></div>`;
-  if(route.show==='rep'&&REP)extra=`<div style="margin-top:14px">${adoptBox()}${reportHTML(REP.d,ME.name)}<div class="row" style="margin-top:10px">${DL?'<button class="btn teal" data-a="dlRep">تنزيل التقرير</button>':''}<button class="btn" data-a="hideX">إغلاق</button></div></div>`;
+  if(route.show==='rep'&&REP)extra=`<div style="margin-top:14px">${adoptBox()}${reportHTML(REP.d,ME.name)}${claudeBox(REP.d)}<div class="row" style="margin-top:10px">${DL?'<button class="btn teal" data-a="dlRep">تنزيل التقرير</button>':''}<button class="btn" data-a="hideX">إغلاق</button></div></div>`;
   if(route.show==='preDone'){route.show=null;setTimeout(()=>toast('شكراً لك، حُفظت إجاباتك. تظهر نتيجتك بعد الورشة مع التقييم البعدي.',6000),50)}
   if(route.show==='pre'&&!post)route.show=null;
   if(route.show==='pre'||route.show==='post')extra=MYC&&MYC[route.show]&&`<div style="margin-top:14px">${resultHTML(MYC[route.show].sc,route.show)}<button class="btn" data-a="hideX" style="margin-top:8px">إغلاق</button></div>`||'';
@@ -2654,6 +2654,19 @@ async function saveRep(status){
     toast(status==='approved'?'اعتُمد التقرير':'حُفظت المسودة');
   }catch(e){toast('تعذّر الحفظ')}
 }
+/* «تابع خطتك مع Claude»: نص يلصقه المشارك في حسابه على Claude، فيه تعليمات المرشد وخلاصة ما يخصه وحده (لا أسماء زملاء ولا نصوصهم) */
+function claudeText(d){if(!d)return '';const lv=['','ناشئ','نامٍ','متمكّن','مُلهِم'];const L=[];const pl=planOf(MYC)||d.plan||{};const cx=ctxLbl(MYC&&MYC.post&&MYC.post.ctx);
+  L.push('أنت مرشد تطوير قيادي لقيادات القطاع غير الربحي. شاركتُ في «قافلة الربع الخالي»، نشاط محاكاة قيادية يقدمه المركز البحثي التطبيقي للقطاع غير الربحي والتنمية المجتمعية بجامعة الملك فهد للبترول والمعادن وأكاديمية الفوزان لتطوير قيادات التنمية المجتمعية. أرفقت لك أدناه خلاصة تقريري وخطتي.');
+  L.push('المطلوب منك:','1. اقرأ الخلاصة، ثم اسألني ثلاثة أسئلة على الأكثر، سؤالاً سؤالاً، عن موقعي الوظيفي ورئيسي المباشر ومن أقودهم وأهم برنامج ومستهدف في شهري، ما لم تجد الإجابة أدناه.','2. ابنِ معي خطة تحسين لأربعة أسابيع لجدارة التركيز: لكل أسبوع سلوك واحد، ومهمتان عمليتان في مواقف حقيقية من شهري، وعلامة نجاح. وفي الأسبوع الأول خطوة مع رئيسي المباشر، وفي الرابع أسأله ومن يساعدني عمّا تغيّر.','3. حين أعود إليك كل أسبوع، اسألني بإيجاز عمّا جرى، وعدّل معي مهمة الأسبوع التالي.','4. كن عملياً ومختصراً، ولا تقترح ما يحتاج ميزانية أو صلاحية ليست لي.','','— خلاصة تقريري —');
+  if(d.role)L.push('دوري في المحاكاة: '+d.role+(d.team?' · نتيجة فريقي '+d.team.score+' من 100':''));
+  if(d.overview)L.push('نظرة عامة: '+d.overview);
+  (d.comps||[]).forEach(c=>{const m=CM[c.code]||{};L.push('• '+(m.n||c.code)+(c.level?' · المستوى: '+lv[c.level]:'')+(c.evidence?' · '+c.evidence:''))});
+  (d.strengths||[]).filter(Boolean).forEach(x=>L.push('نقطة قوة: '+x));(d.opps||[]).filter(x=>x&&x.text).forEach(x=>L.push('فرصة تطوير: '+x.text+(x.rec?' (توصية: '+x.rec+')':'')));
+  if(d.selfView)L.push('تقييمي الذاتي قبل الورشة وبعدها: '+d.selfView);
+  if(cx.length){L.push('','— واقع عملي —');cx.forEach(([k,v])=>L.push(k+': '+v))}
+  if(pl&&pl[1]){L.push('','— خطتي الحالية لثلاثين يوماً —');PLANQ.forEach((q,i)=>{if(pl[i])L.push(q+': '+String(pl[i]))});if(d.planWhy)L.push('سبب اختيار الجدارة: '+d.planWhy)}
+  L.push('','ابدأ الآن بسؤالك الأول.');return L.join('\n')}
+function claudeBox(d){if(!d)return '';return `<div class="card" style="margin-top:14px;border:2px solid var(--teal)"><h3 style="margin-top:0">تابع خطتك مع Claude</h3><p class="small" style="margin:0 0 8px">إن كان لك حساب على Claude (المجاني يكفي)، انسخ هذا النص والصقه في محادثة جديدة، أو نزّله ملفاً وأرفقه. سيسألك Claude عن واقع عملك ويبني معك خطة أربعة أسابيع، وتعود إليه كل أسبوع. النص فيه ما يخصك وحدك، دون أسماء زملائك أو ما كتبوه. وحوارك مع Claude لا يصل إلى فريق البرنامج.</p><div class="row" style="gap:8px"><button class="btn teal" data-a="clCopy">انسخ لـClaude</button>${DL?'<button class="btn" data-a="clDl">نزّل الملف</button>':''}<a class="btn" href="https://claude.ai/new" target="_blank" rel="noopener">افتح Claude</a></div></div>`}
 function reportHTML(d,name){
   if(!d)return '';
   const lvTxt=['','ناشئ','نامٍ','متمكّن','مُلهِم'];
@@ -3999,6 +4012,8 @@ async function onClick(e,b,a,d){
   if(a==='ckAsk'){const q=(($('ckQ')||{}).value||'').trim();if(q.length<4||!db||!uid||!route.C||CKB)return;CKB=true;render();const pl=planOf(MYC)||{};const wk=Math.min(4,Math.max(1,Object.keys((MYC&&MYC.planCk)||{}).length||1));const ans=await ckCoach(wk,q);CKB=false;if(!ans){toast('تعذّر الرد الآن، حاول بعد قليل');return render()}const L=[...(((MYC&&MYC.planQ)||[]).slice(-9)),{q:q.slice(0,300),a:ans,t:Date.now()}];try{await db.doc(`people/${uid}/c/${route.C}`).set({planQ:L},{merge:true});MYC={...(MYC||{}),planQ:L};delete KEEP.ckQ}catch(x){toast('تعذّر الحفظ')}return render()}
   if(a==='planWk'){const w=+d.w;if(!db||!uid||!route.C)return;db.doc(`people/${uid}/c/${route.C}`).set({planDone:{[w]:Date.now()}},{merge:true}).then(()=>toast('أحسنت، سُجّلت خطوة الأسبوع '+w)).catch(()=>toast('تعذّر الحفظ'));return}
   if(a==='showRes'){route.show=d.k;route.pick=false;return render()}
+  if(a==='clCopy'){const t=claudeText(REP&&REP.d);try{await navigator.clipboard.writeText(t);toast('نُسخ النص: الصقه في محادثة جديدة على Claude')}catch(x){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('نُسخ النص')}catch(y){toast('تعذّر النسخ، استعمل «نزّل الملف»')}ta.remove()}return}
+  if(a==='clDl'){if(!DL)return;try{await DL.save({filename:'خطتي مع Claude - قافلة الربع الخالي.txt',data:claudeText(REP&&REP.d)})}catch(x){}return}
   if(a==='showRep'){route.show='rep';route.pick=false;if(db&&uid&&route.C&&!(MYC&&MYC.repSeen))db.doc(`people/${uid}/c/${route.C}`).set({repSeen:true},{merge:true}).catch(()=>{});return render()}
   if(a==='pqSet'){PEER.r[d.u]={...(PEER.r[d.u]||{}),[d.c]:+d.v};peerSave();return render()}
   if(a==='pqNom'){PEER.nom[d.c]=d.u;peerSave();return render()}
