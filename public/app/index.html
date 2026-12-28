@@ -3685,8 +3685,10 @@ function facView(){
   if(openRep)return repEditor();
   const f=TEAM&&TEAM.fac;
   return head('حساب الميسّر',`${f&&f.name?'الميسّر الرئيسي: '+esc(f.name):''}`,`<div class="row"><button class="btn sm ${FDEMO?'on':''}" data-a="fDemo">${FDEMO?'إغلاق معاينة رحلة المشارك':'معاينة رحلة المشارك'}</button><button class="btn sm" data-a="nav" data-h="#o-${route.C}">${obsOn()?'حساب الملاحظ':'مراجعة التقارير'}</button><button class="btn sm teal" data-a="nav" data-h="#k-${route.C}">حساب المنسّق</button></div>`)+
-   (FDEMO?demoView():'')+facDayCard()+postGate()+repReviewBox()+(CFG.trial?`<div class="card" style="border:2px dashed var(--warn);margin-bottom:14px"><b>دفعة تجريبية</b><p class="small">لتجربة يوم كامل بعدد قليل من الفريق: املأ الأدوار الشاغرة بمشاركين تجريبيين. قراراتهم تُحسب «بقاء» عند إغلاق الجولة، ويمكن للفريق اللعب بالأدوار الباقية من أجهزة مختلفة.</p><button class="btn" data-a="botFill">املأ الأدوار الشاغرة بمشاركين تجريبيين</button></div>`:'')+ctrlBox()+aiFacPanel();
+   (FDEMO?demoView():'')+facTabs()+(()=>{const ft=FTAB||'jrn';if(ft==='set')return `<div class="card"><h2 style="margin-top:0">إعدادات الدفعة</h2>${setTabs()}</div>`+setBody('','');if(ft==='ppl'){ctrlBox();return CRB.pre.replace('<h3>التحضير للورشة</h3>','<h3>التحضير للورشة</h3>')}if(ft==='ov')return facDayCard()+postGate()+repReviewBox()+attnBox();if(ft==='rep'){ctrlBox();return CRB.post}return ''})()+((FTAB||'jrn')!=='jrn'?'':facDayCard()+(CFG.trial?`<div class="card" style="border:2px dashed var(--warn);margin-bottom:14px"><b>دفعة تجريبية</b><p class="small">لتجربة يوم كامل بعدد قليل من الفريق: املأ الأدوار الشاغرة بمشاركين تجريبيين. قراراتهم تُحسب «بقاء» عند إغلاق الجولة، ويمكن للفريق اللعب بالأدوار الباقية من أجهزة مختلفة.</p><button class="btn" data-a="botFill">املأ الأدوار الشاغرة بمشاركين تجريبيين</button></div>`:'')+ctrlBox()+aiFacPanel());
 }
+const FTL=[['set','إعدادات الدفعة'],['ppl','المعنيون'],['jrn','رحلة الدفعة'],['ov','لوحة الدفعة'],['rep','التقارير']];
+function facTabs(){const ft=FTAB||'jrn';return `<div class="atabs" role="tablist">${FTL.map(([k,l])=>`<button role="tab" aria-selected="${ft===k}" class="${ft===k?'on':''}" data-a="ftab" data-k="${k}">${l}${k==='jrn'?' · غرفة القيادة':''}</button>`).join('')}</div>`}
 function moveBox(){const opts=[];for(let T=1;T<=(CFG.tables||0);T++)Object.entries(AS2[T]||{}).forEach(([r,se])=>opts.push(`<option value="${esc(se.uid)}|${T}|${r}">${esc(se.name||'')} · مجموعة ${T} · ${RM[r]?.n||''}</option>`));
   return `<div style="margin-top:8px"><b>نقل مشارك أو إخراجه</b><p class="small mute" style="margin:2px 0 6px">المشارك لا يستطيع تغيير مجموعته بعد اختيار دوره. عند النقل يُخلى مقعده، ويختار دوره من جديد في المجموعة الجديدة.</p>
    ${opts.length?`<form class="row" id="moveF"><select id="mvWho" style="width:auto;flex:1">${opts.join('')}</select><select id="mvTo" style="width:auto">${Array.from({length:CFG.tables||0},(_,i)=>`<option value="${i+1}">إلى مجموعة ${i+1}</option>`).join('')}<option value="0">إخراجه من المجموعة (إخلاء مقعده)</option></select><button class="btn sm teal">نقل</button></form>`:'<p class="small mute">لا يوجد مشاركون جالسون بعد.</p>'}</div>`}
@@ -3739,7 +3741,8 @@ function ctrlBox(){peerSub();const n=CFG.tables||0;const o=CFG.open||{};const ro
   const post=`<div class="ctlF"><h3>بعد الورشة</h3><p class="small mute">التقييم الذاتي البعدي، وتقارير الأداء وخطط التحسين (خلال 48 ساعة)، ثم لقاء المتابعة بعد 30 يوماً. تظهر بطاقات المراجعة في أعلى الصفحة.</p>
    <div class="row" style="margin:8px 0"><button class="btn sm ${o.post?'on':''}" data-a="openTg" data-k="post">التقييم الذاتي البعدي: ${o.post?'مفتوح':'مغلق'}</button><button class="btn sm" data-a="nav" data-h="#o-${route.C}">${obsOn()?'حساب الملاحظ':'مراجعة التقارير'}</button></div></div>
    ${resBoard()}${ppl('مراحل كل مشارك: البعدي، واعتماد الخطة، والمتابعة. ذكّر من لم يكمل بإشعار أو بريد (تذكير بالتقييم البعدي، اعتماد الخطة، لقاء المتابعة).')}`;
-  return `<div class="card ctrl"><h2>غرفة القيادة</h2>${tabs}${ph==='pre'?pre:ph==='post'?post:dayHTML}</div>${ph==='day'?boardBox():''}`}
+  CRB={pre,post};return `<div class="card ctrl"><h2>غرفة القيادة</h2>${dayHTML}</div>${boardBox()}`}
+let CRB={pre:'',post:''};
 let CRPH='';
 function crPhase(n){if(CRPH)return CRPH;let any=false,all=n>0;for(let T=1;T<=n;T++){const g=(tStat(T)||{}).g;if(g&&(g.prac||g.over||g.round>1||rtOf(g)))any=true;if(!g||!g.over)all=false}
   return all?'post':(any||(OPN().day))?'day':'pre'}
@@ -3825,6 +3828,7 @@ async function onClick(e,b,a,d){
   // المشارك
   {const LG={admit:()=>`${d.v==='ok'?'قبل':'رفض'} طلب ${pName(d.u)}`,admitAll:()=>'قبل كل الطلبات المعلّقة',delP:()=>`حذف بيانات ${pName(d.u)}`,startT:()=>`بدأ الجولة للمجموعة ${d.t}`,closeT:()=>`أغلق جولة المجموعة ${d.t}`,startAll:()=>'بدأ الجولة لكل المجموعات المنتظرة',closeAll:()=>'أغلق جولات كل المجموعات الجارية',revT:()=>`عرض «أبرز المواقف والأحداث» للمجموعة ${d.t}`,revAll:()=>'عرض «أبرز المواقف والأحداث» لكل المجموعات المنتهية',openTg:()=>`غيّر حالة مرحلة «${({pre:'القبلي',day:'الورشة',post:'البعدي',report:'التقارير',follow:'المتابعة'})[d.k]||d.k}»`,asgMode:()=>`غيّر إعداد ${({assign:'التوزيع',roleMode:'الأدوار',admit:'القبول'})[d.f]||d.f}`,resetT:()=>`أعاد ضبط مجموعة ${resetArm}`,archTg:()=>'غيّر أرشفة الدفعة',autoAsg:()=>'وزّع المشاركين آلياً'};if(LG[a]&&route.C&&admin)logA(LG[a]())}
   if(a==='setT'){SETT=d.k;return render()}
+  if(a==='ftab'){FTAB=d.k;return render()}
   if(a==='adt'){const k=d.k||'ov';if(k==='log'){ADT='ov';render();setTimeout(()=>{const e=document.getElementById(k==='ppl'?'ovPpl':'ovLog');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},60);return}ADT=k;return render()}
   if(a==='pf'){PF=d.k;return render()}
   if(a==='pdet'){PDET=PDET===d.u?null:d.u;return render()}
