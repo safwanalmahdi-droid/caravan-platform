@@ -96,6 +96,7 @@ await step('إنشاء دفعة بمجموعة واحدة', async () => {
 await step('تبويبات لوحة الدفعة', async () => {
   const tabs = await owner.page.$$eval('[data-a="adt"]', b => b.map(x => x.dataset.k));
   for (const k of tabs) { await clickA(owner, 'adt', k, { wait: 1800 }); await shot(owner, 'adt-' + k); await dump(owner, 'adt-' + k); }
+  await clickA(owner, 'adt', 'set', { wait: 1500 }); for (const k of ['team', 'gen', 'pre', 'day', 'fu']) { await clickA(owner, 'setT', k, { wait: 1500 }); await shot(owner, 'set-' + k); }
 });
 
 for (const [k, h] of [['fac', '#f-'], ['obs', '#o-'], ['coord', '#k-'], ['vis', '#v-']]) {
