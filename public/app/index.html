@@ -1068,7 +1068,7 @@ const IST_L={new:['جديد','#5E5A50'],pre:['مقبول مبدئياً','#06768
 const IJ=[['rcv','استُلم الطلب'],['pre','قُبل مبدئياً'],['inv','أُرسلت الدعوة'],['reg','سجّل في الدفعة'],['pa','بدأ التقييم الذاتي'],['ws','شارك في الورشة'],['done','أكمل الدفعة']];
 function ijSteps(id){const v=IST[id]||{},h=v.h||{},p=v.prog||{};return {rcv:1,pre:h.pre||(['pre','inv','reg'].includes(v.st)?1:0),inv:h.inv||v.inv||(v.st==='inv'?1:0),reg:h.reg||(v.st==='reg'?1:0),pa:p.pa||0,ws:p.ws||0,done:p.done||0}}
 function ijCur(id){const s=ijSteps(id);let c=IJ[0];IJ.forEach(x=>{if(s[x[0]])c=x});return c}
-let INT=null,IST={},IQ='',IFL='all',ISEL=new Set(),IOPEN=null,ICOH='',ISUB=null,IBUSY='',IBACK='';
+let INT=null,IST={},IQ='',IFL='act',ISEL=new Set(),IOPEN=null,ICOH='',ISUB=null,IBUSY='',IBACK='';
 const IMAP=[['name',/الاسم/],['gender',/الجنس/],['email',/البريد/],['phone',/الجوال|الهاتف/],['region',/المنطقة/],['city',/المدينة/],['org',/اسم الجهة/],['orgT',/نوع الجهة/],['title',/المسمى/],['level',/المستوى القيادي/],['exp',/سنوات الخبرة/],['npo',/غير الربحي/],['team',/تقودهم/],['prev',/برنامج.? ?في القيادة|برنامجاً في القيادة/],['where',/أين حضرته/],['prevN',/اسم البرنامج/],['sim',/محاكاة أو لعبة/],['mode',/الحضور/],['time',/الأوقات/],['nom',/ترش/],['why',/تتطلع/]];
 function jfIds(o,acc=new Set()){if(!o||typeof o!=='object')return acc;if(Array.isArray(o)){o.forEach(x=>jfIds(x,acc));return acc}
   for(const [k,v] of Object.entries(o)){if(k==='submission_ids'&&Array.isArray(v))v.forEach(x=>/^\d{6,}$/.test(String(x))&&acc.add(String(x)));else if(v&&typeof v==='object')jfIds(v,acc)}return acc}
@@ -1109,12 +1109,13 @@ function intView(inTab){const top=inTab?`<div class="card" style="margin-bottom:
   if(!INT)return top+'<div class="card"><p class="mute">جارٍ التحميل…</p></div>';
   if(INT.err==='nomcp'||INT.err==='conn')return top+`<div class="card"><h2>اربط حسابك في Jotform</h2>${SUPER?`<p>تُقرأ الطلبات من Jotform بمفتاح الواجهة (API Key) الخاص بحسابك. أنشئه من Jotform: Settings ← API ← Create New Key (صلاحية Read Access)، ثم الصقه هنا. يُحفظ المفتاح في المنصة، ويغيّره المشرف العام فقط.</p><div class="row"><input id="jfKeyIn" dir="ltr" autocomplete="off" placeholder="Jotform API Key" style="flex:1;min-width:200px"><button class="btn pri" data-a="jfKeySave">احفظ المفتاح</button><button class="btn teal" data-a="intLoad">إعادة المحاولة</button></div>`:`<p>ربط Jotform غير مكتمل أو المفتاح غير صالح. يربطه المشرف العام من «حساب المشرف العام ← إعدادات المنصة».</p><button class="btn teal" data-a="intLoad">إعادة المحاولة</button>`}</div>`;
   const L=INT.list||[];const q=IQ.trim();
-  const F={all:['الكل',()=>true],unr:['غير مقروء',x=>iUnread(x.id)],...Object.fromEntries(Object.entries(IST_L).map(([k,[l]])=>[k,[l,x=>istOf(x.id)===k]]))};
+  const iFin=x=>!!(IST[x.id]&&IST[x.id].prog&&IST[x.id].prog.ws),iCl=x=>['no','wd'].includes(istOf(x.id));
+  const F={act:['الطلبات الجديدة والقائمة',x=>!iFin(x)&&!iCl(x)],fin:['المنتهية (حضروا الورشة)',iFin],all:['الكل',()=>true],unr:['غير مقروء',x=>iUnread(x.id)],...Object.fromEntries(Object.entries(IST_L).map(([k,[l]])=>[k,[l,x=>istOf(x.id)===k]]))};
   const shown=L.filter(x=>(!q||[x.a.name,x.a.org,x.a.title,x.a.email,x.a.region,x.a.city].some(v=>(v||'').includes(q)))&&F[IFL][1](x));
   const act=(COH||[]).filter(c=>!c.archived);const cn=id=>{const c=(COH||[]).find(z=>z.id===id);return c?(c.name||c.id):id};
   const chip=x=>{const k=istOf(x.id);const st=ijSteps(x.id);const cur=ijCur(x.id);const c=IST[x.id]&&IST[x.id].c;const side=['next','no','wd'].includes(k)?IST_L[k]:null;
     return `<div class="ij" title="${IJ.map(([q,l])=>(st[q]?'✓ ':'· ')+l).join(' ← ')}">${IJ.map(([q])=>`<i class="${st[q]?'on':''}${q===cur[0]?' cur':''}"></i>`).join('')}</div><div class="small" style="font-weight:700;color:${side?side[1]:'#06768A'}">${side?side[0]+' · ':''}${cur[1]}</div>${c?`<div class="small mute">${esc(cn(c))}</div>`:''}`};
-  const dt=t=>t?new Date(t).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'short'}):'';
+  const dt=t=>t?new Date(t).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{timeZone:TZ,day:'numeric',month:'short'}):'';
   const row=x=>`<div class="irow${iUnread(x.id)?' iun':''}"><label class="ick"><input type="checkbox" data-ichk="${esc(x.id)}" ${ISEL.has(x.id)?'checked':''} aria-label="تحديد ${esc(x.a.name||'')}"></label>
    <div style="min-width:0">${iUnread(x.id)?'<span class="idot" title="غير مقروء"></span>':''}<b>${esc(x.a.name||'بدون اسم')}</b><div class="small mute" dir="ltr" style="text-align:right">${esc(x.a.email||'')}${x.a.phone?' · '+esc(x.a.phone):''}</div></div>
    <div style="min-width:0">${esc(x.a.org||'')}<div class="small mute">${esc(x.a.title||'')}${x.a.level?' · '+esc(x.a.level):''}</div></div>
