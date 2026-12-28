@@ -16,6 +16,8 @@
 .tmsg{display:inline-flex;align-items:center;gap:6px}.tmsg.on{background:var(--teal);color:#fff;border-color:var(--teal)}@media(max-width:640px){.tml{display:none}}.mdrw{position:fixed;top:0;bottom:0;inset-inline-end:0;width:min(760px,100vw);background:var(--card);z-index:1001;overflow:auto;padding:12px max(16px,3vw) 24px;box-shadow:0 0 40px rgba(0,0,0,.25)}
 .ovg{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}@media(max-width:720px){.ovg{grid-template-columns:1fr}}.ovk{grid-template-columns:repeat(auto-fill,minmax(90px,1fr))}.ovq{margin-top:10px;padding:10px 12px;border-radius:12px;background:light-dark(#e8f3f4,#13292c);border:1px solid var(--teal)}.ovq ol{margin:6px 0 0;padding-inline-start:20px}.ovq li{margin:4px 0;font-weight:600}.ovf{display:grid;grid-template-columns:1fr;gap:6px}#ovAct:empty{display:none}
 @keyframes pulse{50%{opacity:.55}}
+.clsq{margin-top:12px;padding:16px;border-radius:14px;background:var(--teal);color:#fff;display:grid;gap:6px}.clsq b{font-size:clamp(20px,3.2vw,30px);line-height:1.35}.clsq span{font-size:15px;opacity:.95}.clsb{display:grid;gap:4px}.clsb div{display:grid;grid-template-columns:110px 1fr 30px;gap:8px;align-items:center;font-size:13px}.clsb i{display:block;height:10px;border-radius:6px}
+.hall{min-height:100vh;background:linear-gradient(#fbf3e2,#f2dfb9);color:#2b1a0c;padding:24px max(3vw,16px);display:grid;gap:18px;align-content:start}.hallh{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}.hallh small{display:block;color:#a8551b;font-weight:700}.hallh b{font-size:clamp(24px,3vw,40px)}.hallclk{min-width:min(460px,100%)}.hallclk .rclkT{font-size:clamp(40px,6vw,80px)}.hallmap{background:#fff8ea;border-radius:20px;padding:12px;position:relative}.hallnote{position:absolute;inset-inline:0;bottom:8px;text-align:center;margin:0;font-weight:700;color:#a8551b}.hallk{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.hallk b{font-size:clamp(22px,2.6vw,34px)}.hallg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.hallg div{background:#fff8ea;border-radius:12px;padding:10px 14px;display:grid}.hallg b{font-size:18px}
 </style>
 </head><body>
 <title>قافلة الربع الخالي</title>
@@ -830,7 +832,8 @@ function rtoClose(){if(RTO1T&&Date.now()-RTO1T<RTO1)return;try{const f=G&&G.flas
    ٣) «لوحة الأحداث» مع بدء الجولة: إلزامية EVLOCK ثانية حتى للقائد، ثم يغلقها القائد للجميع. وعداد الجولة يبدأ بعد EVLOCK. */
 const EVLOCK=15;const discSec=()=>Math.max(1,+((CFG&&CFG.disc)||5))*60;
 let OVK='',OVSELF='';
-function ovState(){const g=G;if(!g||g.prac||g.over||!me||!g.m[me]||!(route.k==='table'||route.k==='local'))return null;const r=g.round,now=Date.now();
+function ovState(){const g=G;if(!g||g.prac||!me||!g.m[me]||!(route.k==='table'||route.k==='local'))return null;const r=g.round,now=Date.now();
+  if(g.over){if(g.cls==null||g.cls>=4||g.rev)return null;if(OVSELF==='cls'+g.gen+g.cls)return null;return {k:'cls',r:g.cls,i:g.cls,until:(g.clsT||now)+clsSec()*1000,loc:local.on?1:0}}
   if(local.on){const f=g.flash;if(f&&f.r===r-1&&OVSELF!=='res'+g.gen+r)return {k:'res',r:r-1,loc:1};if(OVSELF!=='ev'+g.gen+r&&r>=1&&evNow(g))return {k:'ev',r,lock:0,loc:1};return null}
   const t=rtOf(g);const ev=t?(t.ev||t.st-EVLOCK*1000):0;
   if(t&&now>=ev){if(g.evc===r||OVSELF==='ev'+g.gen+r)return null;return {k:'ev',r,lock:Math.max(0,ev+EVLOCK*1000-now),ev}}
@@ -866,10 +869,25 @@ function ovEvHTML(o){const g=G;const E=evNow(g);let ev;
   else ev=`<div class="rtoev"><small>الجولة ${g.round}</small><b class="rtoet">لا حدث طارئ في هذه الجولة</b><p>توقّع الطقس المنشور: ${WN[(g.pub||[])[g.round-1]]||'—'}. ناقشوا خطتكم قبل القرار.</p></div>`;
   return `<div class="rtob" role="dialog" aria-modal="true" aria-labelledby="ovT"><div class="rtoh"><small>لوحة الأحداث</small><b id="ovT">بدأت الجولة ${g.round}</b><span>${(()=>{const t=rtOf(g);return t?`مدة الجولة ${Math.round(t.dur/60)} دقائق، ويبدأ عدّها بعد ${EVLOCK} ثانية`:''})()}</span></div>
    <div style="padding:4px 0">${ev}</div><div class="rtof ovf"><div class="rtobar"><i id="ovBar" style="width:0%"></i></div><span id="ovCnt" class="small"></span><span id="ovAct"></span></div></div>`}
+/* ===== ختام المجموعة بعد الجولة السابعة: أربع شاشات إلزامية، يتنقل بينها القائد، بما عرفته المجموعة فقط (الأسرار تبقى للكشف الجماعي) ===== */
+const clsSec=()=>Math.max(1,+((CFG&&CFG.closeMin)||10))*60/4;
+function clsHTML(i){const g=G,rc=reachOf(g);const tops=ROLES.filter(x=>g.m[x.id].top).length,outs=ROLES.filter(x=>g.m[x.id].out).length;
+  const ch=chat.filter(c=>c.role!=='sys'&&(c.gen==null||c.gen===g.gen));const by=ROLES.map(x=>[x,ch.filter(c=>c.role===x.id).length]);const mx=Math.max(1,...by.map(b=>b[1]));
+  const lv=Object.values(props).filter(p=>p.gen===g.gen&&p.lv);const ann=Object.keys((g.ann||{}).goal||{}).length;const fc=Object.keys(g.fc||{}).length;
+  const S=[
+   {t:'رحلتكم كاملة',k:[[tops+' من 5','وصلوا إلى السُّلَيِّل'],[outs,'أُخلوا'],[g.water,'حصص ماء متبقية'],[(KM[rc.lastIndexOf(true)]||0)+' كم','أبعد مسافة بلغتها القافلة']],b:`<div class="scene" style="border-radius:12px;overflow:hidden">${jmap(g)}</div>`,q:'ما القرار الذي صنع الفرق في رحلتكم؟',f:'وما القرار المقابل له في مؤسستك هذا العام؟'},
+   {t:'المعلومة والأمان',k:[[ch.length,'رسالة في المحادثة'],[ann,'إعلان أهداف'],[fc,'جولات نُشرت فيها توقعات الطقس'],[g.cacheKnown?'الجولة '+g.cacheKnown:'—','إعلان مخزون البئر']],b:`<div class="clsb">${by.map(([x,n])=>`<div><span>${x.n}</span><i style="width:${n/mx*100}%;background:${x.c}"></i><b>${n}</b></div>`).join('')}</div><p class="small mute" style="margin:4px 0 0">رسائل كل دور في المحادثة</p>`,q:'ما المعلومة التي وصلت متأخرة؟ ولماذا بقيت عند صاحبها؟',f:'من في فريقك اليوم يملك معلومة لا تصل إليك في وقتها؟'},
+   {t:'القرار والمصالح',k:[[lv.length,'تصويت طلبه القائد'],[lv.filter(p=>{const v=Object.values(p.votes||{});return v.length&&v.every(x=>x===true)}).length,'تصويت بالإجماع'],[evlStats(g).n?evlStats(g).ok+' من '+evlStats(g).n:'—','قرارات أحداث التزم بها المعنيون']],b:evlHTML(g,'قرارات الأحداث'),q:'متى قررتم دون أن تعرفوا كل شيء؟ وكيف وازنتم بين هدف الفريق وأهداف الأفراد؟',f:'ما القرار الذي تؤجله اليوم بانتظار معلومات كاملة؟'},
+   {t:'من الصحراء إلى الميدان',k:[],b:'',q:'ما الموقف في مؤسستك الذي يشبه هذه الرحلة؟ وما الذي ستفعله مختلفاً من الغد؟',f:'اكتب جوابك لنفسك، وستعود إليه في التقييم الذاتي البعدي وخطة التحسين.'}];
+  const x=S[i];return `<div class="rtob clsw" role="dialog" aria-modal="true" aria-labelledby="ovT"><div class="rtoh"><small>ختام الرحلة · ${i+1} من 4</small><b id="ovT">${x.t}</b><span>نقاش المجموعة</span></div>
+   ${x.k.length?`<div class="kp ovk">${x.k.map(k=>`<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>`:''}${x.b?`<div style="margin-top:10px">${x.b}</div>`:''}
+   <div class="clsq"><b>${esc(x.q)}</b><span>في الميدان: ${esc(x.f)}</span></div>
+   <div class="rtof ovf"><div class="rtobar"><i id="ovBar" style="width:0%"></i></div><span id="ovCnt" class="small"></span><span id="ovAct"></span></div></div>`}
 function ovTick(){const o=ovState(),el=$('rto');if(!el)return;const k=o?o.k+'_'+G.gen+'_'+o.r+(o.wait?'w':'')+(o.auto?'a':''):'';
-  if(k!==OVK){OVK=k;if(!o){el.innerHTML='';el.className='';return}el.className='rtoon';el.innerHTML=o.k==='res'?ovResHTML(o):ovEvHTML(o);if(o.k==='ev'&&E2P())popMark('ev_'+G.gen+'_'+G.round)}
+  if(k!==OVK){OVK=k;if(!o){el.innerHTML='';el.className='';return}el.className='rtoon';el.innerHTML=o.k==='res'?ovResHTML(o):o.k==='cls'?clsHTML(o.i):ovEvHTML(o);if(o.k==='ev'&&E2P())popMark('ev_'+G.gen+'_'+G.round)}
   if(!o)return;const now=Date.now(),cnt=$('ovCnt'),bar=$('ovBar'),act=$('ovAct');if(!cnt)return;let txt='',p=0,btn='';
-  if(o.loc){txt='';p=100;btn=`<button class="btn pri big" data-a="ovSelf" data-k="${o.k}">${o.k==='res'?'متابعة':'ابدأ الجولة'}</button>`}
+  if(o.k==='cls'){const left=Math.max(0,o.until-now);p=Math.min(100,(1-left/(clsSec()*1000))*100);const last=o.i>=3;txt=left>0?`وقت النقاش ${mmss(left/1000)}`:(iLead()?'':'بانتظار القائد');if(iLead()||o.loc)btn=left>0&&!o.loc?`<button class="btn big" disabled>${last?'إنهاء الختام':'التالي'} بعد ${mmss(left/1000)}</button>`:`<button class="btn pri big" data-a="clsNext">${last?'إنهاء الختام والانتقال إلى تقييم الأعضاء':'التالي'}</button>`}
+  else if(o.loc){txt='';p=100;btn=`<button class="btn pri big" data-a="ovSelf" data-k="${o.k}">${o.k==='res'?'متابعة':'ابدأ الجولة'}</button>`}
   else if(o.k==='res'){const D=discSec()*1000,left=Math.max(0,o.until-now);p=Math.min(100,(1-left/D)*100);
     if(o.auto)txt=left>0?`وقت النقاش · تبدأ الجولة ${G.round} تلقائياً بعد ${mmss(left/1000)}`:'تبدأ الجولة الآن…';
     else if(o.wait){txt=`انتهى النقاش · بانتظار الميسّر لبدء الجولة ${G.round}`;p=100}
@@ -1135,6 +1153,7 @@ function parse(){
   if(m=h.match(/^#t-([A-Z0-9]{5})-(\d{1,2})$/))return {k:'table',C:m[1],T:+m[2]};
   if(m=h.match(/^#o-([A-Z0-9]{5})$/))return {k:'obs',C:m[1]};
   if(m=h.match(/^#f-([A-Z0-9]{5})$/))return {k:'fac',C:m[1]};
+  if(m=h.match(/^#h-([A-Z0-9]{5})$/))return {k:'hall',C:m[1]};
   if(m=h.match(/^#a-([A-Z0-9]{5})$/))return {k:'admin',C:m[1]};
   if(m=h.match(/^#k-([A-Z0-9]{5})$/))return {k:'coord',C:m[1]};
   if(m=h.match(/^#v-([A-Z0-9]{5})$/))return {k:'vis',C:m[1]};
@@ -1234,6 +1253,7 @@ function render(chatOnly){
   else if(route.k==='table')h=tableView();
   else if(route.k==='obs')h=admin?obsView():noAdmin();
   else if(route.k==='fac')h=admin?facView():noAdmin();
+  else if(route.k==='hall')h=admin?hallView():noAdmin();
   else if(route.k==='admin')h=OWNER?adminView():noOwner();
   else if(route.k==='coord')h=admin?coordView():noAdmin();
   if(route.k!=='intr'&&route.k!=='admin')IBACK='';
@@ -2011,7 +2031,7 @@ function resolve(forced){
   if(E&&E.id==='route')lines.push((D||'A')===E.ok?`سلك الفريق ${RTN[D||'A']}، وكان الدرب الصحيح.`:`سلك الفريق ${RTN[D||'A']}، وكان درباً مُنهكاً.`);
   if(E)logE('event',{id:E.id,c:D||null});
   g.reach=reachOf(g);g.log.unshift({r,w,lines,forced:!!forced});g.flash=mkFlash(G,g,lines);g.flash.t=Date.now();g.fl=(g.fl||[]).concat([g.flash]);g.hist=(g.hist||[]).concat([{r,w,wt:g.water,c:Object.fromEntries(ROLES.map(({id})=>[id,g.m[id].out?-1:g.m[id].top?5:g.m[id].camp]))}]);g.round++;g.rs=Date.now();if(!local.on&&CFG&&CFG.auto&&g.round<=7){const ev=Date.now()+discSec()*1000;g.rt={r:g.round,ev,st:ev+EVLOCK*1000,dur:durOf(g.round)}}
-  if(g.round>7||ROLES.every(({id})=>!active(g.m[id]))){g.over=true;g.round=Math.min(g.round,7)}
+  if(g.round>7||ROLES.every(({id})=>!active(g.m[id]))){g.over=true;g.round=Math.min(g.round,7);g.cls=0;g.clsT=Date.now()}
   if(EVI){try{const x=(G.evd||{})[r]||{};const need=Object.keys(EVI.st).filter(k=>RM[k]&&!EVI.st[k].f);(g.evl=(g.evl||[]).filter(e=>e.r!==r)).push({r,id:EVI.E.id,ti:(EVI.T&&EVI.T.t)||'',ch:EVI.ch||'',pk:EVI.pick?EVI.pick[1]:'',by:EVI.ch?(EVI.by||''):'',sec:x.t&&G.rs?Math.max(0,Math.round((x.t-G.rs)/1000)):null,need,miss:need.filter(k=>plans[k]!=='stay')})}catch(x){}}
   if(!local.on){const u=clone(G);delete u.undo;g.undo={g:u,r,t:Date.now(),by:me||''}}
   logE('resolve',ev);lo={};alloc={};rescueBy='';saveGame(g);
@@ -3618,6 +3638,21 @@ function facDayCard(){const o=OPN();
   if(o.day)return `<div class="card fday on"><div><small>يوم الورشة</small><b>مفتوح: المشاركون يدخلون مجموعاتهم</b><span class="small mute">لا تبدأ أي جولة إلا حين تضغط «ابدأ الجولة» في غرفة القيادة.</span></div><button class="btn sm" data-a="openTg" data-k="day">إغلاق يوم الورشة</button></div>`;
   return `<div class="card fday"><div><small>يوم الورشة</small><b>لم يُفتح بعد</b><span class="small mute">${!(CFG.open||{}).pre?'لم تُطلق الدفعة بعد. ':''}لا يدخل المشاركون مجموعاتهم حتى تفتحه أنت، ولا تبدأ أي جولة إلا حين تبدأها من غرفة القيادة.</span></div><button class="btn pri big" data-a="openTg" data-k="day">افتح يوم الورشة</button></div>`}
 let FDEMO=false;
+/* ===== الشاشة الرئيسية في القاعة: ما يجوز لكل المجموعات رؤيته فقط (لا ماء ولا قرارات ولا أسماء ولا أحداث خاصة) ===== */
+function hallView(){if(!CFG)return '<p class="mute" style="padding:40px">جارٍ التحميل…</p>';ctrlSub();const n=CFG.tables||0,Ts=Array.from({length:n},(_,i)=>i+1);const pos=!!CFG.hallPos||(n>0&&Array.from({length:n},(_,i)=>AT[i+1]).every(g=>g&&g.over));
+  const G2=Ts.map(T=>{const g=AT[T];if(!g)return {T};const cs=ROLES.map(x=>g.m[x.id]).filter(x=>x&&!x.out).map(x=>x.top?5:x.camp||0);const cnt={};cs.forEach(c=>cnt[c]=(cnt[c]||0)+1);const at=cs.length?+Object.entries(cnt).sort((a,b)=>b[1]-a[1]||b[0]-a[0])[0][0]:0;return {T,g,at,st:rtState(g)}});
+  const X=k=>560-k*104,ok=G2.filter(x=>x.g);
+  const tok=pos?ok.map((x,i)=>{const same=ok.filter(y=>y.at===x.at),j=same.indexOf(x);return `<g transform="translate(${X(x.at)+(j-(same.length-1)/2)*30} ${150})"><circle r="14" fill="#06768a" stroke="#fff" stroke-width="3"/><text y="5" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${x.T}</text></g>`}).join(''):'';
+  const map=`<svg viewBox="0 0 620 200" role="img" aria-label="خريطة الرحلة"><path d="M0 170 Q150 140 310 165 T620 160 V200 H0Z" fill="#e9cf9f"/><path d="M${X(0)} 150 L${X(5)} 150" stroke="#a8551b" stroke-width="3" stroke-dasharray="8 8"/>${ST.map((nm,k)=>`<g><circle cx="${X(k)}" cy="150" r="7" fill="#fff" stroke="#a8551b" stroke-width="3"/><text x="${X(k)}" y="${k%2?118:192}" text-anchor="middle" font-size="15" font-weight="700" fill="#3a2412">${nm}</text></g>`).join('')}${tok}</svg>`;
+  const run=ok.filter(x=>x.st&&(x.st.k==='run'||x.st.k==='last'||x.st.k==='sched'));const rnds=[...new Set(ok.map(x=>x.g.over?'انتهت':x.g.round))];
+  const ref=run[0];let big='--:--',lab='بانتظار بدء الجولة',cl='wait';if(ref){const t=rtOf(ref.g);if(ref.st.k==='sched'){big=mmss((t.st-Date.now())/1000);lab='تبدأ الجولة بعد'}else{const l=rLeft(ref.g);big=mmss(l);cl=l<=RTBEEP?'beep':l<=RTRED?'red':l<=TWARN?'amb':'run';lab='الوقت المتبقي للجولة '+ref.g.round}}
+  const pub=[...new Set(ok.filter(x=>!x.g.over).map(x=>(x.g.pub||[])[x.g.round-1]).filter(Boolean))];
+  const done=ok.filter(x=>x.g.over).length,arrived=ok.filter(x=>ROLES.some(r=>x.g.m[r.id].top)).length;
+  return `<div class="hall"><div class="hallh"><div><small>قافلة الربع الخالي</small><b>${esc(CFG.name||route.C)}</b></div><div class="rclk ${cl} hallclk" id="hallT"><div class="rclkL"><b>${lab}</b><small>${rnds.length===1?(rnds[0]==='انتهت'?'انتهت الرحلة':'الجولة '+rnds[0]+' من 7'):'المجموعات في جولات مختلفة'}</small></div><div class="rclkT" dir="ltr">${big}</div></div></div>
+   <div class="hallmap">${map}${pos?'':'<p class="hallnote">مواقع المجموعات تظهر بعد نهاية الرحلة</p>'}</div>
+   <div class="kp hallk"><div><b>${pub.length===1?WN[pub[0]]:'—'}</b><span>النشرة العامة للطقس</span></div><div><b>${ok.filter(x=>!x.g.over&&rtOf(x.g)&&x.g.dEnd!==x.g.round-1&&(x.st.k==='run'||x.st.k==='last'||x.st.k==='over')).length} من ${n}</b><span>مجموعات في الجولة الآن</span></div><div><b>${arrived} من ${n}</b><span>مجموعات وصل منها عضو إلى السُّلَيِّل</span></div><div><b>${done} من ${n}</b><span>مجموعات أنهت الرحلة</span></div></div>
+   <div class="hallg">${G2.map(x=>`<div><b>مجموعة ${x.T}</b><span>${!x.g?'لم تبدأ':x.g.over?'أنهت الرحلة':x.g.prac?'جولة تجريبية':'الجولة '+x.g.round+' · '+(x.st&&x.st.k==='run'||x.st&&x.st.k==='last'?mmss(rLeft(x.g)):x.st&&x.st.k==='sched'?'تبدأ قريباً':'نقاش أو انتظار')}</span></div>`).join('')}</div></div>`}
+setInterval(()=>{if(route.k==='hall')try{render()}catch(e){}},1000);
 function facView(){
   if(!CFG)return head('حساب الميسّر')+`<p class="mute">جارٍ تحميل الدفعة ${esc(route.C)}…</p>`;
   if(openRep)return repEditor();
@@ -3660,7 +3695,7 @@ function ctrlBox(){peerSub();const n=CFG.tables||0;const o=CFG.open||{};const ro
    <div class="row" style="margin:8px 0">${[['day','يوم الورشة'],['post','التقييم الذاتي البعدي']].map(([k,l])=>`<button class="btn sm ${o[k]?'on':''}" data-a="openTg" data-k="${k}">${l}: ${o[k]?'مفتوح':'مغلق'}</button>`).join('')}</div>
    ${dayCfg()}
    <div class="ctlF" style="margin-bottom:0"><h3>إدارة المشاركين في الورشة</h3><p class="small mute">توزيع الأدوار، ونقل مشارك إلى مجموعة أخرى، أو إخراجه من مجموعته. ويُضاف المشارك الجديد بدعوته من «نظرة عامة» في لوحة الدفعة، ثم يدخل مجموعته من رابطه.</p>${presGroups(Array.from({length:n},(_,i)=>i+1))}${moveBox()}${facRolesBox()}</div></div>${resBoard()}${repVBox()}
-   <div class="ctlF run"><h3>٢. إدارة الجولات</h3><p class="small mute">ابدأ الجولات وأغلقها، واعرض «أبرز المواقف والأحداث»، وتابع المجموعات كلها من هنا. الجولة التجريبية لا تُحتسب، ويمكن إعادتها ما دامت الجولة 1 لم تبدأ. إغلاق الجولة على خطوتين: تُحسب بالقرارات المرسلة، ومن لم يقرر يُحسب له «بقاء» دون ماء، ويمكن التراجع عنه مرة واحدة.</p>
+   <div class="ctlF run"><h3>٢. إدارة الجولات</h3><div class="row" style="gap:6px;margin:4px 0"><a class="btn sm teal" href="#h-${route.C}" target="_blank" rel="noopener">افتح الشاشة الرئيسية للقاعة</a><button class="btn sm ${CFG.hallPos?'on':''}" data-a="hallPos">مواقع المجموعات على الشاشة الرئيسية: ${CFG.hallPos?'ظاهرة':'مخفية حتى نهاية الرحلة'}</button></div><p class="small mute">ابدأ الجولات وأغلقها، واعرض «أبرز المواقف والأحداث»، وتابع المجموعات كلها من هنا. الجولة التجريبية لا تُحتسب، ويمكن إعادتها ما دامت الجولة 1 لم تبدأ. إغلاق الجولة على خطوتين: تُحسب بالقرارات المرسلة، ومن لم يقرر يُحسب له «بقاء» دون ماء، ويمكن التراجع عنه مرة واحدة.</p>
    ${CLOSE2==='all'?`<div class="row" style="margin:8px 0;padding:8px;border:1px solid var(--bad);border-radius:8px"><span class="small" style="color:var(--bad);flex:1">تأكيد إغلاق جولات كل المجموعات الجارية: تُحسب النتائج بالقرارات المرسلة الآن.</span><button class="btn sm" style="background:var(--bad);color:#fff;border-color:var(--bad)" data-a="closeAll2">تأكيد الإغلاق للجميع</button><button class="btn sm" data-a="closeX">إلغاء</button></div>`:''}
    <div class="row" style="margin:10px 0">${(()=>{const pw=[],pe=[];for(let T=1;T<=n;T++){const g=(tStat(T)||{}).g;if(!g||g.over)continue;if(g.prac)pe.push(T);else if(g.round===1&&rtState(g).k==='wait')pw.push(T)}return (pw.length?`<button class="btn" data-a="pracAll">${pw.every(T=>AT[T].pracDone)?'أعد الجولة التجريبية':'جولة تجريبية'} لكل المجموعات (${pw.length})</button>`:'')+(pe.length?`<button class="btn pri" data-a="pracEndAll">أنهِ التجربة في كل المجموعات (${pe.length})</button>`:'')})()}<button class="btn teal" data-a="startAll" ${waiting?'':'disabled'}>ابدأ الجولة لكل المجموعات المنتظرة (${waiting})</button><button class="btn pri" data-a="closeAll" ${running?'':'disabled'}>أغلق جولات كل المجموعات الجارية (${running})</button><button class="btn" data-a="revAll" ${toReveal?'':'disabled'}>اعرض «أبرز المواقف والأحداث» لكل المجموعات المنتهية (${toReveal})</button></div>
    <div class="scroll"><table class="t"><thead><tr><th>المجموعة</th><th>الجولة</th><th>الحالة</th><th>القرارات</th><th>المشاركة في التصويت</th><th>المتواجدون</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
@@ -3809,6 +3844,7 @@ async function onClick(e,b,a,d){
   if(a==='sndTg'){SND.on=!SND.on;try{localStorage.setItem('sndOff',SND.on?'0':'1')}catch(x){}sndUnlock();if(SND.on)setTimeout(chime,50);return render()}
   if(a==='rtoX'){rtoClose();return}
   if(a==='ovSelf'){OVSELF=d.k+G.gen+G.round;if(d.k==='res'&&local.on)OVSELF='res'+G.gen+G.round;OVK='';return ovTick()}
+  if(a==='clsNext'){if(!iLead()&&!local.on)return;const n=(G.cls||0)+1;if(local.on){G.cls=n;G.clsT=Date.now();OVK='';return render()}try{await db.doc(TP()).update({cls:n,clsT:Date.now()})}catch(x){toast('تعذّر')}return}
   if(a==='dEnd'){if(!iLead())return;try{await db.doc(TP()).update({dEnd:G.round-1});logE('dEnd',{r:G.round-1})}catch(x){toast('تعذّر')}return}
   if(a==='evGo'){if(!iLead())return;try{await db.doc(TP()).update({evc:G.round});logE('evGo',{r:G.round})}catch(x){toast('تعذّر')}return}
   if(a==='calSync'){return calSync(true)}
@@ -3949,6 +3985,7 @@ async function onClick(e,b,a,d){
   if(a==='closeAll'){CLOSE2='all';return render()}
   if(a==='closeAll2'){CLOSE2=null;for(let T=1;T<=CFG.tables;T++){const g=AT[T];if(g&&!g.over&&['run','over'].includes(rtState(g).k))await forceClose(T)}return}
   if(a==='revAll'){for(let T=1;T<=CFG.tables;T++){const g=AT[T];if(g&&g.over&&!g.rev)await revealT(T)}return}
+  if(a==='hallPos'){try{await db.doc('cfg/'+route.C).update({hallPos:!CFG.hallPos})}catch(x){toast('تعذّر الحفظ')}return}
   if(a==='autoTg'){try{await db.doc('cfg/'+route.C).update({auto:!CFG.auto})}catch(x){toast('تعذّر الحفظ')}return}
   if(a==='viewRep'){showRepU=showRepU===d.u?null:d.u;return render()}
   if(a==='progLoad')return loadProg();
