@@ -217,6 +217,14 @@ await step('لوحة المدير بعد التسجيل', async () => {
   for (const k of ['ov', 'des']) { await clickA(owner, 'adt', k, { wait: 1800 }); await shot(owner, 'after-' + k); await dump(owner, 'after-' + k); }
 });
 
+await step('المراسلات من الشريط العلوي', async () => {
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500);
+  const b = owner.page.locator('[data-a="msgO"]').first(); if (!(await b.count())) throw new Error('لا زر المراسلات في الشريط العلوي');
+  await b.evaluate(el => el.click()); await settle(owner.page, 1200);
+  const t = await owner.page.locator('.mdrw').innerText().catch(() => ''); if (!/إرسال إشعار/.test(t)) throw new Error('اللوحة لا تعرض المراسلات');
+  await shot(owner, 'msg-drawer'); await owner.page.keyboard.press('Escape'); await settle(owner.page, 800);
+  if (await owner.page.locator('.mdrw').count()) throw new Error('اللوحة لم تُغلق');
+});
 await step('نظرة عامة: إشعار لمشارك واحد بقالب', async () => {
   await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500); await clickA(owner, 'adt', 'ov', { wait: 1500 });
   const b = owner.page.locator('[data-a="pmOpen"][data-k="n"]').first(); if (!(await b.count())) throw new Error('زر الإشعار غير ظاهر');
