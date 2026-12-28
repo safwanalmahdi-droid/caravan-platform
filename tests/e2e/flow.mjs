@@ -425,6 +425,16 @@ await step('المشارك 1: التقرير واعتماد الخطة', async (
   else throw new Error('نموذج اعتماد الخطة غير ظاهر للمشارك (قد يحتاج فتح مرحلة التقرير)');
 });
 
+await step('المشارك 1: متابعة الأسبوع وطلب المساندة', async () => {
+  const p = P[0]; await p.page.goto(BASE + '#c-' + C); await settle(p.page, 3000);
+  if (!(await p.page.locator('#ckF').count())) { await shot(p, 'no-ck'); throw new Error('نموذج متابعة الأسبوع غير ظاهر'); }
+  await clickA(p, 'ckSet', null, { wait: 400 }); const b = p.page.locator('[data-a="ckSet"][data-f="n"][data-v="talk"]').first(); await b.evaluate(el => el.click()); await settle(p.page, 400);
+  await p.page.locator('#ckT').fill('جرّبت السؤال في اجتماع الفريق، وأحتاج مساعدة في التعامل مع الرفض'); await p.page.locator('#ckF button:not([type])').first().click(); await settle(p.page, 2500); await shot(p, 'ck-done');
+  const t = await p.page.locator('#app').innerText(); if (!/سجّلت متابعة الأسبوع/.test(t)) throw new Error('لم تُسجّل المتابعة');
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 3000); await clickA(owner, 'ftab', 'ov', { wait: 1500 }); const ot = await owner.page.locator('#app').innerText(); await shot(owner, 'fac-help');
+  LOG.steps.push({ name: 'الميسّر يرى طلب المساندة', ok: /طلبوا مساندة/.test(ot), ms: 0 });
+});
+
 await step('الميسّر: التقرير والخطة لمشارك', async () => {
   await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 3000); await clickA(owner, 'ftab', 'rep', { wait: 1500 });
   const b = owner.page.locator('[data-a="repV"]').first(); if (!(await b.count())) throw new Error('لا زر التقرير والخطة');
