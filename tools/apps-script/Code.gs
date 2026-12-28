@@ -60,7 +60,7 @@ function run_(dry) {
       // خطة التحسين: تُحسب الأسابيع من يوم اعتماد المشارك خطته (planA.t)، وللدفعات السابقة من يوم الورشة
       const pa = c.planA, pl = pa && pa.plan ? pa.plan : (c.post && c.post.plan && c.post.plan[1] ? c.post.plan : null);
       const pd = pa && pa.t ? -Math.floor((Date.now() - pa.t) / 864e5) : dd;
-      if (pl && pd != null && pd < 0) { const w = Math.floor(-pd / 7); if (w >= 1 && w <= 4 && pl[4 + w]) P('plan_w', u, `a_plan_w_${u}_${w}`, `الأسبوع ${w} من خطة التحسين: ${String(pl[4 + w]).slice(0, 300)}`, 'خطة التحسين · الأسبوع ' + w); }
+      if (pl && pd != null && pd < 0) { const w = Math.floor(-pd / 7); if (w >= 1 && w <= 4 && pl[4 + w]) P('plan_w', u, `a_plan_w_${u}_${w}`, `انتهى الأسبوع ${w} من خطة التحسين. سجّل متابعة أسبوعك من صفحة رحلتك في المنصة (ثلاثة أسئلة سريعة)، واطلب المساندة إن احتجتها. خطوة الأسبوع: ${String(pl[4 + w]).slice(0, 300)}`, 'خطة التحسين · الأسبوع ' + w); }
       if (fw && c.post && !c.follow && today >= fw.a && today <= fw.b) {
         P('fol_open', u, `a_fol_open_${u}`, `مرّت أربعة أشهر على رحلتك في «${nm}». المتابعة والتقييم مفتوحة الآن حتى ${fw.b}، وتستغرق نحو 10 دقائق.`, 'المتابعة والتقييم مفتوحة');
         const op = ledDoc[`a_fol_open_${u}`]; if (op && Date.now() - op > 7 * 864e5) P('fol_rem', u, `a_fol_rem_${u}`, `تذكير: المتابعة والتقييم ما زالت مفتوحة حتى ${fw.b}، ورأيك يهمنا.`, 'تذكير بالمتابعة والتقييم');
