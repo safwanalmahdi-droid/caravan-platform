@@ -68,6 +68,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
 .seg button{border:0;background:transparent;color:var(--ink);padding:0 14px;min-height:44px;font:inherit;font-size:15px;cursor:pointer}
 .seg button.on{background:var(--ink);color:var(--bg)}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;border:0;border-radius:0;overflow:visible;margin:4px 0 10px}
+.seg button{border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:8px 14px;text-align:center;font-weight:600}
+.seg button.on{background:light-dark(#eef7f7,#12292b);color:var(--teal);border-color:var(--teal)}
+.seg button.on::before{content:'✓ '}
 input,select,textarea{font:16px "IBM Plex Sans Arabic",sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;min-height:44px;padding:8px 12px;width:100%}
 input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--teal)}
 .optg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
