@@ -307,8 +307,9 @@ for (let r = 1; r <= 7; r++) {
     await settle(P[4].page, 3000);
     if (r === 1) { const te = await P[2].page.locator('#rto').innerText().catch(() => ''); LOG.steps.push({ name: 'لوحة الأحداث عند بدء الجولة 1', ok: /بدأت الجولة 1/.test(te), ms: 0, err: te.slice(0, 100) }); await shot(P[2], 'ev-board'); }
     if (r === 2) { await owner.page.goto(BASE + '#h-' + C); await settle(owner.page, 2500); const ht = await owner.page.locator('.hall').innerText().catch(() => ''); LOG.steps.push({ name: 'الشاشة الرئيسية للقاعة', ok: /مجموعة 1/.test(ht) && !/حصص/.test(ht), ms: 0, err: ht.slice(0, 100) }); await shot(owner, 'hall'); }
-    await sleep(16000); let eg = false; for (const p of P) { await settle(p.page, 300); if (await has(p, 'evGo')) { await clickA(p, 'evGo', null, { wait: 1500 }); eg = true; break } }
-    if (r === 1) LOG.steps.push({ name: 'القائد يغلق لوحة الأحداث للجميع', ok: eg, ms: 0 });
+    if (r === 3) { await settle(owner.page, 1500); await shot(owner, 'fac-skip'); const sk = await tryA(owner, 'skipT'); await settle(P[2].page, 3000); const te = await P[2].page.locator('#rto').innerText().catch(() => ''); LOG.steps.push({ name: 'الميسّر يتجاوز لوحة الأحداث', ok: !!sk && !/بدأت الجولة 3/.test(te), ms: 0, err: te.slice(0, 80) }); }
+    else { await sleep(16000); let eg = false; for (const p of P) { await settle(p.page, 300); if (await has(p, 'evGo')) { await clickA(p, 'evGo', null, { wait: 1500 }); eg = true; break } }
+    if (r === 1) LOG.steps.push({ name: 'القائد يغلق لوحة الأحداث للجميع', ok: eg, ms: 0 }); }
     for (const p of P) await settle(p.page, 300);
     if (r === 1) { await shot(P[0], 'r1-start'); await dump(P[0], 'r1-start'); }
     if (r === 1) { await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2000); await clickA(owner, 'closeT', null, { wait: 800 }); if (!(await has(owner, 'closeT2'))) throw new Error('لا تأكيد لإغلاق الجولة'); await shot(owner, 'close-confirm'); await clickA(owner, 'closeX', null, { wait: 600 }); }
