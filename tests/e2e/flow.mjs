@@ -451,10 +451,10 @@ await step('الميسّر: التقرير والخطة لمشارك', async () 
   if (!hit) throw new Error('لم تظهر خطة معتمدة لأي مشارك');
   await owner.page.locator('[data-a="repVX"]').first().evaluate(el => el.click()).catch(() => {}); await sleep(500);
   if (!/قبلي/.test(await owner.page.locator('.ctlF').filter({ hasText: 'لوحة النتائج' }).innerText())) await clickA(owner, 'resTg', null, { wait: 1500 }); const rt = await owner.page.locator('.ctlF').filter({ hasText: 'لوحة النتائج' }).innerText();
-  LOG.steps.push({ name: 'لوحة النتائج: خلاصة ملونة وعمود الفجوة', ok: /الفجوة/.test(rt) && /(قوة مؤكدة|في نموّ|أولوية تطوير|أولوية عالية|أولوية متوسطة)/.test(rt), ms: 0, err: rt.slice(0, 160) }); await shot(owner, 'res-board');
+  LOG.steps.push({ name: 'لوحة النتائج: خلاصة ملونة وعمود الفجوة', ok: /الفجوة/.test(rt) && /(قوة مؤكدة|في نموّ|أولوية تطوير|أولوية عالية|أولوية متوسطة)/.test(rt), ms: 0, err: rt.slice(0, 160) }); await shot(owner, 'res-board'); const JR0 = await owner.page.locator('.jph').count();
   await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 3000); await owner.page.locator('[data-a="adt"][data-k="rep"]').first().evaluate(el => el.click()); await settle(owner.page, 1500);
   if (!(await owner.page.locator('[data-a="repV"]').count())) await clickA(owner, 'resTg', null, { wait: 1500 });
-  await owner.page.locator('[data-a="repV"]').first().evaluate(el => el.click()); await settle(owner.page, 2500);
+  await owner.page.locator('.jname[data-a="repV"]').first().click(); await settle(owner.page, 2500);
   const at = await owner.page.locator('.popw').innerText().catch(() => ''); await owner.page.screenshot({ path: OUT + '/side-panel.jpg', type: 'jpeg', quality: 80 }).catch(() => {}); await shot(owner, 'adm-rep-popup');
   LOG.steps.push({ name: 'لوحة الإدارة: الضغط على الاسم يفتح تقرير المشارك', ok: /تقرير المشارك/.test(at) && /الملخص/.test(at), ms: 0, err: at.slice(0, 120) });
   await owner.page.locator('[data-a="repVX"]').first().evaluate(el => el.click()).catch(() => {});
@@ -472,7 +472,7 @@ await step('الميسّر: التقرير والخطة لمشارك', async () 
   const fj = await owner.page.locator('#rjD').innerText().catch(() => ''); await shot(owner, 'fac-steps');
   LOG.steps.push({ name: 'الميسّر: خطوات الدفعة ومراحلها', ok: /تجهيز الدفعة/.test(fj) && /يوم الورشة/.test(fj), ms: 0, err: fj.slice(0, 120) });
   await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500);
-  const jr = await owner.page.locator('.jph').count(); LOG.steps.push({ name: 'مسار المراحل الثلاث في الجدول: ' + jr, ok: jr >= 3, ms: 0 });
+  const jr = JR0; LOG.steps.push({ name: 'مسار المراحل الثلاث في الجدول: ' + jr, ok: jr >= 3, ms: 0 });
 });
 await step('بعد الجولات: المشارك والميسّر والمدير', async () => {
   for (const p of P) { await p.page.goto(BASE + '#c-' + C); }
