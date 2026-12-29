@@ -18,7 +18,7 @@ const cfgSrc = fs.readFileSync('public/firebase-config.js', 'utf8')
 const browser = await chromium.launch();
 
 async function actor(name, { mobile = false } = {}) {
-  const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'ar' } : { viewport: { width: 1280, height: 900 }, locale: 'ar' });
+  const ctx = await browser.newContext(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ar' } : { viewport: { width: 1280, height: 900 }, locale: 'ar' });
   await ctx.route('**/firebase-config.js', r => r.fulfill({ contentType: 'application/javascript', body: cfgSrc }));
   const page = await ctx.newPage();
   page.on('pageerror', e => LOG.errors.push({ who: name, kind: 'pageerror', msg: String(e.stack || e).slice(0, 800), url: page.url() }));
@@ -31,7 +31,12 @@ async function settle(page, ms = 1800) { await page.waitForLoadState('domcontent
 
 async function shot(a, label) {
   const f = `${String(++shotN).padStart(3, '0')}-${a.name}-${label}.jpg`.replace(/[^\w.\-]/g, '_');
-  try { await a.page.screenshot({ path: `${OUT}/${f}`, fullPage: true, type: 'jpeg', quality: 55 }); } catch (e) { }
+  try { await a.page.screenshot({ path: `${OUT}/${f}`, fullPage: true, type: 'jpeg', quality: 86 }); } catch (e) { }
+  try { const R = await a.page.evaluate(() => { const out = []; const sy = window.scrollY, sx = window.scrollX;
+      for (const e of document.querySelectorAll('button,a,h1,h2,h3,h4,label,.card,.tag,.chip,summary,input,textarea,table,li,p,b,strong,[data-a],.pill,.badge,.stp,.optc')) { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
+        out.push({ g: e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).join('.') : ''), t: (e.innerText || e.value || e.placeholder || '').replace(/\s+/g, ' ').trim().slice(0, 90), x: Math.round(r.left + sx), y: Math.round(r.top + sy), w: Math.round(r.width), h: Math.round(r.height) }); }
+      return { W: document.documentElement.scrollWidth, H: document.documentElement.scrollHeight, els: out }; });
+    fs.writeFileSync(`${OUT}/${f.replace(/\.jpg$/, '.json')}`, JSON.stringify(R)); } catch (e) { }
   return f;
 }
 

@@ -1,7 +1,7 @@
 name: اختبار شامل للمنصة (E2E)
 on:
   push:
-    branches: [e2e-check]
+    branches: [e2e-check, e2e-video]
   workflow_dispatch:
 permissions: { contents: write }
 jobs:
@@ -21,6 +21,6 @@ jobs:
       - name: حفظ النتائج في فرع e2e-results
         if: always()
         run: |
-          cd e2e-out && git init -q && git checkout -q -b e2e-results && git add -A
+          cd e2e-out && git init -q && git checkout -q -b e2e-video-results && git add -A
           git -c user.name=e2e -c user.email=e2e@example.com commit -qm "نتائج $GITHUB_RUN_ID"
-          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} e2e-results
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} e2e-video-results
