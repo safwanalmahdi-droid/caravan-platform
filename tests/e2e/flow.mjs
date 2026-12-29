@@ -451,7 +451,13 @@ await step('الميسّر: التقرير والخطة لمشارك', async () 
   if (!hit) throw new Error('لم تظهر خطة معتمدة لأي مشارك');
   await owner.page.locator('[data-a="repVX"]').first().evaluate(el => el.click()).catch(() => {}); await sleep(500);
   if (!/قبلي/.test(await owner.page.locator('.ctlF').filter({ hasText: 'لوحة النتائج' }).innerText())) await clickA(owner, 'resTg', null, { wait: 1500 }); const rt = await owner.page.locator('.ctlF').filter({ hasText: 'لوحة النتائج' }).innerText();
-  LOG.steps.push({ name: 'لوحة النتائج تعرض القبلي والبعدي', ok: /قبلي/.test(rt) && /ج1/.test(rt), ms: 0, err: rt.slice(0, 120) }); await shot(owner, 'res-board');
+  LOG.steps.push({ name: 'لوحة النتائج: خلاصة ملونة وعمود الفجوة', ok: /الفجوة/.test(rt) && /(قوة مؤكدة|في نموّ|أولوية تطوير|أولوية عالية|أولوية متوسطة)/.test(rt), ms: 0, err: rt.slice(0, 160) }); await shot(owner, 'res-board');
+  await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 3000); await owner.page.locator('[data-a="adt"][data-k="rep"]').first().evaluate(el => el.click()); await settle(owner.page, 1500);
+  if (!(await owner.page.locator('[data-a="repV"]').count())) await clickA(owner, 'resTg', null, { wait: 1500 });
+  await owner.page.locator('[data-a="repV"]').first().evaluate(el => el.click()); await settle(owner.page, 2500);
+  const at = await owner.page.locator('.popw').innerText().catch(() => ''); await shot(owner, 'adm-rep-popup');
+  LOG.steps.push({ name: 'لوحة الإدارة: الضغط على الاسم يفتح تقرير المشارك', ok: /تقرير المشارك/.test(at) && /الملخص/.test(at), ms: 0, err: at.slice(0, 120) });
+  await owner.page.locator('[data-a="repVX"]').first().evaluate(el => el.click()).catch(() => {});
   const jr = await owner.page.locator('.jph').count(); LOG.steps.push({ name: 'مسار المراحل الثلاث في الجدول: ' + jr, ok: jr >= 3, ms: 0 });
 });
 await step('بعد الجولات: المشارك والميسّر والمدير', async () => {
