@@ -90,6 +90,7 @@ label{font-size:14px;font-weight:600;display:block;margin:8px 0 4px}
 .bar{grid-column:2/4;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%}
 .tag{font-size:12px;border-radius:999px;padding:2px 8px;background:var(--soft);color:var(--mute);white-space:nowrap;display:inline-block}
 .tag.ok{background:var(--ok);color:#fff}.tag.warn{background:var(--warn);color:#fff}.tag.bad{background:var(--bad);color:#fff}
+.evtl{margin-top:12px;border-top:1px solid var(--line,#e5dccb);padding-top:10px}.evr{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:12px;margin-bottom:6px;background:var(--soft)}.evr.son{outline:2px solid var(--acc)}.evn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:700}
 .tag.mid{background:var(--teal);color:#fff}.tag.phi{background:#8a6a3a;color:#fff}.tag.plo{background:#efe6d6;color:#8a6a3a}
 .msgs{max-height:280px;overflow:auto;display:grid;gap:6px;padding:4px}
 .msg{background:var(--soft);border-radius:12px;padding:6px 10px;font-size:15px;overflow-wrap:anywhere}.msg b{font-size:13px}
@@ -2477,23 +2478,31 @@ function obsView(){obsAuto();if(!obsOn()&&admin&&!myTables.length&&CFG&&CFG.tabl
   ${myTables.length?`<div class="seg ttabs" style="margin-top:14px">${myTables.map(T=>`<button class="${obsTab===T?'on':''}" data-a="obsTab" data-t="${T}">لوحة المجموعة ${T}${(()=>{const gp=grpPres(T);return gp.L.length?` · <span style="color:${gp.off.length?'var(--bad)':'var(--ok)'}">${gp.on}/${gp.L.length}</span>`:''})()}</button>`).join('')}</div>${obsPanel(obsTab,comps)}`:''}`;
 }
 const EVN={fever:'حمّى شديدة',car:'تعطّل مركبة الإسناد',stranger:'مسافرون يطلبون الماء',route:'أثران على الرمل',...Object.fromEntries(Object.entries(OPTEV).map(([k,v])=>[k,v.n]))};
-function emergBox(Ts){const rows=Ts.map(T=>{const g=(OT[T]&&OT[T].G)||AT[T];if(!g)return `<tr><td><b>${T}</b></td><td colspan="3" class="mute">غير مجهّزة</td></tr>`;
-    const E=g.evt&&g.evt[g.round];const dec=E?((g.evd||{})[g.round]||{}).c:null;
-    return `<tr><td><b>${T}</b></td><td>${g.over?'انتهت':'الجولة '+g.round}</td><td>${g.over?'—':E?`<span class="tag warn">${EVN[E.id]||''}${E.opt?' · اختياري':''}</span>`:'<span class="mute">لا يوجد</span>'}</td><td>${g.over||!E?'—':dec?'<span style="color:var(--ok)">حُسم</span>':'<span style="color:var(--bad)">لم يُحسم</span>'}</td></tr>`}).join('');
-  return `${optBox()}<div class="card" style="margin-top:14px;border:2px solid var(--acc)"><h2>أحداث الجولات</h2><p class="small mute">الأحداث آلية وموحّدة لكل المجموعات: الحمّى (2)، وتعطّل المركبة (3)، والمسافرون (5)، والأثران (6)، والعاصفة في الطقس. تظهر هنا حالة قرار كل مجموعة للمتابعة فقط.</p>
-   <div class="scroll"><table class="t"><thead><tr><th>المجموعة</th><th>الجولة</th><th>الحدث</th><th>القرار</th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="mute">اختر مجموعاتك أولاً.</td></tr>'}</tbody></table></div></div>`}
+function emergBox(Ts){return `<div class="card" style="margin-top:14px;border:2px solid var(--acc)">${evTimeline(Ts)}</div>`}
+function evTimeline(Ts){Ts=Ts||Array.from({length:(CFG&&CFG.tables)||0},(_,i)=>i+1);const G=Ts.map(T=>({T,g:(OT[T]&&OT[T].G)||AT[T]})).filter(x=>x.g);
+  const FIX={2:'fever',3:'car',5:'stranger',6:'route'};const oe=(CFG&&CFG.optEv)||{};
+  const rows=[1,2,3,4,5,6,7].map(r=>{const fx=FIX[r];const now=G.filter(x=>!x.g.over&&x.g.round===r),past=G.filter(x=>x.g.over||x.g.round>r).length;
+    const evs=[];if(fx)evs.push(`<span class="tag warn">${EVN[fx]}</span> <span class="small mute">ثابت لكل المجموعات</span>`);
+    if(r===4||r===5)evs.push(`<span class="tag">العاصفة الرملية</span> <span class="small mute">تقع في الجولة 4 أو 5 بحسب طقس كل مجموعة</span>`);
+    if((r===4||r===7)&&oe[r]&&OPTEV[oe[r].id])evs.push(`<span class="tag warn">${OPTEV[oe[r].id].n}</span> <span class="small mute">اختياري مُطلق</span>`);
+    const st=now.map(({T,g})=>{const E=g.evt&&g.evt[r];const dec=E?((g.evd||{})[r]||{}).c:null;return `<span class="tag ${!E?'':dec?'ok':'bad'}">م${T}${E?(dec?' · حُسم':' · لم يُحسم'):''}</span>`}).join(' ');
+    const cur=now.length?' son':'';
+    return `<div class="evr${cur}"><div class="evn">${r}</div><div style="flex:1;min-width:0"><b>الجولة ${r}</b> ${evs.length?evs.join(' '):'<span class="small mute">بلا حدث ثابت</span>'}
+      ${G.length?`<div class="small" style="margin-top:4px">${now.length?`فيها الآن: ${st}`:past?`<span class="mute">تجاوزتها ${past} من ${G.length} مجموعات</span>`:'<span class="mute">لم تصلها المجموعات بعد</span>'}</div>`:''}
+      ${r===4||r===7?`<div style="margin-top:6px">${optSlot(r)}</div>`:''}</div></div>`}).join('');
+  return `<div class="evtl"><h3 style="margin:0 0 4px">الأحداث والطوارئ في الجولات</h3><p class="small mute" style="margin:0 0 8px">مرتّبة على الجولات السبع. الأحداث الثابتة آلية وموحّدة، والحدث الاختياري يطلقه الميسّر الرئيسي على كل المجموعات قبل أن تبدأ جولته (4 أو 7). ${canOpt()?'':'يظهر هنا للمتابعة.'}</p>${rows}</div>`}
 let OPTARM=null;
 const canOpt=()=>route.k==='fac'||(route.k==='admin'&&OWNER);
 function optSlotOk(slot){const n=(CFG&&CFG.tables)||0;for(let T=1;T<=n;T++){const g=(OT[T]&&OT[T].G)||AT[T];if(!g||g.over)continue;if(g.round>slot||(g.round===slot&&rStarted(g)))return false}return true}
-function optBox(){const o=(CFG&&CFG.optEv)||{};const can=canOpt();
-  const slot=sl=>{const x=o[sl];const ok=optSlotOk(sl);
+function optSlot(sl){const o=(CFG&&CFG.optEv)||{};const can=canOpt();{const x=o[sl];const ok=optSlotOk(sl);
     if(x&&OPTEV[x.id])return `<div class="pp"><b>الجولة ${sl}: ${OPTEV[x.id].n}</b> <span class="tag warn">مُطلق على كل المجموعات</span><div class="small mute">صاحب القرار: ${RM[OPTEV[x.id].role].n} · الجدارة: ${OPTEV[x.id].comp} · السبب: ${esc(x.why||'')} · ${esc(x.by||'')}</div>${can&&ok?`<button class="btn sm" data-a="optX" data-k="${sl}" style="margin-top:6px">إلغاء الحدث قبل بدء الجولة</button>`:''}</div>`;
     if(!can)return `<div class="pp"><b>الجولة ${sl}</b> <span class="small mute">لا يوجد حدث اختياري.</span></div>`;
     if(!ok)return `<div class="pp"><b>الجولة ${sl}</b> <span class="small mute">بدأت الجولة ${sl} في مجموعة على الأقل، فلا يمكن إطلاق حدث لها.</span></div>`;
     const L=Object.entries(OPTEV).filter(([k,v])=>v.slots.includes(sl));
     const arm=OPTARM&&OPTARM.sl===sl;
     return `<div class="pp"><b>الجولة ${sl}</b><div class="g2" style="margin-top:6px"><div><label for="oe${sl}">الحدث</label><select id="oe${sl}" data-keep="1">${L.map(([k,v])=>`<option value="${k}" ${arm&&OPTARM.id===k?'selected':''}>${v.n} · يقرر ${RM[v.role].n} · ${v.comp}</option>`).join('')}</select></div><div><label for="ow${sl}">سبب الإطلاق</label><select id="ow${sl}" data-keep="1">${OPTWHY.map(w=>`<option ${arm&&OPTARM.why===w?'selected':''}>${w}</option>`).join('')}</select></div></div>
-     ${arm?`<p class="small" style="color:var(--acc);margin:8px 0">سيُطلق «${OPTEV[OPTARM.id].n}» على كل مجموعات الدفعة في الجولة ${sl}. هل أنت متأكد؟</p><div class="row"><button class="btn pri sm" data-a="optGo" data-k="${sl}">نعم، أطلقه على كل المجموعات</button><button class="btn sm" data-a="optArmX">تراجع</button></div>`:`<button class="btn sm teal" data-a="optArm" data-k="${sl}" style="margin-top:8px">إطلاق على كل المجموعات</button>`}</div>`};
+     ${arm?`<p class="small" style="color:var(--acc);margin:8px 0">سيُطلق «${OPTEV[OPTARM.id].n}» على كل مجموعات الدفعة في الجولة ${sl}. هل أنت متأكد؟</p><div class="row"><button class="btn pri sm" data-a="optGo" data-k="${sl}">نعم، أطلقه على كل المجموعات</button><button class="btn sm" data-a="optArmX">تراجع</button></div>`:`<button class="btn sm teal" data-a="optArm" data-k="${sl}" style="margin-top:8px">إطلاق على كل المجموعات</button>`}</div>`}}
+function optBox(){const can=canOpt();const slot=optSlot;
   return `<div class="card" style="margin-top:14px;border:2px solid var(--teal)"><h2>الأحداث الاختيارية</h2><p class="small mute">${can?'يطلقها الميسّر الرئيسي فقط، على كل مجموعات الدفعة معاً، قبل أن تبدأ الجولة. حدث واحد في الجولة 4 وحدث واحد في الجولة 7 على الأكثر. لا تُستخدم لإنقاذ مجموعة أو تصعيب الرحلة على مجموعة بعينها.':'يطلقها الميسّر الرئيسي على كل المجموعات. تظهر هنا للمتابعة.'}</p>${slot(4)}${slot(7)}</div>`}
 const LVW={1:'ناشئ',2:'نامٍ',3:'متمكّن',4:'مُلهِم'};
 let AIB={},AIF={};
@@ -3638,9 +3647,9 @@ const sNames=(se,id)=>[se[id],se[id+'_2']].filter(x=>x&&!x.bot).map(x=>x.name).j
 const shareOn=()=>!CFG||CFG.share!=='off';
 let MYSEAT=null;
 let MSGT='ntf';
-function msgHub(Ts){const adm=route.k==='admin';const tabs=[['ntf','إرسال إشعار'],['ev','الأحداث والطوارئ'],['msg','رسائل إلى المجموعات']].concat(adm?[['inv','رسائل الفريق بالبريد'],['invp','دعوة المشاركين بالبريد']]:[]);if(!adm&&(MSGT==='inv'||MSGT==='invp'))MSGT='ev';
+function msgHub(Ts){const adm=route.k==='admin';const tabs=[['ntf','إرسال إشعار'],...(adm?[]:[['ev','الأحداث والطوارئ']]),['msg','رسائل إلى المجموعات']].concat(adm?[['inv','رسائل الفريق بالبريد'],['invp','دعوة المشاركين بالبريد']]:[]);if(!adm&&(MSGT==='inv'||MSGT==='invp'))MSGT='ev';if(adm&&MSGT==='ev')MSGT='ntf';
   const body=MSGT==='ntf'?ntfBox():MSGT==='msg'?consoleBox():(MSGT==='inv'||MSGT==='invp')?invBox():(Ts.length?emergBox(Ts):'<div class="card" style="margin-top:14px"><p class="small mute">اختر مجموعاتك أولاً لتظهر أحداثها.</p></div>');
-  return `<div class="hub"><div class="card" style="margin-top:14px"><h2 style="margin:0;border:0;padding:0">إدارة الرسائل والأحداث</h2><p class="small mute" style="margin:4px 0 10px">${adm?'الإشعارات للفريق والمشاركين، ومتابعة أحداث الجولات والأحداث الاختيارية، والرسائل إلى المجموعات، والرسائل بالبريد.':'الإشعارات لمن تحت إشرافك، ومتابعة أحداث الجولات، والرسائل إلى المجموعات.'}</p><div class="seg">${tabs.map(([k,l])=>`<button class="${MSGT===k?'on':''}" data-a="msgT" data-k="${k}">${l}</button>`).join('')}</div></div>${body}</div>`}
+  return `<div class="hub"><div class="card" style="margin-top:14px"><h2 style="margin:0;border:0;padding:0">إدارة الرسائل والأحداث</h2><p class="small mute" style="margin:4px 0 10px">${adm?'الإشعارات للفريق والمشاركين، والرسائل إلى المجموعات، والرسائل بالبريد. الأحداث والطوارئ في «إدارة المراحل» ضمن يوم الورشة.':'الإشعارات لمن تحت إشرافك، ومتابعة أحداث الجولات، والرسائل إلى المجموعات.'}</p><div class="seg">${tabs.map(([k,l])=>`<button class="${MSGT===k?'on':''}" data-a="msgT" data-k="${k}">${l}</button>`).join('')}</div></div>${body}</div>`}
 function flowBox(){const a=flowAuto();return `<div class="pp" style="margin-top:10px"><b>انتقال المراحل والخطوات</b><div class="seg" style="margin-top:6px">${[['auto','آلي'],['manual','يدوي']].map(([k,l])=>`<button class="${(a?'auto':'manual')===k?'on':''}" data-a="asgMode" data-f="flow" data-v="${k}" ${OWNER?'':'disabled'}>${l}</button>`).join('')}</div><p class="small mute" style="margin:6px 0 0">${a?'آلي: إطلاق الدفعة وفتح يوم الورشة يدويان دائماً (يوم الورشة يفتحه الميسّر)، ثم تُفتح بقية المراحل عند محطاتها: التقييم الذاتي البعدي '+FLOWM.post+'، والتقارير '+FLOWM.report+'، والمتابعة '+FLOWM.follow+'. ويمكنك فتح أي مرحلة قبل موعدها.':'يدوي: لا تُفتح أي مرحلة إلا حين يفتحها مدير البرنامج أو الميسّر.'}${OWNER?'':' (يغيّره مدير البرنامج)'}</p></div>`}
 function stgBox(){const o=OPN();const N=PEOPLE.length;const cnt=k=>PEOPLE.filter(p=>PC[p.id]?.[k]).length;
   const inG=PEOPLE.filter(p=>PC[p.id]?.role||PC[p.id]?.table).length,onN=PEOPLE.filter(p=>presOf(p.id).s==='on').length;
@@ -3649,7 +3658,7 @@ function stgBox(){const o=OPN();const N=PEOPLE.length;const cnt=k=>PEOPLE.filter
   const pc=(a,b)=>b?Math.round(a*100/b):0;
   const ST=[
    {k:'pre',n:'التقييم الذاتي القبلي',d:'تسجيل المشاركين وإكمال التقييم الذاتي القبلي قبل يوم الورشة.',done:cnt('pre'),of:N,m:[[N,'مسجّلون'],[cnt('pre'),'أكملوا القبلي'],[N-cnt('pre'),'لم يكملوا بعد']].concat(pend?[[pend,'بانتظار القبول']]:[])},
-   {k:'day',n:'يوم الورشة',d:'دخول المجموعات وخوض جولات المحاكاة السبع.',done:inG,of:cnt('pre')||N,m:[[+CFG.tables||0,'مجموعات'],[inG,'دخلوا المجموعات'],[onN,'متواجدون الآن'],[(cnt('pre')||N)-inG,'لم يدخلوا بعد']]},
+   {k:'day',n:'يوم الورشة: المحاكاة',d:'دخول المجموعات وخوض جولات المحاكاة السبع، ومعها الأحداث والطوارئ مرتّبة على الجولات.',done:inG,of:cnt('pre')||N,m:[[+CFG.tables||0,'مجموعات'],[inG,'دخلوا المجموعات'],[onN,'متواجدون الآن'],[(cnt('pre')||N)-inG,'لم يدخلوا بعد']]},
    {k:'post',n:'التقييم الذاتي البعدي',d:'يفتحه الميسّر بعد الاستخلاص وقبل إغلاق الورشة، ويكمله المشاركون في وقت محمي.',done:cnt('post'),of:inG||N,m:[[inG,'شاركوا في الورشة'],[cnt('post'),'أكملوا البعدي'],[(inG||N)-cnt('post'),'لم يكملوا بعد']]},
    {k:'report',n:'التقارير',d:'يرى المشارك تقرير أدائه وخطة تحسينه بعد اعتماد الملاحظ.',done:appr,of:N,m:[[appr,'تقارير معتمدة'],[drf,'مسودات'],[Math.max(0,N-appr-drf),'لم تبدأ']]},
    {k:'follow',n:'المتابعة والتقييم',d:'استبيان المتابعة والتقييم بعد أربعة أشهر من الورشة: ماذا طبّق المشاركون في عملهم.',done:cnt('follow'),of:cnt('post')||N,m:[[cnt('post'),'أكملوا البعدي'],[cnt('follow'),'أكملوا المتابعة']]}];
@@ -3657,7 +3666,7 @@ function stgBox(){const o=OPN();const N=PEOPLE.length;const cnt=k=>PEOPLE.filter
   <div class="stgl">${ST.map((x,i)=>{const on=!!o[x.k],p=pc(x.done,x.of),prev=ST[i-1],prevOn=prev?!!o[prev.k]:true,pp=prev?pc(prev.done,prev.of):100;
    const hint=on?(p>=80?`<span class="tag ok">مكتملة بنسبة ${p}%</span> <span class="small mute">يمكنك فتح المرحلة التالية</span>`:`<span class="tag warn">${p}%</span> <span class="small mute">بقي ${Math.max(0,x.of-x.done)} لم يكملوا</span>`):prev&&!prevOn?`<span class="small mute">المرحلة السابقة (${prev.n}) لم تُفتح بعد.</span>`:prev&&pp<80?`<span class="small" style="color:var(--warn)">المرحلة السابقة مكتملة بنسبة ${pp}% فقط. يمكنك فتح هذه المرحلة إن رأيت ذلك.</span>`:prev?`<span class="small mute">المرحلة السابقة مكتملة بنسبة ${pp}%. جاهزة للفتح متى قرّرت.</span>`:`<span class="small mute">المرحلة الأولى. افتحها عند بدء التسجيل.</span>`;
    return `<div class="card stg ${on?'son':''}"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><span class="stn">${i+1}</span><b class="stt">${x.n}</b> <span class="tag ${on?'ok':''}">${on?(autoOpened(x.k)?'مفتوحة آلياً':'مفتوحة'):'مغلقة'}</span><p class="small mute" style="margin:4px 0 0">${x.d}${flowAuto()&&FLOWM[x.k]?`<br>تُفتح آلياً: ${FLOWM[x.k]}.`:''}</p></div>${autoOpened(x.k)?'<span class="small mute">للإغلاق اجعل الانتقال يدوياً</span>':`<button class="btn sm ${on?'':'teal'}" data-a="openTg" data-k="${x.k}">${on?'إغلاق المرحلة':'فتح المرحلة'}</button>`}</div>
-    ${on?`<div class="stats" style="margin:10px 0 6px">${x.m.map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div><div class="sbar"><i style="width:${Math.min(100,p)}%"></i></div>`:''}<div style="margin-top:6px">${hint}</div></div>`}).join('')}</div>`}
+    ${on?`<div class="stats" style="margin:10px 0 6px">${x.m.map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div><div class="sbar"><i style="width:${Math.min(100,p)}%"></i></div>`:''}<div style="margin-top:6px">${hint}</div>${x.k==='day'?evTimeline():''}</div>`}).join('')}</div>`}
 function adminView(){SH2=new Set(Object.values(PC||{}).filter(x=>x&&x.seat===2).map(x=>(x.table||'')+'|'+x.role));
   const C=route.C;
   if(!CFG)return head('حساب المدير',`الدفعة ${esc(C)}`)+`<div class="card"><p class="mute">جارٍ التحميل، أو أن الدفعة غير موجودة.</p><button class="btn" data-a="nav" data-h="#">الرئيسية</button></div>`;
