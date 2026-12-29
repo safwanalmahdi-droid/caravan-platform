@@ -90,6 +90,7 @@ label{font-size:14px;font-weight:600;display:block;margin:8px 0 4px}
 .bar{grid-column:2/4;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%}
 .tag{font-size:12px;border-radius:999px;padding:2px 8px;background:var(--soft);color:var(--mute);white-space:nowrap;display:inline-block}
 .tag.ok{background:var(--ok);color:#fff}.tag.warn{background:var(--warn);color:#fff}.tag.bad{background:var(--bad);color:#fff}
+.tag.mid{background:var(--teal);color:#fff}.tag.phi{background:#8a6a3a;color:#fff}.tag.plo{background:#efe6d6;color:#8a6a3a}
 .msgs{max-height:280px;overflow:auto;display:grid;gap:6px;padding:4px}
 .msg{background:var(--soft);border-radius:12px;padding:6px 10px;font-size:15px;overflow-wrap:anywhere}.msg b{font-size:13px}
 .msg.sys{background:transparent;border:1px dashed var(--line);color:var(--mute);font-size:13px}
@@ -3267,6 +3268,16 @@ function resPerson(u){const {c,pre,post,pg}=resRow(u);if(!pre&&!post&&!(pg&&pg.n
    return `<tr><td><b>${k}</b> ${esc((COMPS.find(x=>x.c===k)||{}).n||'')}</td><td>${cell(a)}</td><td>${cell(b)}</td><td style="color:${d>0?'var(--ok)':d<0?'var(--bad)':'inherit'}">${d==null?'—':(d>0?'+':'')+cell(d)}</td><td>${pg&&pg.avg?cell(pg.avg[i]):'—'}${pg&&pg.n?` <span class="small mute">(${pg.n})</span>`:''}</td><td>${pg&&pg.self?cell(pg.self[i]):'—'}</td></tr>`}).join('')}</tbody></table></div>
    ${focOf(c)?`<p class="small" style="margin:6px 0 0"><b>جدارة التركيز التي اختارها:</b> ${esc(focOf(c))}</p>`:''}</div>`}
 
+/* الخلاصة لكل جدارة (تُستعمل في تقرير المشارك ولوحة النتائج): أولويته، والأعضاء، والملاحظ، والفجوة بين تقييمه لنفسه ورؤية الآخرين */
+function pIntg(u,c,pg){c=c||PC[u]||{};if(pg===undefined){try{peerSub();pg=peerAgg(u)}catch(e){pg=null}}
+  const pre=scoresOf(c.pre),post=scoresOf(c.post),ob=(typeof OBS!=='undefined'&&OBS[u])||null;
+  const av=a=>{a=a.filter(v=>v!=null&&!isNaN(v));return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};const pct=(v,m)=>v==null?null:Math.round(v/m*100);
+  return CORE.map((k,i)=>{const pv=pg&&pg.avg?pg.avg[i]:null,ov=ob&&ob.lv&&+ob.lv[k]?+ob.lv[k]:null;
+    const a=pct(post?post[k]:pre?pre[k]:null,12),b=pct(pv,4),o=pct(ov,4);
+    const ext=[b,o].filter(v=>v!=null),ea=ext.length?av(ext):null;let v='—',cl='';if(ea!=null){if(ea>=70){v='قوة مؤكدة';cl='ok'}else if(ea<=45){v='أولوية تطوير';cl='bad'}else{v='في نموّ';cl='mid'}}
+    if(ea!=null&&a!=null&&a>=70&&ea<=45){v='يراها أولوية ولم تظهر بعد';cl='warn'}
+    const sf=pg&&pg.self?pg.self[i]:null,e4=av([pv,ov]);const gap=sf!=null&&e4!=null?sf-e4:null;
+    return {k,a,b,o,v,cl,gap,pr:pre?pre[k]:null,po:post?post[k]:null,pv,ov,sf}})}
 /* ===== تقرير المشارك الفردي للفريق: يتراكم مع كل مرحلة (القبلي، ثم البعدي، ثم تقييم الأعضاء والملاحظ والمتابعة) ===== */
 function personReport(u,c){c=c||PC[u]||{};let pg=null;try{peerSub();pg=peerAgg(u)}catch(e){}
   const pre=scoresOf(c.pre),post=scoresOf(c.post),fol=scoresOf(c.follow),ob=(typeof OBS!=='undefined'&&OBS[u])||null;
@@ -3311,23 +3322,29 @@ function personReport(u,c){c=c||PC[u]||{};let pg=null;try{peerSub();pg=peerAgg(u
   /* لحظات الرحلة */
   const M=(c.post&&c.post.mom)||[];if(M.length)sec('لحظاته في الرحلة','مواقف رصدتها المنصة من قراراته، وما قال إنه حرّك قراره فيها. تفسّر سلوكه ولا تحكم عليه.',M.map(m=>`<div class="prm"><b>${esc(m.t||'')}</b>${m.q?`<p class="small mute">${esc(m.q)}</p>`:''}<p>${esc(m.a||'—')}${m.c?` <span class="tag">${cn(m.c)}</span>`:''}</p></div>`).join(''))
   /* الصورة المتكاملة */
-  const pct=(v,m)=>v==null?null:Math.round(v/m*100);
-  const rows=CORE.map((k,i)=>{const a=pct(post?post[k]:pre?pre[k]:null,12),b=pct(pg&&pg.avg?pg.avg[i]:null,4),o=pct(ob&&ob.lv&&+ob.lv[k]?+ob.lv[k]:null,4);
-    const ext=[b,o].filter(v=>v!=null),ea=ext.length?av(ext):null;let v='—',cl='';if(ea!=null){if(ea>=70){v='قوة مؤكدة';cl='ok'}else if(ea<=45){v='أولوية تطوير';cl='warn'}else v='في نموّ'}
-    if(ea!=null&&a!=null&&a>=70&&ea<=45){v='يراها أولوية ولم تظهر بعد';cl='warn'}return {k,a,b,o,v,cl}});
+  const rows=pIntg(u,c,pg);
   if(rows.some(x=>x.b!=null||x.o!=null))sec('الصورة المتكاملة','كل مصدر محوَّل إلى نسبة مئوية ليُقارن بالآخر: أولويته (البعدي إن وُجد، وإلا القبلي)، وتقييم أعضاء مجموعته، وتقييم الملاحظ.',
     `<div class="scroll"><table class="t prt"><thead><tr><th>الجدارة</th><th>أولويته</th><th>أعضاء مجموعته</th><th>الملاحظ</th><th>الخلاصة</th></tr></thead><tbody>${rows.map(x=>`<tr><td><b>${cn(x.k)}</b></td>${[x.a,x.b,x.o].map(v=>`<td>${v==null?'—':`<div class="hbt" style="min-width:60px"><i style="width:${v}%;background:var(--teal)"></i></div><span class="small">${v}%</span>`}</td>`).join('')}<td><span class="tag ${x.cl}">${x.v}</span></td></tr>`).join('')}</tbody></table></div>`,
-    (()=>{const f=rows.filter(x=>x.cl==='warn').map(x=>cn(x.k));const st=rows.filter(x=>x.cl==='ok').map(x=>cn(x.k));const r=[];if(st.length)r.push(`قوته المؤكدة من مصادر خارجية: ${st.join('، ')}.`);if(f.length)r.push(`أولى ما يُبنى عليه خطته: ${f.join('، ')}.`);return r})())
+    (()=>{const f=rows.filter(x=>x.cl==='warn'||x.cl==='bad').map(x=>cn(x.k));const st=rows.filter(x=>x.cl==='ok').map(x=>cn(x.k));const r=[];if(st.length)r.push(`قوته المؤكدة من مصادر خارجية: ${st.join('، ')}.`);if(f.length)r.push(`أولى ما يُبنى عليه خطته: ${f.join('، ')}.`);return r})())
   return out.join('')}
 let RESO=false;
 function resBoard(){const L=PEOPLE.filter(p=>!isTm(p));const rows=L.map(p=>({p,...resRow(p.id)}));const any=rows.some(x=>x.pre||x.post||(x.pg&&x.pg.n));
   const avg=(f)=>{const v=rows.map(f).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:null};
-  const head=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">لوحة النتائج والتقييم</h3><button class="btn sm ${RESO?'on':''}" data-a="resTg">${RESO?'إخفاء':'عرض اللوحة'}</button></div><p class="small mute" style="margin:4px 0 0">قبل إعداد التقارير: التقييم الذاتي القبلي والبعدي، وتقييم أعضاء المجموعة، وتقييم كل مشارك لنفسه، لكل جدارة. اضغط «تقرير المشارك» لتقريره الفردي المفصّل برسومه وقراءته.</p>`;
+  const head=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">لوحة النتائج والتقييم</h3><button class="btn sm ${RESO?'on':''}" data-a="resTg">${RESO?'إخفاء':'عرض اللوحة'}</button></div><p class="small mute" style="margin:4px 0 0">قبل إعداد التقارير: التقييم الذاتي القبلي والبعدي، وتقييم أعضاء المجموعة، وتقييم كل مشارك لنفسه، لكل جدارة. الألوان خلاصة سريعة لكل جدارة، واضغط الاسم أو «تقرير المشارك» للتفاصيل والأرقام والرسوم.</p>`;
   if(!RESO)return `<div class="ctlF">${head}</div>`;
   if(!any)return `<div class="ctlF">${head}<p class="small" style="margin-top:8px">لا نتائج بعد.</p></div>`;
   const C4=CORE.map((k,i)=>({k,i}));
   const sum=`<div class="kp" style="margin-top:8px">${C4.map(({k,i})=>{const a=avg(x=>x.pre&&x.pre[k]),b=avg(x=>x.post&&x.post[k]),pgv=avg(x=>x.pg&&x.pg.avg?x.pg.avg[i]:null);return `<div><b style="font-size:16px">${esc((CM[k]||{}).n||k)}</b><span>متوسط القبلي ${a??'—'} · البعدي ${b??'—'} (من 12)<br>تقييم الأعضاء ${pgv??'—'} من 4</span></div>`}).join('')}</div>`;
-  const tb=`<div class="scroll" style="margin-top:10px"><table class="t"><thead><tr><th>المشارك</th>${C4.map(({k})=>`<th>${esc((CM[k]||{}).n||k)}</th>`).join('')}<th>التركيز</th></tr></thead><tbody>${rows.map(x=>`<tr><td><b class="jname" data-a="repV" data-u="${x.p.id}" role="button" tabindex="0">${esc(x.p.name||'مشارك')}</b><br><button class="btn sm" style="margin-top:4px" data-a="repV" data-u="${x.p.id}">تقرير المشارك</button></td>${C4.map(({k,i})=>{const a=x.pre&&x.pre[k],b=x.post&&x.post[k],d=a!=null&&b!=null?b-a:null,pv=x.pg&&x.pg.avg?x.pg.avg[i]:null;return `<td class="small">القبلي ${a!=null?Math.round(a*10)/10:'—'} · البعدي <b style="color:${d>0?'var(--ok)':d<0?'var(--bad)':'inherit'}">${b!=null?Math.round(b*10)/10:'—'}</b> <span class="mute">من 12</span><br>الأعضاء <b>${pv!=null?Math.round(pv*10)/10:'—'}</b> <span class="mute">من 4</span></td>`}).join('')}<td class="small">${esc(focOf(x.c)||'—')}</td></tr>`).join('')}</tbody></table></div>`;
+  const r1=v=>v==null?'—':Math.round(v*10)/10;const cn=k=>esc((CM[k]||{}).n||k);
+  const cellOf=r=>{const tip=`القبلي ${r1(r.pr)} · البعدي ${r1(r.po)} من 12 · الأعضاء ${r1(r.pv)} · الملاحظ ${r1(r.ov)} · تقييمه لنفسه ${r1(r.sf)} من 4`;
+    if(r.v!=='—')return `<td title="${tip}"><span class="tag ${r.cl}">${r.v}</span></td>`;
+    const P=r.po??r.pr;if(P==null)return '<td class="mute">—</td>';const d=r.pr!=null&&r.po!=null?r.po-r.pr:0;
+    return `<td title="${tip}"><span class="tag ${P>=8?'phi':P<=4?'plo':''}">${P>=8?'أولوية عالية':P<=4?'أولوية منخفضة':'أولوية متوسطة'}</span>${d>=2?' <b style="color:var(--ok)">↑</b>':d<=-2?' <b style="color:var(--bad)">↓</b>':''}</td>`};
+  const gapOf=R=>{const g=R.filter(r=>r.gap!=null);if(!g.length)return '<td class="mute">—</td>';const big=g.filter(r=>Math.abs(r.gap)>=.75).sort((x,y)=>Math.abs(y.gap)-Math.abs(x.gap));
+    if(!big.length)return '<td><span class="tag ok">متّسقة</span></td>';const t=big[0];
+    return `<td title="${big.map(r=>`${(CM[r.k]||{}).n||r.k}: ${r.gap>0?'يرى نفسه أعلى':'رآه الآخرون أعلى'} بفارق ${r1(Math.abs(r.gap))} من 4`).join(' · ')}"><span class="tag ${t.gap>0?'warn':'mid'}">${t.gap>0?'يرى نفسه أعلى':'قوة لا يراها'}</span><br><span class="small">${cn(t.k)}${big.length>1?` <span class="mute">+${big.length-1}</span>`:''}</span></td>`};
+  const lg=`<div class="small" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="mute">الألوان:</span><span class="tag ok">قوة مؤكدة</span><span class="tag mid">في نموّ</span><span class="tag bad">أولوية تطوير</span><span class="tag warn">يراها أولوية ولم تظهر بعد</span><span class="mute">· قبل تقييم الأعضاء والملاحظ تظهر أولويته من التقييم الذاتي:</span><span class="tag phi">أولوية عالية</span><span class="tag">متوسطة</span><span class="tag plo">منخفضة</span><span class="mute">(↑↓ تغيّرها بعد الورشة). الفجوة: بين تقييمه لنفسه ورؤية أعضاء مجموعته والملاحظ. مرّر المؤشر على الخلية لأرقامها.</span></div>`;
+  const tb=lg+`<div class="scroll" style="margin-top:8px"><table class="t"><thead><tr><th>المشارك</th>${C4.map(({k})=>`<th>${cn(k)}</th>`).join('')}<th>التركيز</th><th>الفجوة</th></tr></thead><tbody>${rows.map(x=>{const R=pIntg(x.p.id,x.c,x.pg);return `<tr><td><b class="jname" data-a="repV" data-u="${x.p.id}" role="button" tabindex="0">${esc(x.p.name||'مشارك')}</b><br><button class="btn sm" style="margin-top:4px" data-a="repV" data-u="${x.p.id}">تقرير المشارك</button></td>${R.map(cellOf).join('')}<td class="small">${esc(focOf(x.c)||'—')}</td>${gapOf(R)}</tr>`}).join('')}</tbody></table></div>`;
   return `<div class="ctlF">${head}${sum}${tb}</div>`}
 function teamPeople(){const T=TEAM||{};const rows=[];const add=(key,kind,o)=>{if(o&&(o.name||o.email))rows.push({key,kind,o})};
   add('coord','coord',T.coord);(T.coordx||[]).forEach((o,i)=>add('kx'+i,'coordx',o));add('fac','fac',T.fac);(T.facx||[]).forEach((o,i)=>add('fx'+i,'facx',o));(T.list||[]).forEach((o,i)=>add('o'+i,o&&o.x?'obsx':'obs',o));
