@@ -129,7 +129,7 @@ async function autofill(a, seed) {
       else if (/tel|phone|mob|jw/i.test(id)) v = '05' + String(10000000 + seed * 1111111).slice(0, 8);
       else if (el.type === 'number') v = String(Math.max(+el.min || 1, 3));
       else if (el.type === 'date') v = '2026-12-28';
-      else if (/name|nm/i.test(id)) v = ['أحمد','خالد','عبدالله','سلمان','ماجد','عمر'][seed % 6];
+      else if (/name|nm/i.test(id)) v = ['أحمد محمد العتيبي','خالد سعد القحطاني','عبدالله فهد الدوسري','سلمان ناصر الشهري','ماجد علي الزهراني','عمر يوسف الغامدي'][seed % 6];
       set(el, v); n++;
     }
     return n;
@@ -170,6 +170,7 @@ for (const [i, p] of P.entries()) {
       else if (sub) { await p.page.locator('#app form button[type=submit], #app form button:not([type])').filter({ visible: true }).last().click(); await settle(p.page, 2200); }
       else break;
     }
+    try { await p.page.evaluate(async fn => { const u = firebase.auth().currentUser.uid; await firebase.firestore().doc('people/' + u).set({ name: fn }, { merge: true }); }, ['أحمد','خالد','عبدالله','سلمان','ماجد','عمر'][(i + 1) % 6]); await settle(p.page, 1200); } catch (e) { LOG.errors.push({ who: p.name, kind: 'rename', msg: String(e).slice(0, 300) }); }
     await shot(p, 'after-reg'); await dump(p, 'after-reg');
   });
 }
