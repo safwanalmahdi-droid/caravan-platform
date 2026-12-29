@@ -471,6 +471,25 @@ await step('الميسّر: التقرير والخطة لمشارك', async () 
   await owner.page.locator('#rjD summary').first().click().catch(() => {}); await settle(owner.page, 1500);
   const fj = await owner.page.locator('#rjD').innerText().catch(() => ''); await shot(owner, 'fac-steps');
   LOG.steps.push({ name: 'الميسّر: خطوات الدفعة ومراحلها', ok: /تجهيز الدفعة/.test(fj) && /يوم الورشة/.test(fj), ms: 0, err: fj.slice(0, 120) });
+  // التكليف من الفريق المتاح والتحقق من الجمع بين الأدوار
+  try {
+    await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500); await clickA(owner, 'adt', 'set', { wait: 1200 }); await clickA(owner, 'setT', 'team', { wait: 2500 });
+    const sels = owner.page.locator('select.tpsel'); const ns = await sels.count();
+    let picked = false;
+    if (ns >= 2) {
+      const pick = async (sl) => { const v = await sl.evaluate(el => { const o = [...el.querySelectorAll('optgroup')].find(g => g.label === 'المشرف العام'); const op = o && o.querySelector('option'); return op ? op.value : ''; }); if (v) { await sl.selectOption(v); await settle(owner.page, 800); return true } return false };
+      picked = await pick(owner.page.locator('select.tpsel[data-s="f"]')) && await pick(owner.page.locator('select.tpsel[data-s="c"]'));
+    }
+    const fe = await owner.page.locator('#fe').inputValue().catch(() => ''), ce = await owner.page.locator('#ce').inputValue().catch(() => '');
+    LOG.steps.push({ name: 'التكليف من الفريق المتاح يملأ بيانات الميسّر والمنسّق', ok: picked && !!fe && fe === ce, ms: 0, err: `sels=${ns} fe=${fe} ce=${ce}` });
+    for (const [n, ph] of [['#fn', '#fp'], ['#cn', '#cp']]) { if (!(await owner.page.locator(n).inputValue().catch(() => ''))) await owner.page.locator(n).fill('صفوان'); if (!(await owner.page.locator(ph).inputValue().catch(() => ''))) await owner.page.locator(ph).fill('0500000000'); }
+    await owner.page.locator('#teamF button.teal').first().click(); await settle(owner.page, 2500);
+    const cb = await owner.page.locator('#app').innerText(); await shot(owner, 'role-clash');
+    LOG.steps.push({ name: 'تنبيه الجمع بين دورين قبل الحفظ', ok: /شخص واحد في أكثر من دور/.test(cb), ms: 0, err: cb.slice(0, 100) });
+    await clickA(owner, 'rcOk', null, { wait: 3000 });
+    const t2 = await owner.page.locator('#app').innerText();
+    LOG.steps.push({ name: 'الحفظ بعد تأكيد الجمع بين الأدوار', ok: !/شخص واحد في أكثر من دور/.test(t2), ms: 0 });
+  } catch (e) { LOG.steps.push({ name: 'التكليف من المتاح', ok: false, ms: 0, err: String(e).slice(0, 200) }) }
   await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500);
   const jr = JR0; LOG.steps.push({ name: 'مسار المراحل الثلاث في الجدول: ' + jr, ok: jr >= 3, ms: 0 });
 });
