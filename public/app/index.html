@@ -1196,7 +1196,7 @@ function parse(){
   return {k:'home'};
 }
 function go(h){if(location.hash===h)load();else location.hash=h}
-const HST=[];let BACKING=false,LASTH=location.hash;window.addEventListener('hashchange',()=>{if(!BACKING&&LASTH!==location.hash){HST.push(LASTH);if(HST.length>30)HST.shift()}BACKING=false;LASTH=location.hash;load()});
+const HST=[];let BACKING=false,LASTH=location.hash;window.addEventListener('hashchange',()=>{if(!BACKING&&LASTH!==location.hash){HST.push(LASTH);if(HST.length>30)HST.shift()}BACKING=false;LASTH=location.hash;try{RVW=null;RJT=''}catch(e){}load()});
 setInterval(()=>{const ae=document.activeElement;if((route.k==='table'||route.k==='local')&&G&&!G.over&&!(ae&&ae.matches&&ae.matches('input,select,textarea')))render()},30000);
 
 function load(){
