@@ -461,6 +461,16 @@ await step('الميسّر: التقرير والخطة لمشارك', async () 
   await owner.page.locator('[data-a="adt"][data-k="stg"]').first().evaluate(el => el.click()); await settle(owner.page, 1500);
   const sg = await owner.page.locator('#app').innerText(); await shot(owner, 'stg-events');
   LOG.steps.push({ name: 'إدارة المراحل: الأحداث والطوارئ مرتّبة على الجولات', ok: /الأحداث والطوارئ في الجولات/.test(sg) && /حمّى شديدة/.test(sg) && /الجولة 7/.test(sg), ms: 0, err: sg.slice(0, 120) });
+  await owner.page.locator('[data-a="adt"][data-k="jrn"]').first().evaluate(el => el.click()); await settle(owner.page, 1500);
+  await owner.page.locator('[data-a="rjPh"][data-k="1"]').first().evaluate(el => el.click()).catch(() => {}); await settle(owner.page, 800);
+  await owner.page.locator('[data-a="rjTool"]').first().evaluate(el => el.click()).catch(() => {}); await settle(owner.page, 1500);
+  const tl = await owner.page.locator('.rjtool').count(); await shot(owner, 'mgmt-tool');
+  LOG.steps.push({ name: 'إدارة الدفعة: أداة تعديل داخل الخطوة', ok: tl > 0, ms: 0 });
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 3000);
+  await owner.page.locator('#rjD summary').first().click().catch(() => {}); await settle(owner.page, 1500);
+  const fj = await owner.page.locator('#rjD').innerText().catch(() => ''); await shot(owner, 'fac-steps');
+  LOG.steps.push({ name: 'الميسّر: خطوات الدفعة ومراحلها', ok: /تجهيز الدفعة/.test(fj) && /يوم الورشة/.test(fj), ms: 0, err: fj.slice(0, 120) });
+  await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500);
   const jr = await owner.page.locator('.jph').count(); LOG.steps.push({ name: 'مسار المراحل الثلاث في الجدول: ' + jr, ok: jr >= 3, ms: 0 });
 });
 await step('بعد الجولات: المشارك والميسّر والمدير', async () => {
