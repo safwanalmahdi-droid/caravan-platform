@@ -3032,7 +3032,7 @@ const setTabs=()=>{const L=SETL();if(!L.some(x=>x[0]===SETT))SETT=L[0][0];const 
 function setBody(P_grp,P_team){if(SETT==='des')SETT='gen';if(!SETL().some(x=>x[0]===SETT))SETT=SETL()[0][0];return SETT==='pre'?pjBox('pre'):SETT==='fu'?pjBox('fu'):SETT==='team'?P_team+clashBox()+confBox():SETT==='gen'?P_grp+autoBox():`<div class="card" style="margin-top:14px"><h2>إعدادات الورشة</h2><p class="small mute">بتسلسل يوم الورشة. لكل إعداد قيمة افتراضية، والميسّر يعدّلها يوم الورشة.</p>${dayCfg(true)}</div>`}
 const schedBoxSafe=()=>route.k==='admin'?schedBox():'';
 let ADT='ov',PQ='',PF='all',SELP=new Set(),PDET=null,ALOG=[],PRECHK=null;
-const ADTL=[['set','إعدادات الدفعة'],['int','طلبات الاهتمام'],['ppl','المعنيون'],['jrn','إدارة الدفعة'],['ov','لوحة الدفعة'],['rep','التقارير']];
+let PPLT='ppl';const ADTL=[['set','إعدادات الدفعة'],['ppl','المعنيون'],['jrn','إدارة الدفعة'],['ov','لوحة الدفعة'],['rep','التقارير']];
 function pName(u){const p=PEOPLE.find(x=>x.id===u);if(p)return p.name;for(const T in AS2)for(const r in AS2[T])if(AS2[T][r].uid===u)return AS2[T][r].name;return 'مشارك'}
 async function preCheck(){const C=route.C,L=[];const n=CFG.tables||0;
   for(let T=1;T<=n;T++){try{const s=await db.doc(`cohorts/${C}/tables/${T}`).get();if(!s.exists)L.push([false,`المجموعة ${T} غير مجهّزة`]);else{const g=s.data();L.push([g.round===1&&!g.rt&&!g.over,g.over?`المجموعة ${T} منتهية من تجربة سابقة: أعد ضبطها`:g.rt||g.round>1?`المجموعة ${T} بدأت جولاتها (الجولة ${g.round})`:`المجموعة ${T} جاهزة في الجولة الأولى`])}}catch(e){L.push([false,`تعذّر قراءة المجموعة ${T}`])}}
@@ -3742,7 +3742,7 @@ function adminView(){SH2=new Set(Object.values(PC||{}).filter(x=>x&&x.seat===2).
    </tbody></table></div></div>`;
   ADT={grp:'set',des:'jrn',stg:'jrn',msg:'ov'}[ADT]||ADT;
   if(ADT==='int'&&db&&!ownerNav.l){ownerNav.l=1;try{intSub();if(!INT)loadINT()}catch(e){}if(!COH)loadCoh()}if(ADT==='int'){ICOH=route.C;IBACK=''}
-  if(ADT==='set'||ADT==='int'||ADT==='ppl'||ADT==='jrn'||ADT==='demo')return H+admTabs()+(ADT==='set'?`<div class="card"><h2 style="margin-top:0">إعدادات الدفعة</h2>${setTabs()}</div>`+setBody(P_name+schedBoxSafe()+P_grp,P_team):ADT==='int'?intView(1):ADT==='ppl'?`<div id="ovPpl">${invitedBox()}${admPeople()}${teamPeople()}</div>`:ADT==='demo'?demoView():stgBox()+admDesign());
+  if(ADT==='set'||ADT==='int'||ADT==='ppl'||ADT==='jrn'||ADT==='demo')return H+admTabs()+(ADT==='set'?`<div class="card"><h2 style="margin-top:0">إعدادات الدفعة</h2>${setTabs()}</div>`+setBody(P_name+schedBoxSafe()+P_grp,P_team):(ADT==='ppl'||ADT==='int')?`<div class="seg" style="margin-bottom:12px" role="tablist">${[['ppl','المدعوون والمعنيون'],['int','طلبات الاهتمام']].map(([k,l])=>`<button role="tab" class="${(ADT==='int'?'int':PPLT)===k?'on':''}" aria-selected="${(ADT==='int'?'int':PPLT)===k}" data-a="pplT" data-k="${k}">${l}</button>`).join('')}</div>`+((ADT==='int'||PPLT==='int')?intView(1):`<div id="ovPpl">${invitedBox()}${admPeople()}${teamPeople()}</div>`):ADT==='demo'?demoView():stgBox()+admDesign());
   return H+admTabs()+(ADT==='ov'?admOverview(P_stats):ADT==='des'?admDesign():ADT==='demo'?demoView():ADT==='stg'?stgBox():ADT==='grp'?`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0;border:0;padding:0">إعدادات الدفعة</h2><button class="btn sm" data-a="adt" data-k="ov">العودة إلى الجاهزية</button></div><p class="small mute" style="margin:6px 0 0">بالترتيب: الموعد وطريقة التقديم، ثم المجموعات، ثم القبول والتوزيع، ثم يوم الورشة، ثم الفريق والجدارات، ثم الإشعارات الآلية.</p></div>`+schedBox()+pjBox()+P_grp+P_team+clashBox()+confBox()+autoBox():ADT==='msg'?msgHub(Array.from({length:CFG.tables||0},(_,i)=>i+1)):ADT==='rep'?(RESO=true,`<div class="card" style="margin-bottom:14px">${resBoard()}</div>`)+admRepView()+`<details class="card" style="margin-top:14px"><summary><b>الجدول التفصيلي للمتابعة والتقييم</b></summary>${P_imp}</details>`+boardBox():(ADT='ov',admOverview(P_stats)));
 }
 let resetArm=0;
@@ -4048,9 +4048,10 @@ async function onClick(e,b,a,d){
   // المشارك
   {const LG={admit:()=>`${d.v==='ok'?'قبل':'رفض'} طلب ${pName(d.u)}`,admitAll:()=>'قبل كل الطلبات المعلّقة',delP:()=>`حذف بيانات ${pName(d.u)}`,startT:()=>`بدأ الجولة للمجموعة ${d.t}`,closeT:()=>`أغلق جولة المجموعة ${d.t}`,startAll:()=>'بدأ الجولة لكل المجموعات المنتظرة',closeAll:()=>'أغلق جولات كل المجموعات الجارية',revT:()=>`عرض «أبرز المواقف والأحداث» للمجموعة ${d.t}`,revAll:()=>'عرض «أبرز المواقف والأحداث» لكل المجموعات المنتهية',openTg:()=>`غيّر حالة مرحلة «${({pre:'القبلي',day:'الورشة',post:'البعدي',report:'التقارير',follow:'المتابعة'})[d.k]||d.k}»`,asgMode:()=>`غيّر إعداد ${({assign:'التوزيع',roleMode:'الأدوار',admit:'القبول'})[d.f]||d.f}`,resetT:()=>`أعاد ضبط مجموعة ${resetArm}`,archTg:()=>'غيّر أرشفة الدفعة',autoAsg:()=>'وزّع المشاركين آلياً'};if(LG[a]&&route.C&&admin)logA(LG[a]())}
   if(a==='setT'){SETT=d.k;return render()}
+  if(a==='pplT'){PPLT=d.k;ADT='ppl';return render()}
   if(a==='rjTool'){RJT=RJT===d.k?'':d.k;return render()}
   if(a==='ftab'){FTAB=d.k;return render()}
-  if(a==='adt'){const k=d.k||'ov';if(k==='log'){ADT='ov';render();setTimeout(()=>{const e=document.getElementById(k==='ppl'?'ovPpl':'ovLog');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},60);return}ADT=k;return render()}
+  if(a==='adt'){const k=d.k||'ov';if(k==='int'){ADT='ppl';PPLT='int';return render()}if(k==='ppl')PPLT='ppl';if(k==='log'){ADT='ov';render();setTimeout(()=>{const e=document.getElementById(k==='ppl'?'ovPpl':'ovLog');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},60);return}ADT=k;return render()}
   if(a==='pf'){PF=d.k;return render()}
   if(a==='pdet'){PDET=PDET===d.u?null:d.u;return render()}
   if(a==='pmOpen'){PMBUSY=false;if(PMSG&&PMSG.u===d.u&&PMSG.k===d.k){PMSG=null;return render()}PMSG={u:d.u,k:d.k,t:'free'};if(d.e)PMSG.ext={id:d.u,name:d.n||'',email:d.e,tm:1};KEEP.pmX='';return render()}
