@@ -458,6 +458,9 @@ await step('الميسّر: التقرير والخطة لمشارك', async () 
   const at = await owner.page.locator('.popw').innerText().catch(() => ''); await shot(owner, 'adm-rep-popup');
   LOG.steps.push({ name: 'لوحة الإدارة: الضغط على الاسم يفتح تقرير المشارك', ok: /تقرير المشارك/.test(at) && /الملخص/.test(at), ms: 0, err: at.slice(0, 120) });
   await owner.page.locator('[data-a="repVX"]').first().evaluate(el => el.click()).catch(() => {});
+  await owner.page.locator('[data-a="adt"][data-k="stg"]').first().evaluate(el => el.click()); await settle(owner.page, 1500);
+  const sg = await owner.page.locator('#app').innerText(); await shot(owner, 'stg-events');
+  LOG.steps.push({ name: 'إدارة المراحل: الأحداث والطوارئ مرتّبة على الجولات', ok: /الأحداث والطوارئ في الجولات/.test(sg) && /حمّى شديدة/.test(sg) && /الجولة 7/.test(sg), ms: 0, err: sg.slice(0, 120) });
   const jr = await owner.page.locator('.jph').count(); LOG.steps.push({ name: 'مسار المراحل الثلاث في الجدول: ' + jr, ok: jr >= 3, ms: 0 });
 });
 await step('بعد الجولات: المشارك والميسّر والمدير', async () => {
