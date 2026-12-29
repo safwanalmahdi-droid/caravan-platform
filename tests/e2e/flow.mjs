@@ -431,7 +431,7 @@ await step('المشارك 1: تابع خطتك مع Claude', async () => {
   if (!(await has(p, 'clCopy'))) { await shot(p, 'no-cl'); throw new Error('بطاقة Claude غير ظاهرة'); }
   await p.page.locator('[data-a="clCopy"]').first().scrollIntoViewIfNeeded(); await shot(p, 'claude-box');
   await p.page.evaluate(() => { window.__cl = ''; try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async v => { window.__cl = v } }, configurable: true }) } catch (e) { } }); await p.page.locator('[data-a="clCopy"]').first().evaluate(el => el.click()); await settle(p.page, 800); const t = await p.page.evaluate(() => window.__cl || ''); LOG.steps.push({ name: 'نص Claude: ' + t.length + ' حرفاً', ok: t.length > 300 && /جدارة/.test(t), ms: 0, note: t.slice(0, 1500) });
-  await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500); await clickA(owner, 'adt', 'int', { wait: 2000 }); await shot(owner, 'int-tab');
+  await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500); await clickA(owner, 'adt', 'ppl', { wait: 1500 }); await clickA(owner, 'pplT', 'int', { wait: 2000 }); await shot(owner, 'int-tab');
 });
 
 await step('المشارك 1: طلب مساندة في الخطة', async () => {
