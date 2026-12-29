@@ -466,7 +466,8 @@ await step('الميسّر: التقرير والخطة لمشارك', async () 
   await owner.page.locator('[data-a="rjTool"]').first().evaluate(el => el.click()).catch(() => {}); await settle(owner.page, 1500);
   const tl = await owner.page.locator('.rjtool').count(); await shot(owner, 'mgmt-tool');
   LOG.steps.push({ name: 'إدارة الدفعة: أداة تعديل داخل الخطوة', ok: tl > 0, ms: 0 });
-  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 3000);
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 3000); await clickA(owner, 'ftab', 'jrn', { wait: 1500 });
+  const rvLeft = await owner.page.locator('[data-rvw]').count(); LOG.steps.push({ name: 'تقرير المشارك يُغلق عند الانتقال إلى صفحة أخرى', ok: rvLeft === 0, ms: 0 });
   await owner.page.locator('#rjD summary').first().click().catch(() => {}); await settle(owner.page, 1500);
   const fj = await owner.page.locator('#rjD').innerText().catch(() => ''); await shot(owner, 'fac-steps');
   LOG.steps.push({ name: 'الميسّر: خطوات الدفعة ومراحلها', ok: /تجهيز الدفعة/.test(fj) && /يوم الورشة/.test(fj), ms: 0, err: fj.slice(0, 120) });
