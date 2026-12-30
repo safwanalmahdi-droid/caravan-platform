@@ -10,8 +10,16 @@
  */
 const PROJECT = 'caravan-rub';
 const APP = 'https://caravan-rub.web.app/app/';
+const FROM = '';                     // بريد الإرسال (عنوان مضاف في Gmail «إرسال بريد باسم»). فارغ = بريد صاحب السكربت
 const MAX_MAIL_PER_RUN = 400;          // سقف أمان لكل تشغيل
 const DB = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
+
+/* الإرسال: من FROM إن كان عنواناً مضافاً في Gmail «إرسال بريد باسم»، وإن رفضه Gmail يُرسل من بريد صاحب السكربت */
+function send_(to, subj, body) {
+  const o = { htmlBody: mailHTML_(subj, body), name: 'قافلة الربع الخالي' };
+  if (FROM) { try { GmailApp.sendEmail(to, subj, body, Object.assign({}, o, { from: FROM, replyTo: FROM })); return; } catch (e) { Logger.log('تعذّر الإرسال من ' + FROM + ' (أضِفه في Gmail ← الإعدادات ← الحسابات ← إرسال بريد باسم): ' + e); } }
+  GmailApp.sendEmail(to, subj, body, o);
+}
 
 /* ===== التشغيل ===== */
 function runDaily() { return run_(false); }
@@ -25,7 +33,7 @@ function sendTestEmail() {                           // يرسل بطاقة تج
   const me = Session.getActiveUser().getEmail();
   const subj = 'رسالة تجريبية · قافلة الربع الخالي';
   const body = 'السلام عليكم،\n\nهذه رسالة تجريبية من الخادم اليومي للمنصة.\n\nرابط المنصة: ' + APP + '\n\nفريق البرنامج';
-  GmailApp.sendEmail(me, subj, body, { htmlBody: mailHTML_(subj, body), name: 'قافلة الربع الخالي' });
+  send_(me, subj, body);
   Logger.log('أُرسلت إلى ' + me);
 }
 
@@ -101,7 +109,7 @@ function run_(dry) {
       if (x.em && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x.em) && mails < MAX_MAIL_PER_RUN) {
         const subj = `${x.subj} · ${nm}`;
         const body = x.mgr ? `السلام عليكم،\n\n${x.text}\n\nصفحة الدفعة: ${base}#a-${C}\n\nالخادم اليومي للمنصة` : `السلام عليكم،\n\n${x.text}\n\nرحلتك على المنصة: ${base}#c-${C}\n\nفريق البرنامج`;
-        try { GmailApp.sendEmail(x.em, subj, body, { htmlBody: mailHTML_(subj, body), name: 'قافلة الربع الخالي' }); mails++; } catch (e) { Logger.log('تعذّر البريد: ' + e); }
+        try { send_(x.em, subj, body); mails++; } catch (e) { Logger.log('تعذّر البريد: ' + e); }
       }
     });
     try { add_(`obs/${C}/log`, { t: Date.now(), who: 'الخادم اليومي', what: `أُرسلت ${out.length} إشعارات آلية` }); } catch (e) { }
