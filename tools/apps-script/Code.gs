@@ -43,8 +43,9 @@ function run_(dry) {
     if (!cfg.autoRev) { report.push(C + ': الإشعارات الآلية غير معتمدة لهذه الدفعة'); return; }
     const on = k => !((cfg.autoOff || {})[k]);
     const ledDoc = get_(`obs/${C}/auto`) || {}; const mark = {};
-    const sc = cfg.sched || {}, dd = sc.d ? daysBetween_(today, sc.d) : null;   // أيام حتى الورشة (سالب بعدها)
-    const fw = fuWin_(cfg), pm = cfg.pm || {}, fm = cfg.fm || {};
+    const HOLD = !!(cfg.hold && cfg.hold.on);   // الدفعة معلّقة: لا تذكيرات للمشاركين حتى يُحدَّد موعدها
+    const sc = cfg.sched || {}, dd = sc.d && !sc.hold && !HOLD ? daysBetween_(today, sc.d) : null;   // أيام حتى الورشة (سالب بعدها)
+    const fw = HOLD ? null : fuWin_(cfg), pm = HOLD || (cfg.pm || {}).hold ? {} : (cfg.pm || {}), fm = HOLD || (cfg.fm || {}).hold ? {} : (cfg.fm || {});
     const link = String(cfg.link || '').split('#')[0].replace(/\/$/, '') || APP.replace(/\/$/, '');
     const base = /\/app$/.test(link) ? link + '/' : link + '/app/';
     const nm = cfg.name || C;
@@ -53,20 +54,31 @@ function run_(dry) {
     people.filter(p => (p.data.cohorts || []).indexOf(C) >= 0).forEach(p => {
       const u = p.id, c = (recs[C] || {})[u] || {};
       if (cfg.admit === 'approval' && !c.adm && !c.role && !c.pre) { /* القبول يُفحص في المنصة */ }
-      if (!c.pre && dd != null && dd >= 0 && dd <= 2) P('pre_rem', u, `a_pre_rem_${u}`, 'تذكير: اقترب موعد الورشة ولم تكمل التقييم الذاتي القبلي بعد. إكماله شرط لاستحقاق الشهادة.', 'تذكير بالتقييم الذاتي القبلي');
-      if (dd === 1) P('day_before', u, `a_day_before_${u}`, `تذكير: الورشة غداً ${sc.d}${sc.f ? ' من ' + sc.f + ' إلى ' + (sc.t || '') : ''}.`, 'الورشة غداً');
-        if (pm.d && pm.loc !== 'merged' && (pm.mode || 'att_rec') !== 'none' && daysBetween_(today, pm.d) === 1) P('pm_before', u, `a_pm_before_${u}`, `تذكير: اللقاء القبلي التعريفي غداً ${pm.d}${pm.f ? ' من ' + pm.f + ' إلى ' + (pm.t || '') : ''} ${pm.loc === 'inperson' ? 'حضورياً' + (pm.venue ? ' في ' + pm.venue : '') + '.' : 'عن بُعد.' + (pm.link ? ' رابط اللقاء: ' + pm.link : '')}`, 'اللقاء القبلي غداً');
-      if (fm.d && c.post && daysBetween_(today, fm.d) === 1) P('fm_before', u, `a_fm_before_${u}`, `تذكير: لقاء المتابعة غداً ${fm.d}${fm.f ? ' من ' + fm.f + ' إلى ' + (fm.t || '') : ''} عن بُعد. احضر ومعك خطة التحسين.${fm.link ? ' رابط اللقاء: ' + fm.link : ''}`, 'لقاء المتابعة غداً');
+      if (!c.pre && dd != null && dd >= 0 && dd <= 2) P('pre_rem', u, `a_pre_rem_${u}_${sc.d}`, 'تذكير: اقترب موعد الورشة ولم تكمل التقييم الذاتي القبلي بعد. إكماله شرط لاستحقاق الشهادة.', 'تذكير بالتقييم الذاتي القبلي');
+      if (dd === 1) P('day_before', u, `a_day_before_${u}_${sc.d}`, `تذكير: الورشة غداً ${sc.d}${sc.f ? ' من ' + sc.f + ' إلى ' + (sc.t || '') : ''}.`, 'الورشة غداً');
+        if (pm.d && pm.loc !== 'merged' && (pm.mode || 'att_rec') !== 'none' && daysBetween_(today, pm.d) === 1) P('pm_before', u, `a_pm_before_${u}_${pm.d}`, `تذكير: اللقاء القبلي التعريفي غداً ${pm.d}${pm.f ? ' من ' + pm.f + ' إلى ' + (pm.t || '') : ''} ${pm.loc === 'inperson' ? 'حضورياً' + (pm.venue ? ' في ' + pm.venue : '') + '.' : 'عن بُعد.' + (pm.link ? ' رابط اللقاء: ' + pm.link : '')}`, 'اللقاء القبلي غداً');
+      if (fm.d && c.post && daysBetween_(today, fm.d) === 1) P('fm_before', u, `a_fm_before_${u}_${fm.d}`, `تذكير: لقاء المتابعة غداً ${fm.d}${fm.f ? ' من ' + fm.f + ' إلى ' + (fm.t || '') : ''} عن بُعد. احضر ومعك خطة التحسين.${fm.link ? ' رابط اللقاء: ' + fm.link : ''}`, 'لقاء المتابعة غداً');
       // خطة التحسين: تُحسب الأسابيع من يوم اعتماد المشارك خطته (planA.t)، وللدفعات السابقة من يوم الورشة
       const pa = c.planA, pl = pa && pa.plan ? pa.plan : (c.post && c.post.plan && c.post.plan[1] ? c.post.plan : null);
       const pd = pa && pa.t ? -Math.floor((Date.now() - pa.t) / 864e5) : dd;
-      if (pl && pd != null && pd < 0) { const w = Math.floor(-pd / 7); if (w >= 1 && w <= 4 && pl[4 + w]) P('plan_w', u, `a_plan_w_${u}_${w}`, `الأسبوع ${w} من خطة التحسين: ${String(pl[4 + w]).slice(0, 300)}`, 'خطة التحسين · الأسبوع ' + w); }
+      if (pl && pd != null && pd < 0) { const w = Math.floor(-pd / 7); if (w >= 1 && w <= 4 && pl[4 + w]) P('plan_w', u, `a_plan_w_${u}_${w}`, `الأسبوع ${w} من خطة التحسين: ${String(pl[4 + w]).slice(0, 300)}\nوإن احتجت مساندة (كوتشنج أو تواصلاً مع الميسّر) فاطلبها من صفحة رحلتك في المنصة.`, 'خطة التحسين · الأسبوع ' + w); }
       if (fw && c.post && !c.follow && today >= fw.a && today <= fw.b) {
         P('fol_open', u, `a_fol_open_${u}`, `مرّت أربعة أشهر على رحلتك في «${nm}». المتابعة والتقييم مفتوحة الآن حتى ${fw.b}، وتستغرق نحو 10 دقائق.`, 'المتابعة والتقييم مفتوحة');
         const op = ledDoc[`a_fol_open_${u}`]; if (op && Date.now() - op > 7 * 864e5) P('fol_rem', u, `a_fol_rem_${u}`, `تذكير: المتابعة والتقييم ما زالت مفتوحة حتى ${fw.b}، ورأيك يهمنا.`, 'تذكير بالمتابعة والتقييم');
       }
       out.filter(x => x.u === u && !x.em).forEach(x => x.em = p.data.email || '');
     });
+    /* ما عُلّق (الدفعة أو لقاء) يُذكَّر به مدير البرنامج كل أسبوعين حتى يُحدَّد موعده */
+    if (on('mgr_sched')) {
+      const lb = { coh: 'الدفعة كاملة', day: 'يوم الورشة', pre: 'اللقاء القبلي', fu: 'لقاء المتابعة' };
+      const H = HOLD ? ['coh'] : [['day', (cfg.sched || {}).hold], ['pre', (cfg.pm || {}).hold], ['fu', (cfg.fm || {}).hold]].filter(x => x[1]).map(x => x[0]);
+      const since = (cfg.hold && cfg.hold.at) || ((cfg.ppLog || []).slice(-1)[0] || {}).at || 0;
+      const wk = since ? Math.floor((Date.now() - since) / (14 * 864e5)) : 0;
+      if (H.length && wk >= 1) {
+        const id = `m_hold_${H.join('_')}_${wk}`;
+        if (!ledDoc[id] && !mark[id]) { mgrs.forEach(em => out.push({ k: 'mgr_sched', u: '', em, mgr: 1, id: id + '_' + em, text: `في دفعة «${nm}» ما زال معلّقاً: ${H.map(k => lb[k]).join('، ')}، منذ ${wk * 2} أسابيع. حدّد الموعد الجديد من «إدارة الدفعة ← تأجيل» في المنصة.`, subj: 'موعد معلّق ينتظر قرارك' })); mark[id] = Date.now(); }
+      }
+    }
     /* تذكير مدير البرنامج بتحديد مواعيد ما بعد الورشة المتروكة للتحديد لاحقاً: قبل الموعد المتوقع بـ25 يوماً وبأسبوع */
     if (sc.d && on('mgr_sched')) {
       const fu = cfg.fu || {};

@@ -490,6 +490,20 @@ await step('الميسّر: التقرير والخطة لمشارك', async () 
     const t2 = await owner.page.locator('#app').innerText();
     LOG.steps.push({ name: 'الحفظ بعد تأكيد الجمع بين الأدوار', ok: !/شخص واحد في أكثر من دور/.test(t2), ms: 0 });
   } catch (e) { LOG.steps.push({ name: 'التكليف من المتاح', ok: false, ms: 0, err: String(e).slice(0, 200) }) }
+  // التأجيل: تعليق لقاء المتابعة ثم تحديد موعد جديد له
+  try {
+    await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500); await clickA(owner, 'adt', 'jrn', { wait: 1500 });
+    await clickA(owner, 'ppK', 'fu', { wait: 1000 });
+    await owner.page.locator('input[name="ppM"][value="hold"]').check(); await settle(owner.page, 800);
+    await owner.page.locator('#ppWhy').fill('ظرف طارئ'); await owner.page.locator('#ppF button.pri').click(); await settle(owner.page, 3000);
+    const h1 = await owner.page.locator('#app').innerText(); await shot(owner, 'pp-hold');
+    LOG.steps.push({ name: 'تعليق لقاء المتابعة لقرار لاحق', ok: /معلّق: لقاء المتابعة/.test(h1), ms: 0, err: h1.slice(0, 120) });
+    await clickA(owner, 'ppK', 'fu', { wait: 1000 });
+    const nd = new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10);
+    await owner.page.locator('#ppD').fill(nd); await owner.page.locator('#ppF button.pri').click(); await settle(owner.page, 3000);
+    const h2 = await owner.page.locator('#app').innerText(); await shot(owner, 'pp-date');
+    LOG.steps.push({ name: 'تحديد موعد جديد يرفع التعليق', ok: !/معلّق: لقاء المتابعة/.test(h2), ms: 0, err: h2.slice(0, 120) });
+  } catch (e) { LOG.steps.push({ name: 'التأجيل', ok: false, ms: 0, err: String(e).slice(0, 200) }) }
   await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 2500);
   const jr = JR0; LOG.steps.push({ name: 'مسار المراحل الثلاث في الجدول: ' + jr, ok: jr >= 3, ms: 0 });
 });
