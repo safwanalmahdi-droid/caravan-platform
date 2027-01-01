@@ -327,20 +327,20 @@ for (let r = 1; r <= 7; r++) {
       await p.page.goto(BASE + '#t-' + C + '-1'); await settle(p.page, 2500);
       if (!(await p.page.locator('[data-a="plsSet"]').count())) continue;
       if (!n) { await shot(p, 'pulse'); await dump(p, 'pulse'); }
-      for (const [k, v] of [['i', String(2 + i % 3)], ['s', String(3 + i % 2)], ['ch', i % 2 ? 'info' : 'voice'], ['keep', i === 1 ? '1' : '0']]) { await p.page.locator(`[data-a="plsSet"][data-k="${k}"][data-v="${v}"]`).first().evaluate(el => el.click()); await sleep(250); }
+      for (const [k, v] of [['a', String(2 + i % 3)], ['b', String(3 + i % 2)], ['c', '3'], ['d', String(2 + i % 2)], ['ch', i % 2 ? 'frank' : 'voice']]) { await p.page.locator(`[data-a="plsSet"][data-k="${k}"][data-v="${v}"]`).first().evaluate(el => el.click()); await sleep(250); }
       await clickA(p, 'plsSend', null, { wait: 1500 }); n++;
     }
     LOG.steps.push({ name: 'أرسل نبض الفريق: ' + n, ok: n >= 4, ms: 0 });
     let ld = null; for (const p of P) { await settle(p.page, 1500); if (await p.page.locator('[data-a="plsLead"]').count()) { ld = p; break } }
     if (!ld) { for (const p of P) await dump(p, 'no-lead-pulse'); throw new Error('لم يظهر نبض الفريق للقائد'); }
     await shot(ld, 'pulse-lead'); const lt = await ld.page.locator('.popw').innerText();
-    if (!/تبادل المعلومات من 5/.test(lt)) throw new Error('نبض القائد ناقص');
-    await ld.page.locator('[data-a="plsLead"][data-v="consult"]').first().evaluate(el => el.click()); await sleep(400);
+    if (!/ما يقوله فريقك/.test(lt) || /الأمان النفسي|المعرفة التشاركية/.test(lt)) throw new Error('نبض القائد ناقص أو يذكر الجدارات');
+    await ld.page.locator('[data-a="plsLead"][data-v="voice"]').first().evaluate(el => el.click()); await sleep(400);
     await clickA(ld, 'plsLeadGo', null, { wait: 2000 });
     const mid = await ld.page.evaluate(C => firebase.firestore().doc(`cohorts/${C}/tables/1`).get().then(x => x.data().mid || null), C);
-    if (!mid || mid.k !== 'consult' || !mid.n) throw new Error('لم يُحفظ اختيار القائد: ' + JSON.stringify(mid));
+    if (!mid || mid.k !== 'voice' || !mid.n) throw new Error('لم يُحفظ اختيار القائد: ' + JSON.stringify(mid));
     await settle(P[0].page, 2000); const bt = await P.find(p => p !== ld).page.locator('body').innerText();
-    LOG.steps.push({ name: 'اختيار القائد يظهر للمجموعة', ok: /التشاور قبل القرار/.test(bt), ms: 0 });
+    LOG.steps.push({ name: 'اختيار القائد يظهر للمجموعة', ok: /أن نسمع من الجميع/.test(bt), ms: 0 });
   });
   await step(`الجولة ${r}`, async () => {
     await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2000);
@@ -394,6 +394,7 @@ await step('ختام المجموعة: أربع شاشات', async () => {
 await step('تقييم أعضاء المجموعة', async () => {
   for (const [i, p] of P.entries()) {
     await p.page.goto(BASE + '#t-' + C + '-1'); await settle(p.page, 2500);
+    if (await p.page.locator('[data-a="plsSend"][data-k="end"]').count()) { if (i === 0) await shot(p, 'pulse-end'); for (const k of ['a', 'b', 'c', 'd']) { await p.page.locator(`[data-a="plsSet"][data-k="${k}"][data-v="4"]`).first().evaluate(el => el.click()); await sleep(200); } await clickA(p, 'plsSend', 'end', { wait: 1500 }); if (i === 0) LOG.steps.push({ name: 'نبض الختام قبل تقييم الأعضاء', ok: true, ms: 0 }); }
     if (i === 0) { await shot(p, 'peer-0'); await dump(p, 'peer-0'); }
     for (let k = 0; k < 30; k++) {
       const A = new Set((await actsOf(p)).map(x => x.a));
