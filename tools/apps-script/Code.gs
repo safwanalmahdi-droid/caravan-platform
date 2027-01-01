@@ -63,7 +63,7 @@ function run_(dry) {
       const pd = pa && pa.t ? -Math.floor((Date.now() - pa.t) / 864e5) : dd;
       if (pl && pd != null && pd < 0) { const w = Math.floor(-pd / 7); if (w >= 1 && w <= 4 && pl[4 + w]) P('plan_w', u, `a_plan_w_${u}_${w}`, `الأسبوع ${w} من خطة التحسين: ${String(pl[4 + w]).slice(0, 300)}\nوإن احتجت مساندة (كوتشنج أو تواصلاً مع الميسّر) فاطلبها من صفحة رحلتك في المنصة.`, 'خطة التحسين · الأسبوع ' + w); }
       if (fw && c.post && !c.follow && today >= fw.a && today <= fw.b) {
-        P('fol_open', u, `a_fol_open_${u}`, `مرّت أربعة أشهر على رحلتك في «${nm}». المتابعة والتقييم مفتوحة الآن حتى ${fw.b}، وتستغرق نحو 10 دقائق.`, 'المتابعة والتقييم مفتوحة');
+        P('fol_open', u, `a_fol_open_${u}`, `مرّت أربعة أشهر على رحلتك في «${nm}». المتابعة والتقييم مفتوحة الآن حتى ${fw.b}، وتستغرق ${+cfg.asv >= 3 ? 'نحو 15 دقيقة' : 'نحو 10 دقائق'}.`, 'المتابعة والتقييم مفتوحة');
         const op = ledDoc[`a_fol_open_${u}`]; if (op && Date.now() - op > 7 * 864e5) P('fol_rem', u, `a_fol_rem_${u}`, `تذكير: المتابعة والتقييم ما زالت مفتوحة حتى ${fw.b}، ورأيك يهمنا.`, 'تذكير بالمتابعة والتقييم');
       }
       out.filter(x => x.u === u && !x.em).forEach(x => x.em = p.data.email || '');
