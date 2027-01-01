@@ -1040,7 +1040,8 @@ function ovTick(){const o=ovState(),el=$('rto');if(!el)return;const k=o?o.k+'_'+
   else{const left=o.lock;p=Math.min(100,(1-left/(EVLOCK*1000))*100);if(left>0)txt=`اقرأ الحدث · ${Math.ceil(left/1000)} ث`;else{txt=iLead()?'':'بانتظار القائد ليبدأ الجولة';btn=iLead()?`<button class="btn pri big" data-a="evGo">ابدأ الجولة ${G.round}</button>`:(now-o.ev>EVLOCK*1000+30000?`<button class="btn" data-a="ovSelf" data-k="ev">متابعة</button>`:'')}}
   cnt.textContent=txt;bar.style.width=p+'%';if(act.dataset.b!==btn){act.innerHTML=btn;act.dataset.b=btn}}
 const E2P=()=>{const E=evNow(G);return E&&me&&evDecider(G,E)!==me};
-setInterval(()=>{if(G&&(route.k==='table'||route.k==='local'))try{ovTick()}catch(e){}},1000);
+setInterval(()=>{if(G&&(route.k==='table'||route.k==='local'))try{ovTick()}catch(e){}
+  try{if(G&&route.k==='table'&&midDue(G)){mpSync();const o=mpState(G,midExpect());const key=o?[o.st,o.q||0,o.auto?1:0,o.done?1:0].join('.'):'';if(key!==MPK){MPK=key;render()}const el=$('mpT');if(el){const l=Math.max(0,+el.dataset.end-Date.now());el.textContent=l>0?'الوقت المتبقي في هذه المرحلة '+mmss(l/1000):'انتهى وقت المرحلة'}}}catch(e){}},1000);let MPK='';
 function evLoc(g,E){const id={fever:feverT(g),car:'run',o_snake:snakeV(g),o_find:'cam',o_carve:'cam',o_dune:'run',o_fuel:'run',o_hidden:hidV(g)}[E.id]||'lead';const x=g.m[id]||g.m.lead;return Math.max(0,Math.min(5,x.top?5:x.camp||0))}
 function evScene(E,k,big){return `<div class="evs ${big?'big':''}"><div class="evsb" aria-hidden="true">${locArt(k)}</div><div class="evsf">${evArt(E.id)}</div><i class="sd s1"></i><i class="sd s2"></i><i class="sd s3"></i><span class="evst">قرب ${ST[k]}</span></div>`}
 function rtoHTML(){const f=G.flash,r=f.r,h=(G.hist||[]).find(x=>x.r===r),hp=(G.hist||[]).find(x=>x.r===r-1);const m=G.m[me]||{};
@@ -2378,17 +2379,48 @@ function pulseCard(kind){const x=PLS,end=kind==='end';const sc=(k,l)=>`<p style=
    ${end?'':`<p style="margin:12px 0 4px"><b>ما الذي يساعدنا أكثر في النصف الثاني؟</b></p><div class="row" style="gap:6px">${MIDCH.map(([k,l])=>`<button type="button" class="btn sm ${x.ch===k?'teal':''}" data-a="plsSet" data-k="ch" data-v="${k}">${l}</button>`).join('')}</div>
    <details style="margin-top:10px"><summary class="small">جملة لفريقك (اختيارية)</summary><input id="plsT" data-keep="1" maxlength="160" style="width:100%;margin-top:6px" value="${esc(KEEP.plsT||'')}"></details>`}
    <button class="btn pri big" style="margin-top:12px" data-a="plsSend" data-k="${end?'end':'mid'}" ${ok?'':'disabled'}>أرسل</button></div>`}
+/* شاشة الوقفة: بطاقة مشتركة للمجموعة بأربع مراحل ومؤقتات، حالتها في g.mp وg.pn وg.mid، وتنتقل آلياً:
+   ① النبض (جميع الأعضاء، دقيقتان أو حتى يرسل الجميع) ② ما يقوله فريقنا (القائد يختار، دقيقة، وإلا اعتمدت المنصة المقترح)
+   ③ نقاشنا (القائد يدير: سؤالان × 5 دقائق، «التالي» بعد 3) ④ العودة للقاعة (الميسّر، 5 دقائق) */
+const MPT={s1:120e3,s2:60e3,q:300e3,qmin:180e3,s4:300e3};
+function mpState(g,N){if(!midDue(g))return null;const mp=g.mp||{},t0=mp.t0;if(!t0)return {st:0};const now=Date.now();const P=g.pn||{},n=Object.keys(P).length;N=N||n;
+  const all=N>0&&n>=N,e1=all?Math.max(t0,...Object.values(P).map(x=>+x.t||t0)):t0+MPT.s1;
+  if(now<e1||(!all&&now<t0+MPT.s1))return {st:1,end:t0+MPT.s1,n,N};
+  const lim=e1+MPT.s2;if(!g.mid)return {st:2,end:lim,auto:now>=lim,n,N};
+  const e2=Math.max(e1,Math.min(+g.mid.t||lim,lim));
+  const q1e=mp.n1||e2+MPT.q;if(now<q1e)return {st:3,q:1,s:e2,end:e2+MPT.q,min:e2+MPT.qmin};
+  const q2e=mp.n2||q1e+MPT.q;if(now<q2e)return {st:3,q:2,s:q1e,end:q1e+MPT.q,min:q1e+MPT.qmin};
+  const e4=q2e+MPT.s4;return {st:4,s:q2e,end:e4,done:now>=e4}}
+const MPST=[['①','النبض'],['②','ما يقوله فريقنا'],['③','نقاشنا'],['④','العودة للقاعة']];
+let MPW={};
+function mpSync(){/* كتابات الانتقال الآلي: بداية الوقفة، واختيار المنصة عند انتهاء وقت القائد، والبدء التلقائي للجولة 4 */
+  if(local.on||!G||!db||!midDue(G)||!me)return;const o=mpState(G,midExpect());if(!o)return;const k=G.gen+'_';
+  if(o.st===0&&!MPW[k+'t0']){MPW[k+'t0']=1;db.doc(TP()).update({mp:{t0:Date.now()}}).catch(()=>{})}
+  if(o.st===2&&o.auto&&!G.mid&&(me==='lead'||Date.now()>o.end+8000)&&!MPW[k+'auto']){MPW[k+'auto']=1;const A=midAgg(G.pn),sug=mpSug(A);db.doc(TP()).update({mid:{k:sug,auto:true,t:o.end,n:A.n,a:A.a,b:A.b,c:A.c,d:A.d,cnt:A.cnt}}).catch(()=>{})}
+  if(o.st===4&&o.done&&CFG&&CFG.auto&&me==='lead'&&!MPW[k+'go']){MPW[k+'go']=1;const n=Date.now();db.doc(TP()).update({rt:{r:4,ev:n,st:n+EVLOCK*1000,dur:durOf(4)}}).catch(()=>{})}}
+function mpSug(A){const low=PLSQ.filter(q=>A[q[0]]!=null).sort((p,q)=>A[p[0]]-A[q[0]])[0];return low?(MIDCH.find(m=>m[2]===low[2])||MIDCH[0])[0]:'good'}
+function mpAgg(A){const top=Object.entries(A.cnt).sort((a,b)=>b[1]-a[1]),low=PLSQ.filter(q=>A[q[0]]!=null).sort((p,q)=>A[p[0]]-A[q[0]])[0];
+  return `${PLSQ.map(q=>`<div class="row" style="justify-content:space-between;gap:8px;margin:4px 0;${q===low?'font-weight:700':''}"><span class="small">${q[1]}${q===low?' <span class="tag">أكثر ما يحتاجه الفريق</span>':''}</span><b>${A[q[0]]??'—'} <small class="mute">من 5</small></b></div>`).join('')}<p class="small" style="margin:8px 0 4px"><b>ما نراه يساعد أكثر:</b> ${top.map(([k,v])=>`${esc(midName(k))} (${v})`).join('، ')||'—'}</p>${A.tx.length?`<p class="small mute" style="margin:0 0 4px">${A.tx.map(t=>'«'+esc(t)+'»').join(' · ')}</p>`:''}`}
+function pauseScreen(){const o=mpState(G,midExpect());if(!o||o.done)return '';if(o.st===0)return '';
+  const lead=me==='lead',A=midAgg(G.pn),mine=(G.pn||{})[MYSEAT];
+  const bar=`<div class="row" style="gap:4px;margin:0 0 10px;flex-wrap:nowrap">${MPST.map((x,i)=>`<span class="small" style="flex:1;text-align:center;padding:4px 2px;border-radius:6px;${i+1===o.st?'background:var(--teal);color:#fff;font-weight:700':i+1<o.st?'background:var(--sand,#eee)':'border:1px solid var(--line,#ddd)'}">${x[0]} ${x[1]}</span>`).join('')}</div>`;
+  const who=(w,t)=>`<div class="card" style="margin:0 0 10px;padding:8px 10px;background:var(--sand,#f7f6f2)"><b>${w}</b> <span class="small mute">· ${t}</span></div>`;
+  const tm=`<p class="small" style="margin:0 0 8px"><b id="mpT" data-end="${o.end}"></b></p>`;let body='';
+  if(o.st===1){body=who('جميع الأعضاء',`أرسلوا نبضكم · أرسل ${o.n} من ${o.N}`)+tm+(mine?`<p>أرسلت نبضك. ننتظر بقية الأعضاء، ثم نرى معاً ما يقوله فريقنا.</p>`:pulseCardBody('mid'))}
+  else if(o.st===2){const pv=(G.mp||{}).pv,pick=lead?(PLS.lk||pv||mpSug(A)):pv;
+    body=who('القائد',lead?'اختر ما سنركّز عليه في النصف الثاني، ويرى الجميع اختيارك':'يختار ما سنركّز عليه في النصف الثاني')+tm+`<h3 style="margin:4px 0">ما يقوله فريقنا</h3><p class="small mute" style="margin:0 0 4px">مجمّعاً دون أسماء · ${A.n} من ${o.N}</p>${mpAgg(A)}
+     <p style="margin:10px 0 4px"><b>ما الذي سنركّز عليه في النصف الثاني؟</b>${lead?' <span class="small mute">تقترح المنصة أقل العبارات، والقرار لك</span>':''}</p><div class="row" style="gap:6px">${MIDCH.map(([k,l])=>lead?`<button type="button" class="btn sm ${pick===k?'teal':''}" data-a="plsLead" data-v="${k}">${l}</button>`:`<span class="btn sm ${pick===k?'teal':''}" style="pointer-events:none;opacity:${pick&&pick!==k?.55:1}">${l}</span>`).join('')}</div>
+     ${lead?`<button class="btn pri big" style="margin-top:12px" data-a="plsLeadGo" data-v="${pick||''}" ${pick?'':'disabled'}>أعلنه للفريق</button>`:`<p class="small mute" style="margin:10px 0 0">${pv?'القائد يختار… وما يلمسه يظهر لك مظللاً.':'ننتظر اختيار القائد.'}</p>`}`}
+  else if(o.st===3){const cm=(G.mp||{}).cm||{},cn=Object.keys(cm).length,ok=Date.now()>=o.min;
+    body=who('القائد يدير، والجميع يشاركون',o.q===1?'جملة من كل عضو':'التزام واحد من كل عضو بصوته، ثم «التزمت»')+tm+`<p class="small mute" style="margin:0">ما نركّز عليه في النصف الثاني${G.mid.auto?' (اعتمدته المنصة)':''}</p><h3 style="margin:2px 0 10px">${esc(midName(G.mid.k))}</h3>
+     <div class="card" style="border:2px solid var(--teal);margin:0"><small class="mute">السؤال ${o.q} من 2</small><h2 style="margin:4px 0">${o.q===1?'ما الذي يساعدنا في النصف الثاني؟':'ماذا سيفعل كل واحد منّا في الجولة الرابعة؟'}</h2>${lead?`<p class="small" style="margin:6px 0 0">${o.q===1?'اسمع جملة من كل عضو، وابدأ بمن لم يتكلم كثيراً.':'اطلب من كل عضو سلوكاً واحداً يلتزم به في الجولة الرابعة.'}</p>`:''}</div>
+     ${o.q===2?`<div class="row" style="gap:8px;margin-top:10px;align-items:center">${cm[MYSEAT]?'<span class="tag ok">التزمت</span>':'<button class="btn teal" data-a="mpCommit">التزمت</button>'}<span class="small mute">التزم ${cn} من ${midExpect()}</span></div>`:''}
+     ${lead?`<button class="btn pri big" style="margin-top:12px" data-a="mpNext" data-q="${o.q}" ${ok?'':'disabled'}>${o.q===1?'التالي: الالتزامات':'أنهينا نقاشنا'}${ok?'':' (بعد 3 دقائق)'}</button>`:''}`}
+  else body=who('الميسّر','يعقّب في القاعة على ما اختارته المجموعات')+tm+`<h3 style="margin:4px 0">انتهت وقفتكم</h3><p>ما نركّز عليه في النصف الثاني: <b>${esc(midName(G.mid.k))}</b>. استمعوا لتعقيب الميسّر، ثم تبدأ الجولة الرابعة.</p>`;
+  return `<div class="popbg"></div><div class="popw" role="dialog" aria-modal="true" aria-label="وقفة تأمل في منتصف الرحلة" style="border-top-color:var(--teal)"><p class="small mute" style="margin:0 0 6px">وقفة تأمل في منتصف الرحلة</p>${bar}${body}</div>`}
+function pulseCardBody(kind){const h=pulseCard(kind);return h.replace(/^<div class="popbg"><\/div><div class="popw"[^>]*>/,'').replace(/<\/div>$/,'')}
 function pulseModal(){if(local.on||!G||!me||!MYSEAT)return '';
-  if(midDue(G)&&active(G.m[me])){if(!(G.pn||{})[MYSEAT])return pulseCard('mid');
-    if(me!=='lead'||G.mid)return '';
-    const n=Object.keys(G.pn||{}).length,N=midExpect();
-    if(n<N)return `<div class="popbg"></div><div class="popw" role="dialog" aria-modal="true" aria-label="نبض الفريق" style="border-top-color:var(--teal)"><h2 style="margin:0 0 6px">نبض الفريق</h2><p>أرسله ${n} من ${N}. حين يكتمل يظهر لك ما يقوله فريقك لتختاروا ما تركّزون عليه.</p></div>`;
-    const A=midAgg(G.pn),top=Object.entries(A.cnt).sort((a,b)=>b[1]-a[1]),low=PLSQ.filter(q=>A[q[0]]!=null).sort((p,q)=>A[p[0]]-A[q[0]])[0];const sug=low?(MIDCH.find(m=>m[2]===low[2])||[])[0]:null;const pick=PLS.lk||sug;
-    return `<div class="popbg"></div><div class="popw" role="dialog" aria-modal="true" aria-label="ما يقوله فريقك" style="border-top-color:var(--teal)"><p class="small mute" style="margin:0">لقائد القافلة · مجمّعاً دون أسماء</p><h2 style="margin:6px 0 8px">ما يقوله فريقك</h2>
-     ${PLSQ.map(q=>`<div class="row" style="justify-content:space-between;gap:8px;margin:4px 0;${q===low?'font-weight:700':''}"><span class="small">${q[1]}${q===low?' <span class="tag">أكثر ما يحتاجه الفريق</span>':''}</span><b>${A[q[0]]??'—'} <small class="mute">من 5</small></b></div>`).join('')}
-     <p class="small" style="margin:8px 0 4px"><b>ما يرون أنه يساعد أكثر:</b> ${top.map(([k,v])=>`${esc(midName(k))} (${v})`).join('، ')}</p>${A.tx.length?`<p class="small mute" style="margin:0 0 4px">${A.tx.map(t=>'«'+esc(t)+'»').join(' · ')}</p>`:''}
-     <p style="margin:10px 0 4px"><b>ما الذي سنركّز عليه في النصف الثاني؟</b> <span class="small mute">يظهر للمجموعة اختياراً للفريق</span></p><div class="row" style="gap:6px">${MIDCH.map(([k,l])=>`<button type="button" class="btn sm ${pick===k?'teal':''}" data-a="plsLead" data-v="${k}">${l}</button>`).join('')}</div>
-     <button class="btn pri big" style="margin-top:12px" data-a="plsLeadGo" data-v="${pick||''}" ${pick?'':'disabled'}>أعلنه للفريق</button></div>`}
+  if(midDue(G)&&active(G.m[me]))return pauseScreen();
   if(endDue(G)&&!(G.pe||{})[MYSEAT]&&!(PEER&&PEER.done))return pulseCard('end');
   return ''}
 function midBanner(){if(!G||!G.mid||G.over||G.round>5)return '';return `<div class="card" style="margin-bottom:10px;border:2px solid var(--teal)"><small class="mute">بعد نبض الفريق · ما نركّز عليه في النصف الثاني</small><b style="display:block">${esc(midName(G.mid.k))}</b>${me==='lead'&&G.round===4&&!rtOf(G)?`<div class="small" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line,#ddd)"><b>أدر نقاشاً قصيراً مع فريقك:</b><br>١. ما الذي يساعدنا في النصف الثاني؟<br>٢. ماذا سيفعل كل واحد منّا في الجولة الرابعة؟</div>`:''}</div>`}
@@ -2515,7 +2547,7 @@ function gameView(){
      <div class="fc" style="padding:0"><div><small>النشرة العامة لهذه الجولة</small><strong>${fcS?WN[G.w[G.round-1]]:WN[G.pub[G.round-1]]}</strong><small>${fcS?'نشرها الراصد: مؤكدة':'دقتها نحو ٦٠٪'}</small></div><div><small>المسافة المتبقية للقائد</small><strong>${KM[5]-KM[G.m.lead.camp]} كم</strong><small>الجولات المتبقية: ${8-G.round}</small></div></div>
      ${(evBox()+bcastStrip()+flashBox())?`<div class="alrt">${evBox()}${bcastStrip()}${flashBox()}</div>`:''}</div>`;
   const GI='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="8" cy="9" r="3.2" fill="currentColor"/><circle cx="16" cy="9" r="3.2" fill="currentColor"/><path d="M2 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5zM12.5 19c.3-2.2-.3-3.9-1.6-5.1 1.3-.3 3-.4 5.1-.4 3.3 0 6 2.2 6 5.5z" fill="currentColor"/></svg>';
-  return `<div class="rp" style="--rc:${RM[me].c}"><div class="rtw">`+pracBanner()+lastBanner()+rtBox()+`</div>`+midWait()+midBanner()+`${brandRow()}${navRow(`${roleChip()}<span class="gchip">${GI}${local.on?'وضع الجهاز الواحد':'المجموعة '+route.T+(CFG&&cMode()==='online'?' · عن بُعد':'')}</span>${!local.on&&CFG&&grpMode(route.T)==='online'&&roomOf(route.T)?`<a class="btn sm teal" href="${roomOf(route.T)}" target="_blank" rel="noopener">غرفة المجموعة</a>`:''}`,netChip()+fzBtn()+guideBtn())}${whoLine()?`<div class="subbar">${whoLine()}</div>`:''}`+
+  return `<div class="rp" style="--rc:${RM[me].c}"><div class="rtw">`+pracBanner()+lastBanner()+rtBox()+`</div>`+midBanner()+`${brandRow()}${navRow(`${roleChip()}<span class="gchip">${GI}${local.on?'وضع الجهاز الواحد':'المجموعة '+route.T+(CFG&&cMode()==='online'?' · عن بُعد':'')}</span>${!local.on&&CFG&&grpMode(route.T)==='online'&&roomOf(route.T)?`<a class="btn sm teal" href="${roomOf(route.T)}" target="_blank" rel="noopener">غرفة المجموعة</a>`:''}`,netChip()+fzBtn()+guideBtn())}${whoLine()?`<div class="subbar">${whoLine()}</div>`:''}`+
    `<div class="gbar"><div class="st2w">${stats.map(s=>`<span class="st2 ${s[3]}">${pips(s[2])}<i class="si">${IC2[s[2]]}</i><b>${s[0]}</b><span>${s[1]}</span></span>`).join('')}</div>${G.over?'':`<div class="sbtns">${(()=>{const nw=secNew();return `<button class="btn sbtn" data-a="secO" data-k="${nw.c?'c':'s'}">${LOCKI}أوراقي السرية${nw.s||nw.c?'<span class="bdg">جديد</span>':''}</button>`})()}</div>`}</div>`+
    (local.on?`<div class="card" style="margin-bottom:14px"><div class="row"><span class="small">سلّم الجهاز إلى:</span>${ROLES.map(r=>`<button class="btn sm ${me===r.id?'on':''}" data-a="claim" data-id="${r.id}">${r.n}</button>`).join('')}</div></div>`:'')+
    (G.over?endBox()+(local.on||G.rev?teamSummary():''):`${rp}<div class="mpr"><div class="card scene mapc"><h2 class="mtl">خريطة تتبّع الرحلة</h2>${jmap(G)}${stamps(G)}</div><div class="tlc">${teamList()}</div></div>`)+
@@ -4484,7 +4516,9 @@ async function onClick(e,b,a,d){
   if(a==='plsSend'){if(!MYSEAT)return;const end=d.k==='end';if(!PLSQ.every(q=>PLS[q[0]])||(!end&&!PLS.ch))return;const txt=end?'':(($('plsT')||{}).value||'').trim().slice(0,160);
     const x={...Object.fromEntries(PLSQ.map(q=>[q[0],PLS[q[0]]])),...(end?{}:{ch:PLS.ch}),...(txt?{txt}:{}),t:Date.now()};
     try{await db.doc(TP()).update({[end?'pe':'pn']:{[MYSEAT]:x}});G[end?'pe':'pn']={...(G[end?'pe':'pn']||{}),[MYSEAT]:x};delete KEEP.plsT;PLS={};logE(end?'pulseEnd':'pulse',{})}catch(e){toast('تعذّر الإرسال، حاول مرة أخرى')}return render()}
-  if(a==='plsLead'){PLS.lk=d.v;return render()}
+  if(a==='plsLead'){PLS.lk=d.v;render();try{await db.doc(TP()).update({mp:{pv:d.v}})}catch(e){}return}
+  if(a==='mpCommit'){if(!MYSEAT)return;try{await db.doc(TP()).update({mp:{cm:{[MYSEAT]:Date.now()}}});logE('commit',{})}catch(e){toast('تعذّر')}return}
+  if(a==='mpNext'){if(me!=='lead')return;const o=mpState(G,midExpect());if(!o||o.st!==3||Date.now()<o.min)return;try{await db.doc(TP()).update({mp:{['n'+o.q]:Date.now()}})}catch(e){toast('تعذّر')}return}
   if(a==='plsLeadGo'){const k=d.v;if(me!=='lead'||!k)return;const A=midAgg(G.pn);
     try{await db.doc(TP()).update({mid:{k,t:Date.now(),n:A.n,a:A.a,b:A.b,c:A.c,d:A.d,cnt:A.cnt}});logE('mid',{k});PLS={};toast('أُعلن للفريق')}catch(e){toast('تعذّر الحفظ، حاول مرة أخرى')}return render()}
   if(a==='midSkip'){try{await tblUpd(+d.t,{midSkip:true});toast('تُجووز نبض الفريق للمجموعة '+d.t)}catch(e){toast('تعذّر')}return}
