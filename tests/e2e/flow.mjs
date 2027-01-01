@@ -185,8 +185,8 @@ async function runAssess(p, tag, verbose) {
     if (A.has('ans')) {
       const tx = await p.page.evaluate(() => (document.querySelector('#app') || document.body).innerText);
       if (/عودة إلى موقف سابق/.test(tx)) H.back++; if (/صيغة مبسطة/.test(tx)) H.simple++; if (/بعيداً عن المشروع/.test(tx)) H.refl++;
-      if (sp && /الشهر 1 من 6/.test(tx) && H.neu < 2) { H.neu++; if (H.neu === 2) await shot(p, 'pre-retry'); await clickA(p, 'ansN', null, { wait: 600 }); continue; }
-      if (sp && /الشهر 2 من 6/.test(tx) && !H.to) { H.to = 1; await sleep(47000); await settle(p.page, 800); continue; }
+      if (sp && /الاجتماع الأول/.test(tx) && !/صيغة مبسطة/.test(tx) && H.neu < 2) { H.neu++; if (H.neu === 2) await shot(p, 'pre-retry'); await clickA(p, 'ansN', null, { wait: 600 }); continue; }
+      if (sp && /ملاحظات الميدان/.test(tx) && !H.to) { H.to = 1; await sleep(47000); await settle(p.page, 800); continue; }
       if (sp && /صيغة مبسطة/.test(tx) && !H.shotS) { H.shotS = 1; await shot(p, 'pre-simple'); }
       await p.page.locator('[data-a="ans"]').filter({ visible: true }).nth(q % 2).click(); await sleep(380); continue; }
     if (A.has('ctxLv')) { const b = p.page.locator('[data-a="ctxLv"]').filter({ visible: true }); const n = await b.count(); for (let i = 0; i < n; i++) { try { await b.nth(i).click({ timeout: 1500 }); } catch (e) { } } }
