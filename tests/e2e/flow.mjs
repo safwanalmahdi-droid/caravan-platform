@@ -415,10 +415,11 @@ await step('مراجعة النتائج واعتمادها', async () => {
     const b = p.page.locator('[data-a="showRes"][data-k="post"]').first(); if (!(await b.count())) { await dump(p, 'no-res'); throw new Error('لا زر مراجعة النتائج للمشارك ' + (i + 1)); }
     await b.evaluate(el => el.click()); await settle(p.page, 1500);
     const tx = await p.page.locator('body').innerText();
-    if (!/ما رآه أعضاء مجموعتك/.test(tx) || !/قبل الورشة/.test(tx)) throw new Error('شاشة النتائج ناقصة');
+    if (!/ما رآه أعضاء مجموعتك/.test(tx) || !/قبل الورشة/.test(tx) || !/من نتائجي إلى ميداني/.test(tx)) throw new Error('شاشة النتائج ناقصة');
     if (i === 0) { await shot(p, 'res-view'); await dump(p, 'res-view'); await p.page.locator('#resN').fill('النتائج قريبة مما أراه في عملي'); }
+    await p.page.locator('#rfC').fill('إطلاق برنامج جديد بموارد أقل في جهتي'); await p.page.locator('#rfS').fill('تأخر التمويل'); await p.page.locator('#rfL').fill('أسأل كل عضو عما يعرفه قبل القرار');
     await p.page.locator('#resF button').first().evaluate(el => el.click()); await settle(p.page, 2000);
-    const ok = await p.page.evaluate(async C => { const u = firebase.auth().currentUser.uid; const x = await firebase.firestore().doc(`people/${u}/c/${C}`).get(); return !!(x.exists && x.data().resOk); }, C);
+    const ok = await p.page.evaluate(async C => { const u = firebase.auth().currentUser.uid; const x = await firebase.firestore().doc(`people/${u}/c/${C}`).get(); const d = x.exists ? x.data() : {}; return !!(d.resOk && d.fld && d.fld.lesson && d.post && d.post.ctx && /موارد أقل/.test(d.post.ctx.ch || '') && d.post.sc); }, C);
     if (!ok) throw new Error('لم يُحفظ اعتماد النتائج للمشارك ' + (i + 1));
     if (i === 0) await shot(p, 'res-ok');
   }
