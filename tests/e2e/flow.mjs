@@ -316,31 +316,41 @@ await step('غرفة القيادة: إطارا الإعدادات والجول�
 await diagC('بعد التجربة');
 
 for (let r = 1; r <= 7; r++) {
-  if (r === 4) await step('نبض الفريق قبل الجولة 4', async () => {
+  if (r === 4) await step('وقفة تأمل: شاشة الوقفة بمراحلها الأربع', async () => {
     await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2000);
     await tryA(owner, 'startT'); await settle(owner.page, 1500);
-    const blocked = await owner.page.evaluate(C => firebase.firestore().doc(`cohorts/${C}/tables/1`).get().then(x => { const g = x.data(); return !(g.rt && g.rt.r === 4); }), C);
-    LOG.steps.push({ name: 'الجولة 4 لا تبدأ قبل نبض الفريق', ok: blocked, ms: 0 });
+    const tget = () => owner.page.evaluate(C => firebase.firestore().doc(`cohorts/${C}/tables/1`).get().then(x => x.data()), C);
+    let g = await tget();
+    LOG.steps.push({ name: 'الجولة 4 لا تبدأ قبل الوقفة', ok: !(g.rt && g.rt.r === 4), ms: 0 });
     await tryA(owner, 'skipT'); await settle(owner.page, 2000);
     let n = 0;
     for (const [i, p] of P.entries()) {
-      await p.page.goto(BASE + '#t-' + C + '-1'); await settle(p.page, 2500);
-      if (!(await p.page.locator('[data-a="plsSet"]').count())) continue;
-      if (!n) { await shot(p, 'pulse'); await dump(p, 'pulse'); }
+      await p.page.goto(BASE + '#t-' + C + '-1'); await settle(p.page, 3500);
+      if (!(await p.page.locator('[data-a="plsSet"]').count())) { await settle(p.page, 3000); if (!(await p.page.locator('[data-a="plsSet"]').count())) { await dump(p, 'no-pulse'); continue; } }
+      const tx = await p.page.locator('.popw').innerText();
+      if (!n) { await shot(p, 'pause-1'); LOG.steps.push({ name: 'المرحلة ① تبيّن المسؤول (جميع الأعضاء)', ok: /جميع الأعضاء/.test(tx) && /① النبض/.test(tx), ms: 0 }); }
       for (const [k, v] of [['a', String(2 + i % 3)], ['b', String(3 + i % 2)], ['c', '3'], ['d', String(2 + i % 2)], ['ch', i % 2 ? 'frank' : 'voice']]) { await p.page.locator(`[data-a="plsSet"][data-k="${k}"][data-v="${v}"]`).first().evaluate(el => el.click()); await sleep(250); }
       await clickA(p, 'plsSend', null, { wait: 1500 }); n++;
     }
     LOG.steps.push({ name: 'أرسل نبض الفريق: ' + n, ok: n >= 4, ms: 0 });
-    let ld = null; for (const p of P) { await settle(p.page, 1500); if (await p.page.locator('[data-a="plsLead"]').count()) { ld = p; break } }
-    if (!ld) { for (const p of P) await dump(p, 'no-lead-pulse'); throw new Error('لم يظهر نبض الفريق للقائد'); }
-    await shot(ld, 'pulse-lead'); const lt = await ld.page.locator('.popw').innerText();
-    if (!/ما يقوله فريقك/.test(lt) || /الأمان النفسي|المعرفة التشاركية/.test(lt)) throw new Error('نبض القائد ناقص أو يذكر الجدارات');
-    await ld.page.locator('[data-a="plsLead"][data-v="voice"]').first().evaluate(el => el.click()); await sleep(400);
-    await clickA(ld, 'plsLeadGo', null, { wait: 2000 });
-    const mid = await ld.page.evaluate(C => firebase.firestore().doc(`cohorts/${C}/tables/1`).get().then(x => x.data().mid || null), C);
-    if (!mid || mid.k !== 'voice' || !mid.n) throw new Error('لم يُحفظ اختيار القائد: ' + JSON.stringify(mid));
-    await settle(P[0].page, 2000); const bt = await P.find(p => p !== ld).page.locator('body').innerText();
-    LOG.steps.push({ name: 'اختيار القائد يظهر للمجموعة', ok: /أن نسمع من الجميع/.test(bt), ms: 0 });
+    let ld = null; for (const p of P) { await settle(p.page, 2500); if (await p.page.locator('[data-a="plsLead"]').count()) { ld = p; break } }
+    if (!ld) { for (const p of P) await dump(p, 'no-lead-pulse'); throw new Error('لم تظهر المرحلة ② للقائد'); }
+    const mem = P.find(p => p !== ld);
+    await shot(ld, 'pause-2-lead'); const lt = await ld.page.locator('.popw').innerText();
+    if (!/ما يقوله فريقنا/.test(lt) || /الأمان النفسي|المعرفة التشاركية|الأسرار/.test(lt)) throw new Error('المرحلة ② ناقصة أو تذكر الجدارات');
+    await ld.page.locator('[data-a="plsLead"][data-v="voice"]').first().evaluate(el => el.click()); await sleep(2500);
+    const mt = await mem.page.locator('.popw').innerText(); await shot(mem, 'pause-2-member');
+    LOG.steps.push({ name: 'العضو يرى النتيجة المجمّعة وأن القائد يختار', ok: /ما يقوله فريقنا/.test(mt) && /القائد/.test(mt), ms: 0 });
+    await clickA(ld, 'plsLeadGo', null, { wait: 2500 });
+    g = await tget(); if (!g.mid || g.mid.k !== 'voice' || !g.mid.n) throw new Error('لم يُحفظ اختيار القائد: ' + JSON.stringify(g.mid));
+    await settle(mem.page, 2500); let t3 = await mem.page.locator('.popw').innerText(); await shot(mem, 'pause-3');
+    LOG.steps.push({ name: 'المرحلة ③ سؤال النقاش والتركيز للجميع', ok: /ما الذي يساعدنا في النصف الثاني/.test(t3) && /أن نسمع من الجميع/.test(t3) && /القائد يدير/.test(t3), ms: 0 });
+    await ld.page.evaluate(C => firebase.firestore().doc(`cohorts/${C}/tables/1`).update({ 'mp.n1': Date.now() }), C); await sleep(2500);
+    let cm = 0; for (const p of P) { await settle(p.page, 1200); const b = p.page.locator('[data-a="mpCommit"]'); if (await b.count()) { await b.first().evaluate(el => el.click()); cm++; await sleep(600); } }
+    g = await tget(); LOG.steps.push({ name: 'الالتزامات في المرحلة ③: ' + Object.keys((g.mp || {}).cm || {}).length, ok: Object.keys((g.mp || {}).cm || {}).length >= 4, ms: 0 });
+    await ld.page.evaluate(C => firebase.firestore().doc(`cohorts/${C}/tables/1`).update({ 'mp.n2': Date.now() }), C); await sleep(2500);
+    const t4 = await mem.page.locator('.popw').innerText().catch(() => ''); await shot(mem, 'pause-4');
+    LOG.steps.push({ name: 'المرحلة ④ العودة للقاعة (الميسّر)', ok: /انتهت وقفتكم/.test(t4) && /الميسّر/.test(t4), ms: 0 });
   });
   await step(`الجولة ${r}`, async () => {
     await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2000);
@@ -432,6 +442,17 @@ await step('لوحة الختام: ملء الشاشة وكل المحاور', a
   if (!(await owner.page.locator('.bfield').count())) throw new Error('لا سؤال ميدان');
   await shot(owner, 'board-full'); await owner.page.keyboard.press('Escape'); await settle(owner.page, 800);
   await owner.page.evaluate(() => window.scrollTo(0, 0)); await shot(owner, 'ctrl-room'); await dump(owner, 'ctrl-room');
+});
+
+await step('مشغّل الورشة', async () => {
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500);
+  if (!(await owner.page.locator('[data-a="runGo"]').count())) { await dump(owner, 'no-runner'); throw new Error('لا يظهر مشغّل الورشة'); }
+  await owner.page.locator('#runFrom').selectOption(String(14)); await clickA(owner, 'runGo', null, { wait: 3000 });
+  const t = await owner.page.locator('body').innerText(); await shot(owner, 'runner');
+  if (!/الختام والخطوات القادمة/.test(t) || !/أمهلني|إيقاف المشغّل/.test(t)) throw new Error('لوحة المشغّل ناقصة');
+  await owner.page.goto(BASE + '#h-' + C); await settle(owner.page, 2500); const h = await owner.page.locator('body').innerText(); await shot(owner, 'runner-hall');
+  LOG.steps.push({ name: 'الشاشة الرئيسية تعرض الفقرة الحالية', ok: /الختام والخطوات القادمة/.test(h), ms: 0 });
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2000); await clickA(owner, 'runOff', null, { wait: 2000 });
 });
 
 await step('مراجعة النتائج واعتمادها', async () => {
