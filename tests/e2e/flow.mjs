@@ -97,6 +97,8 @@ await step('تبويبات لوحة الدفعة', async () => {
   const tabs = await owner.page.$$eval('[data-a="adt"]', b => b.map(x => x.dataset.k));
   for (const k of tabs) { await clickA(owner, 'adt', k, { wait: 1800 }); await shot(owner, 'adt-' + k); await dump(owner, 'adt-' + k); }
   await clickA(owner, 'adt', 'set', { wait: 1500 }); for (const k of ['team', 'gen', 'pre', 'day', 'fu']) { await clickA(owner, 'setT', k, { wait: 1500 }); await shot(owner, 'set-' + k); }
+  { let found = false; for (const k of ['gen', 'team', 'pre', 'day', 'fu']) { await clickA(owner, 'setT', k, { wait: 1200 }); if (await owner.page.locator('[data-a="setSec"][data-v="pv"]').count()) { found = true; await owner.page.locator('[data-a="setSec"][data-v="pv"]').first().click(); await settle(owner.page, 1500); await shot(owner, 'set-sector'); break; } }
+    LOG.steps.push({ name: 'اختيار قطاع الدفعة (خاص)', ok: found, ms: 0 }); }
 });
 
 for (const [k, h] of [['fac', '#f-'], ['obs', '#o-'], ['coord', '#k-'], ['vis', '#v-']]) {
@@ -178,6 +180,7 @@ async function runAssess(p, tag, verbose) {
     if (verbose && seen[key] === 1) { await shot(p, `${tag}-${q}`); await dump(p, `${tag}-${q}`); }
     if (seen[key] > 40) throw new Error('حلقة متكررة في التقييم عند: ' + key);
     if (A.has('asStart')) { await clickA(p, 'asStart', null, { wait: 1000 }); continue; }
+    if (A.has('asStory')) { const tx = await p.page.evaluate(() => document.body.innerText); LOG.steps.push({ name: `قصة التقييم (${tag}) لـ ${p.name}`, ok: /لا علاقة لها بنشاط المحاكاة/.test(tx) && /مشروع «(وصل|امتداد)»/.test(tx) && /العملاء|العميل الرئيس/.test(tx) && !/المستفيدين|الجهة المانحة/.test(tx), ms: 0, note: (tx.match(/مشروع «(وصل|امتداد)»/) || [''])[0] }); await shot(p, `${tag}-story`); await clickA(p, 'asStory', null, { wait: 900 }); const t2 = await p.page.evaluate(() => document.body.innerText); LOG.steps.push({ name: `المشهد الأول (${tag}) لـ ${p.name}`, ok: /ماذا تفعل أولاً؟/.test(t2) && /الشهر 1 من 6/.test(t2), ms: 0, note: t2.slice(0, 0) }); await shot(p, `${tag}-scene1`); continue; }
     if (A.has('ans')) { await p.page.locator('[data-a="ans"]').filter({ visible: true }).nth(q % 2).click(); await sleep(380); continue; }
     if (A.has('ctxLv')) { const b = p.page.locator('[data-a="ctxLv"]').filter({ visible: true }); const n = await b.count(); for (let i = 0; i < n; i++) { try { await b.nth(i).click({ timeout: 1500 }); } catch (e) { } } }
     for (const f of ['ctxF', 'folF', 'planF']) {
