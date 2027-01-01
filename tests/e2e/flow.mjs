@@ -383,12 +383,19 @@ await diagC('بعد تقييم الأعضاء');
   }
 });
 
-await step('الميسّر: أبرز المواقف ثم فتح التقييم البعدي', async () => {
+for (const [i, p] of P.entries()) {
+  await step(`التقييم الذاتي البعدي للمشارك ${i + 1}`, async () => {
+    if (!(await startAssess(p, 'post'))) { await shot(p, 'no-post'); await dump(p, 'no-post'); throw new Error('زر بدء التقييم البعدي غير ظاهر'); }
+    await runAssess(p, 'post', i === 0); await shot(p, 'post-done'); await dump(p, 'post-done');
+  });
+await diagC('بعد البعدي');
+}
+
+await step('الميسّر: أبرز المواقف بعد البعدي', async () => {
   await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500); await shot(owner, 'fac-after7'); await dump(owner, 'fac-after7');
   if (!(await tryA(owner, 'revT'))) await tryA(owner, 'revAll');
   await settle(owner.page, 2000); await shot(owner, 'fac-rev'); await dump(owner, 'fac-rev');
   await P[0].page.goto(BASE + '#t-' + C + '-1'); await settle(P[0].page, 2500); await shot(P[0], 'highlights'); await dump(P[0], 'highlights');
-  await tryA(owner, 'openPost'); await settle(owner.page, 2000); await shot(owner, 'fac-post'); await dump(owner, 'fac-post');
 });
 await step('لوحة الختام: ملء الشاشة وكل المحاور', async () => {
   await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500);
@@ -400,13 +407,25 @@ await step('لوحة الختام: ملء الشاشة وكل المحاور', a
   await owner.page.evaluate(() => window.scrollTo(0, 0)); await shot(owner, 'ctrl-room'); await dump(owner, 'ctrl-room');
 });
 
-for (const [i, p] of P.entries()) {
-  await step(`التقييم الذاتي البعدي للمشارك ${i + 1}`, async () => {
-    if (!(await startAssess(p, 'post'))) { await shot(p, 'no-post'); await dump(p, 'no-post'); throw new Error('زر بدء التقييم البعدي غير ظاهر'); }
-    await runAssess(p, 'post', i === 0); await shot(p, 'post-done'); await dump(p, 'post-done');
-  });
-await diagC('بعد البعدي');
-}
+await step('مراجعة النتائج واعتمادها', async () => {
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500);
+  await clickA(owner, 'openTg', 'res', { wait: 4000 }); await shot(owner, 'fac-res'); await dump(owner, 'fac-res');
+  for (const [i, p] of P.entries()) {
+    await p.page.goto(BASE + '#c-' + C); await settle(p.page, 3000);
+    const b = p.page.locator('[data-a="showRes"][data-k="post"]').first(); if (!(await b.count())) { await dump(p, 'no-res'); throw new Error('لا زر مراجعة النتائج للمشارك ' + (i + 1)); }
+    await b.evaluate(el => el.click()); await settle(p.page, 1500);
+    const tx = await p.page.locator('body').innerText();
+    if (!/ما رآه أعضاء مجموعتك/.test(tx) || !/قبل الورشة/.test(tx)) throw new Error('شاشة النتائج ناقصة');
+    if (i === 0) { await shot(p, 'res-view'); await dump(p, 'res-view'); await p.page.locator('#resN').fill('النتائج قريبة مما أراه في عملي'); }
+    await p.page.locator('#resF button').first().evaluate(el => el.click()); await settle(p.page, 2000);
+    const ok = await p.page.evaluate(async C => { const u = firebase.auth().currentUser.uid; const x = await firebase.firestore().doc(`people/${u}/c/${C}`).get(); return !!(x.exists && x.data().resOk); }, C);
+    if (!ok) throw new Error('لم يُحفظ اعتماد النتائج للمشارك ' + (i + 1));
+    if (i === 0) await shot(p, 'res-ok');
+  }
+  await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500); await tryA(owner, 'postCnt'); await settle(owner.page, 3000);
+  const t = await owner.page.locator('body').innerText(); const mm = t.match(/اعتمد نتائجه (\d+) من (\d+)/); if (!mm || mm[1] !== mm[2]) { await dump(owner, 'res-cnt'); throw new Error('عدّاد الاعتماد لم يكتمل'); }
+  await shot(owner, 'fac-res-done');
+});
 
 await step('الميسّر: عدّاد البعدي وإغلاق الورشة', async () => {
   await owner.page.goto(BASE + '#f-' + C); await settle(owner.page, 2500);
