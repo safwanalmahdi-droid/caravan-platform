@@ -171,8 +171,9 @@ for (const [i, p] of P.entries()) {
 }
 
 
+const HARD = {};
 async function runAssess(p, tag, verbose) {
-  const seen = {};
+  const seen = {}; const sp = tag === 'pre' && p.name === 'p2'; const H = HARD[p.name + tag] = { neu: 0, to: 0, back: 0, simple: 0, refl: 0 };
   for (let q = 0; q < 160; q++) {
     const ac = await actsOf(p); const A = new Set(ac.map(x => x.a));
     const key = [...A].filter(x => !['nav', 'back', 'fz', 'bell', 'sndTg', 'asQuit'].includes(x)).join(',');
@@ -181,7 +182,13 @@ async function runAssess(p, tag, verbose) {
     if (seen[key] > 40) throw new Error('حلقة متكررة في التقييم عند: ' + key);
     if (A.has('asStart')) { await clickA(p, 'asStart', null, { wait: 1000 }); continue; }
     if (A.has('asStory')) { const tx = await p.page.evaluate(() => document.body.innerText); LOG.steps.push({ name: `قصة التقييم (${tag}) لـ ${p.name}`, ok: /لا علاقة لها بنشاط المحاكاة/.test(tx) && /مشروع «(وصل|امتداد)»/.test(tx) && /العملاء|العميل الرئيس/.test(tx) && !/المستفيدين|الجهة المانحة/.test(tx), ms: 0, note: (tx.match(/مشروع «(وصل|امتداد)»/) || [''])[0] }); await shot(p, `${tag}-story`); await clickA(p, 'asStory', null, { wait: 900 }); const t2 = await p.page.evaluate(() => document.body.innerText); LOG.steps.push({ name: `المشهد الأول (${tag}) لـ ${p.name}`, ok: /ماذا تفعل أولاً؟/.test(t2) && /الشهر 1 من 6/.test(t2), ms: 0, note: t2.slice(0, 0) }); await shot(p, `${tag}-scene1`); continue; }
-    if (A.has('ans')) { await p.page.locator('[data-a="ans"]').filter({ visible: true }).nth(q % 2).click(); await sleep(380); continue; }
+    if (A.has('ans')) {
+      const tx = await p.page.evaluate(() => (document.querySelector('#app') || document.body).innerText);
+      if (/عودة إلى موقف سابق/.test(tx)) H.back++; if (/صيغة مبسطة/.test(tx)) H.simple++; if (/بعيداً عن المشروع/.test(tx)) H.refl++;
+      if (sp && /الشهر 1 من 6/.test(tx) && H.neu < 2) { H.neu++; if (H.neu === 2) await shot(p, 'pre-retry'); await clickA(p, 'ansN', null, { wait: 600 }); continue; }
+      if (sp && /الشهر 2 من 6/.test(tx) && !H.to) { H.to = 1; await sleep(47000); await settle(p.page, 800); continue; }
+      if (sp && /صيغة مبسطة/.test(tx) && !H.shotS) { H.shotS = 1; await shot(p, 'pre-simple'); }
+      await p.page.locator('[data-a="ans"]').filter({ visible: true }).nth(q % 2).click(); await sleep(380); continue; }
     if (A.has('ctxLv')) { const b = p.page.locator('[data-a="ctxLv"]').filter({ visible: true }); const n = await b.count(); for (let i = 0; i < n; i++) { try { await b.nth(i).click({ timeout: 1500 }); } catch (e) { } } }
     for (const f of ['ctxF', 'folF', 'planF']) {
       if (await p.page.locator('#' + f).filter({ visible: true }).count()) { await autofill(p, 3); await p.page.locator(`#${f} button[type=submit], #${f} button:not([type])`).filter({ visible: true }).last().click(); await settle(p.page, 1500); }
@@ -204,6 +211,7 @@ for (const [i, p] of P.entries()) {
   await step(`التقييم الذاتي القبلي للمشارك ${i + 1}`, async () => {
     if (!(await startAssess(p, 'pre'))) { await dump(p, 'no-startAs'); throw new Error('زر بدء التقييم غير ظاهر'); }
     await runAssess(p, 'pre', i === 0);
+    if (p.name === 'p2') { const H = HARD['p2pre']; LOG.steps.push({ name: 'مسارات الصعوبة: يصعب عليّ مرتين وانتهاء الوقت', ok: H.neu === 2 && H.back >= 1 && H.simple >= 2 && H.refl >= 4, ms: 0, note: JSON.stringify(H) }); }
     await shot(p, 'pre-done'); await dump(p, 'pre-done');
   });
 
@@ -216,6 +224,11 @@ if (i === 0) await step('عارض دليل المشارك داخل المنصة'
   if (await p.page.locator('#gdv').count()) throw new Error('لم يُغلق العارض');
 });await diagC('بعد القبلي');
 }
+await step('تثبيت القطاع والصيغة بعد التقييم القبلي', async () => {
+  await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 3000); await clickA(owner, 'adt', 'set', { wait: 1500 });
+  let n = 0, dis = 0; for (const k of ['gen', 'team', 'pre', 'day', 'fu']) { await clickA(owner, 'setT', k, { wait: 1000 }); n = await owner.page.locator('[data-a="setSec"]').count(); if (n) { dis = await owner.page.locator('[data-a="setSec"]:disabled, [data-a="setAsv"]:disabled').count(); break; } }
+  await shot(owner, 'sector-locked'); if (!n || dis !== 5) throw new Error('الأزرار ' + n + ' المعطّلة ' + dis);
+});
 await step('لوحة المدير بعد التسجيل', async () => {
   await owner.page.goto(BASE + '#a-' + C); await settle(owner.page, 3000);
   for (const k of ['ov', 'set', 'ppl', 'jrn']) { await clickA(owner, 'adt', k, { wait: 1800 }); await shot(owner, 'after-' + k); await dump(owner, 'after-' + k); }
@@ -460,6 +473,7 @@ await step('الميسّر: التقرير والخطة لمشارك', async () 
   await owner.page.locator('.jname[data-a="repV"]').first().click(); await settle(owner.page, 2500);
   const at = await owner.page.locator('.popw').innerText().catch(() => ''); await owner.page.screenshot({ path: OUT + '/side-panel.jpg', type: 'jpeg', quality: 80 }).catch(() => {}); await shot(owner, 'adm-rep-popup');
   LOG.steps.push({ name: 'لوحة الإدارة: الضغط على الاسم يفتح تقرير المشارك', ok: /تقرير المشارك/.test(at) && /الملخص/.test(at), ms: 0, err: at.slice(0, 120) });
+  LOG.steps.push({ name: 'أنماط الجدارات في تقرير المشارك', ok: /(نمو مؤكد|نقطة عمياء|قوة لا يراها في نفسه|قوة مؤكدة|جدارة أغفلها|أولوية تطوير|في نموّ)/.test(at), ms: 0, note: (at.match(/(نمو مؤكد|نقطة عمياء|قوة لا يراها في نفسه|قوة مؤكدة|جدارة أغفلها|أولوية تطوير|في نموّ)[^\n]{0,80}/g) || []).slice(0, 4).join(' | ') });
   await owner.page.locator('[data-a="repVX"]').first().evaluate(el => el.click()).catch(() => {});
   await owner.page.locator('[data-a="adt"][data-k="jrn"]').first().evaluate(el => el.click()); await settle(owner.page, 1500);
   const sg = await owner.page.locator('#app').innerText(); await shot(owner, 'stg-events');
